@@ -1,0 +1,1267 @@
+@tailwind base;
+
+:root {
+  /* Paleta oficial BAM (ROUGH LOGO LEMA HEX.pdf) */
+  --bam-petrol: #0c3148;
+  --bam-petrol-dark: #071f2e;
+  --bam-petrol-mid: #144666;
+  --bam-crimson: #d72828;
+  --bam-crimson-dark: #b31e1e;
+  --bam-flame: #f07f12;
+  --bam-flame-dark: #9f4c04;
+  --bam-gold: #fbbf48;
+  --bam-sand: #eae2b7;
+
+  /* Alias tonales heredados mapeados a Petróleo BAM para compatibilidad */
+  --blue-950: #071f2e;
+  --blue-900: #0c3148;
+  --blue-800: #113c57;
+  --blue-700: #144666;
+  --blue-600: #255d7d;
+  --blue-100: #d9e6ed;
+  --blue-50: #eff4f7;
+  --green-700: #1c6b4d;
+  --green-600: #288560;
+  --green-100: #dcf7ea;
+  --ink: #0c3148;
+  --muted: #526575;
+  --soft: #f3efe4;
+  --line: #e2ddd0;
+  --panel: #ffffff;
+  --paper: #faf8f2;
+  --warning: #9f4c04;
+  --warning-bg: #fef6e4;
+  --danger: #d72828;
+  --danger-bg: #fff1f1;
+  --shadow: 0 18px 45px rgba(12, 49, 72, .09);
+  --shadow-soft: 0 10px 24px rgba(12, 49, 72, .07);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-bam), "Century Gothic", "Segoe UI", Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   APP SHELL (RESPONSIVE)
+   ========================================================================== */
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .shell {
+    flex-direction: row;
+  }
+}
+
+.sidebar {
+  display: none; /* Mobile hidden by default */
+  width: 290px;
+  flex-shrink: 0;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  padding: 24px 18px;
+  background: linear-gradient(180deg, var(--blue-950), var(--blue-900));
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.02);
+  color: #ffffff;
+  flex-direction: column;
+  gap: 24px;
+  z-index: 40;
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    display: flex;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 4px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--blue-700), var(--blue-950));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 16px rgba(11, 31, 58, 0.12);
+  flex: 0 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.12;
+  color: #ffffff;
+  letter-spacing: 0;
+}
+
+.brand-subtitle {
+  margin: 4px 0 0;
+  color: #b9cee5;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.side-section-title {
+  margin: 0 0 9px;
+  color: #b9cee5;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding-left: 4px;
+}
+
+.nav-list {
+  display: grid;
+  gap: 4px;
+}
+
+.nav-button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: #d9e7f7;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-button svg {
+  color: #d9e7f7;
+  transition: all 0.2s ease;
+}
+
+.nav-button:hover {
+  background: rgba(255, 255, 255, .09);
+  color: #ffffff;
+  transform: translateX(4px);
+}
+
+.nav-button:hover svg {
+  color: #ffffff;
+}
+
+.nav-button.is-active {
+  background: rgba(255, 255, 255, .09);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 #ffffff;
+}
+
+.nav-button.is-active svg {
+  color: #ffffff;
+}
+
+/* Número de pendientes junto a una entrada del menú (recordatorios de la agenda). */
+.nav-insignia {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bam-crimson);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.sidebar-note {
+  margin-top: auto;
+  border: 1px solid var(--blue-100);
+  border-radius: 10px;
+  padding: 16px;
+  background: var(--blue-50);
+  color: var(--blue-800);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(11, 31, 58, 0.03);
+}
+
+/* El hueco inferior del contenido: en el teléfono deja libre la barra de navegación (64px + safe-area).
+   Debajo de cada vista, además, AppShell deja --hueco-boton-flotante para que el botón de crear no
+   tape lo último de la pantalla. El mapa descuenta los dos para caber entero en la pantalla. */
+:root {
+  --relleno-inferior-contenido: calc(80px + env(safe-area-inset-bottom));
+  --hueco-boton-flotante: calc(64px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --relleno-inferior-contenido: 28px;
+  }
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  padding-bottom: var(--relleno-inferior-contenido); /* Space for mobile nav */
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .content {
+    padding: 28px;
+    padding-bottom: var(--relleno-inferior-contenido);
+  }
+}
+
+.mobile-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+  .mobile-header-top {
+    display: none; /* Replaced by topbar in desktop */
+  }
+}
+
+.topbar {
+  display: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+@media (min-width: 768px) {
+  .topbar {
+    display: grid;
+  }
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--blue-700);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.08;
+  color: var(--blue-950);
+  font-weight: 800;
+}
+
+.mobile-title {
+  margin: 15px 0 0;
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--blue-950);
+  font-weight: 800;
+}
+
+.mobile-subtitle {
+  margin: 5px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+@media (min-width: 768px) {
+  .mobile-title, .mobile-subtitle {
+    display: none;
+  }
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--blue-50);
+  color: var(--blue-900);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.action-button,
+.ghost-button,
+.icon-button {
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue-900);
+  background: var(--panel);
+}
+
+.action-button {
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+  color: #ffffff;
+  box-shadow: var(--shadow-soft);
+}
+
+.action-button.green {
+  background: var(--green-700);
+  border-color: var(--green-700);
+}
+
+.ghost-button:hover,
+.icon-button:hover {
+  background: var(--blue-50);
+  border-color: #bad3ee;
+}
+
+.icon-button {
+  width: 44px;
+  padding: 0;
+}
+
+/* ==========================================================================
+   MOBILE NAV (BOTTOM TABS)
+   ========================================================================== */
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  border-top: 1px solid rgba(0,0,0,0.06);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 -4px 24px rgba(11, 31, 58, 0.06);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (min-width: 768px) {
+  .mobile-bottom-nav {
+    display: none;
+  }
+}
+
+.mobile-nav-button {
+  min-height: 64px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.mobile-nav-button svg {
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mobile-nav-button:hover {
+  color: var(--blue-800);
+}
+
+.mobile-nav-button.is-active {
+  color: var(--bam-petrol);
+}
+
+.mobile-nav-button.is-active svg {
+  transform: translateY(-2px) scale(1.15);
+  filter: drop-shadow(0 4px 6px rgba(12, 49, 72, 0.25));
+}
+
+.mobile-nav-button {
+  position: relative;
+}
+
+.mobile-nav-insignia {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bam-crimson);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+/* ==========================================================================
+   MOBILE DRAWER ("Más" menu)
+   ========================================================================== */
+.mobile-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(11, 31, 58, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+  animation: mobile-drawer-fade-in 0.2s ease-out;
+}
+
+.mobile-drawer {
+  width: min(300px, 84vw);
+  height: 100vh;
+  background: linear-gradient(180deg, var(--blue-950), var(--blue-900));
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  animation: mobile-drawer-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobile-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mobile-drawer-close {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mobile-drawer-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+@keyframes mobile-drawer-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mobile-drawer-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* ==========================================================================
+   COMPONENTS (CARDS, LISTS, FORMS)
+   ========================================================================== */
+.list-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.contact-card,
+.task-card,
+.section-card,
+.visit-card,
+.form-panel,
+.desktop-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+  padding: 16px;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  margin: 0;
+  color: var(--blue-950);
+  font-size: 15px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.card-meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.badge.green {
+  background: var(--green-100);
+  border-color: #a9e7c9;
+  color: var(--green-700);
+}
+
+.badge.blue {
+  background: var(--blue-50);
+  border-color: #bfd9f5;
+  color: var(--blue-700);
+}
+
+.badge.warning {
+  background: var(--warning-bg);
+  border-color: #f1d087;
+  color: var(--warning);
+}
+
+.badge.danger {
+  background: var(--danger-bg);
+  border-color: #f2b6b6;
+  color: var(--danger);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.detail-box {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--blue-50);
+}
+
+.detail-box span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.detail-box strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--blue-950);
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tiny-action {
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  background: #ffffff;
+  color: var(--blue-900);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tiny-action.primary {
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+  color: #ffffff;
+}
+
+.field-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--blue-950);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  outline-color: var(--blue-600);
+}
+
+.field textarea {
+  min-height: 80px;
+  padding-top: 10px;
+  resize: vertical;
+}
+
+/* Universal Search Input & Icon Alignment */
+.relative > svg:first-child {
+  position: absolute;
+  left: 0.875rem !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.relative > svg:first-child + input,
+input[name="q"],
+input[placeholder*="Buscar"],
+input[placeholder*="buscar"] {
+  padding-left: 2.75rem !important;
+}
+
+/* Las utilidades van al final para que ganen a las reglas de componente de
+   arriba por orden de cascada, igual que hacia el shim que sustituyen. */
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Botón de creación rápida (QuickCreateFab)
+
+   Se sienta por encima de la barra inferior móvil, que mide
+   64px + safe-area, para no taparla en el teléfono.
+   --------------------------------------------------------------------------- */
+
+.fab-creacion {
+  position: fixed;
+  right: 18px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+@media (min-width: 1024px) {
+  .fab-creacion {
+    bottom: 24px;
+  }
+}
+
+.fab-boton {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--bam-crimson), var(--bam-crimson-dark));
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(215, 40, 40, 0.38);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fab-boton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(215, 40, 40, 0.48);
+}
+
+.fab-boton:focus-visible {
+  outline: 3px solid var(--bam-gold);
+  outline-offset: 3px;
+}
+
+.fab-boton.is-abierto {
+  background: linear-gradient(135deg, var(--bam-petrol), var(--bam-petrol-dark));
+  box-shadow: 0 6px 18px rgba(12, 49, 72, 0.4);
+}
+
+.fab-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.fab-opcion {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px 10px 11px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 20px rgba(12, 49, 72, 0.16);
+  text-decoration: none;
+  color: var(--bam-petrol);
+  min-width: 232px;
+}
+
+.fab-opcion:hover {
+  border-color: var(--bam-sand);
+  background: var(--paper);
+}
+
+.fab-opcion:focus-visible {
+  outline: 3px solid var(--bam-flame);
+  outline-offset: 2px;
+}
+
+.fab-opcion-icono {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex: none;
+}
+
+.fab-opcion-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.fab-opcion-texto strong {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.fab-opcion-texto small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-boton {
+    transition: none;
+  }
+  .fab-boton:hover {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Ajustes para telefono (iOS y Android)
+   --------------------------------------------------------------------------- */
+
+/*
+   Safari en iPhone hace zoom sobre cualquier campo cuya letra mida menos de
+   16px, y no vuelve a alejarse solo: la pagina se queda ampliada y descuadrada.
+   Hay 40 campos por debajo de ese tamano repartidos por los formularios, asi que
+   se corrige aqui en vez de en cada uno.
+
+   El !important hace falta para ganarle a las clases de Tailwind (text-sm y
+   text-xs) que traen los campos escritos a mano.
+*/
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/*
+   Alto real de la ventana en el movil.
+
+   En Safari, 100vh incluye la barra del navegador que se esconde al desplazar,
+   de modo que el contenido queda mas alto que la pantalla y lo de abajo se sale.
+   `dvh` mide el alto disponible de verdad. Se deja 100vh delante como respaldo
+   para navegadores viejos, que ignoran la segunda linea.
+*/
+.alto-pantalla {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.min-alto-pantalla {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/*
+   Objetivos tactiles. Apple recomienda 44px de lado; Android, 48dp. Los botones
+   e iconos pequenos de las barras de herramientas se quedaban por debajo y en la
+   calle, con guantes o prisa, se falla el toque.
+*/
+@media (pointer: coarse) {
+  button,
+  a[role="button"],
+  [role="tab"] {
+    min-height: 40px;
+  }
+}
+
+/* Análisis demográfico: las barras crecen al aparecer. */
+@keyframes crecer-barra {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.animar-barra {
+  transform-origin: left center;
+  animation: crecer-barra .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+.animar-barra-centro {
+  transform-origin: center;
+  animation: crecer-barra .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animar-barra,
+  .animar-barra-centro {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   MI DÍA: celebración al guardar (CapaDeCelebracion.tsx)
+   Capa 1200, la de los avisos flotantes. Abajo, por encima de la barra del
+   teléfono (64px + safe-area) y a la izquierda del botón de crear.
+   ========================================================================== */
+.confeti-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+  overflow: hidden;
+}
+.confeti-pieza {
+  position: absolute;
+  top: -16px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: confeti-caer;
+  animation-timing-function: cubic-bezier(.25, .6, .45, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes confeti-caer {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--deriva, 0px), 92vh, 0) rotate(var(--giro, 360deg)); }
+}
+
+.aviso-celebracion {
+  position: fixed;
+  left: 12px;
+  right: 86px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 12px 14px;
+  border-radius: 18px;
+  background: var(--bam-petrol);
+  color: #ffffff;
+  border: 1px solid rgba(251, 191, 72, 0.3);
+  box-shadow: 0 12px 32px rgba(12, 49, 72, 0.4);
+  animation: aviso-subir .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+@media (min-width: 768px) {
+  .aviso-celebracion {
+    left: auto;
+    right: 96px;
+    bottom: 28px;
+    max-width: 380px;
+  }
+}
+.aviso-celebracion__icono { flex-shrink: 0; color: var(--bam-gold); }
+.aviso-celebracion__texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.aviso-celebracion__texto strong { font-size: 15px; font-weight: 800; line-height: 1.25; }
+.aviso-celebracion__texto span { font-size: 13px; font-weight: 600; color: var(--bam-sand); line-height: 1.3; }
+.aviso-celebracion__cerrar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--bam-sand);
+  cursor: pointer;
+}
+@keyframes aviso-subir {
+  from { opacity: 0; transform: translateY(16px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.celebracion-grande {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  pointer-events: none;
+}
+.celebracion-grande__tarjeta {
+  pointer-events: auto;
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 24px 22px;
+  border-radius: 28px;
+  background: #fff;
+  color: var(--blue-950);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(11, 31, 58, 0.35), 0 0 0 1px rgba(11, 31, 58, 0.06);
+  animation: insignia-entrar .55s cubic-bezier(.2, .9, .3, 1.3) both;
+}
+.celebracion-grande__emoji {
+  font-size: 64px;
+  line-height: 1;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.15));
+  animation: insignia-latido 1.4s ease-in-out .5s 2;
+}
+.celebracion-grande__titulo { font-size: 20px; font-weight: 900; line-height: 1.2; }
+.celebracion-grande__detalle { font-size: 14px; font-weight: 600; color: #475569; }
+.celebracion-grande__boton {
+  margin-top: 8px;
+  min-height: 48px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--bam-petrol), var(--bam-petrol-mid));
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+@keyframes insignia-entrar {
+  from { opacity: 0; transform: scale(.6) rotate(-6deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes insignia-latido {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confeti-capa { display: none; }
+  .aviso-celebracion,
+  .celebracion-grande__tarjeta,
+  .celebracion-grande__emoji { animation: none; }
+}
+
+/* ==========================================================================
+   ¿QUÉ ES ESTO? (QueEsEsto.tsx): el «?» junto a una palabra y su explicación.
+   El botón mide 28px a la vista y 44px al tocarlo (el ::after). La explicación sale abajo a
+   lo ancho (por encima de la barra del teléfono) en la capa 120: también sobre
+   los diálogos (110), donde también se usa.
+   ========================================================================== */
+.que-es-esto-boton {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bam-petrol);
+  cursor: pointer;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.que-es-esto-boton::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.que-es-esto-boton:hover,
+.que-es-esto-boton[aria-expanded="true"] {
+  background: #f5ecd6;
+}
+.que-es-esto-caja {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 120;
+  padding: 14px 14px 14px 16px;
+  border-radius: 18px;
+  background: var(--bam-petrol);
+  border: 1px solid rgba(251, 191, 72, 0.28);
+  color: #fff;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: 0 18px 40px rgba(12, 49, 72, 0.42);
+  animation: aviso-subir .25s ease-out both;
+}
+@media (min-width: 768px) {
+  .que-es-esto-caja {
+    left: auto;
+    right: 28px;
+    bottom: 28px;
+    width: 400px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-es-esto-caja { animation: none; }
+}
+
+/* El círculo de la persona en el encabezado del teléfono (AppShell): foto o iniciales, lleva a «Mi perfil». */
+.mobile-avatar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f7f1df, var(--bam-sand));
+  color: var(--bam-petrol);
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(12, 49, 72, 0.14);
+}
+.mobile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (min-width: 768px) {
+  .mobile-avatar { display: none; }
+}
+
+/* ==========================================================================
+   AVISOS DEL PANEL (CapaDeAvisos.tsx): en vez de alert(). Capa 1200, abajo,
+   por encima de la barra del teléfono y a la izquierda del botón de crear.
+   ========================================================================== */
+.avisos-pila {
+  position: fixed;
+  left: 12px;
+  right: 86px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .avisos-pila {
+    left: auto;
+    right: 96px;
+    bottom: 28px;
+    width: 400px;
+  }
+}
+.aviso-panel {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 8px 12px 14px;
+  border-radius: 16px;
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(11, 31, 58, 0.3);
+  animation: aviso-subir .3s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.aviso-panel--error { background: #991b1b; }
+.aviso-panel--exito { background: #14533c; }
+.aviso-panel--info { background: var(--bam-petrol); }
+.aviso-panel svg { margin-top: 1px; }
+.aviso-panel__texto {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.aviso-panel__cerrar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin: -8px -2px -8px 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-panel { animation: none; }
+}
+
+/* ── Menú: qué es cada entrada, en palabras sencillas (plan de experiencia sencilla, §4 decisión 1) ──
+   Debajo del nombre que la campaña ya usa. Más específico que `workspace-design.css`, que se carga
+   después y deja el texto del menú en un renglón cortado. */
+.nav-button .nav-texto.nav-texto--con-ayuda {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+  padding: 5px 0;
+  line-height: 1.2;
+}
+.nav-button .nav-texto--con-ayuda .nav-ayuda {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #c7d4dc;
+}
+.nav-button:hover .nav-texto--con-ayuda .nav-ayuda,
+.nav-button.is-active .nav-texto--con-ayuda .nav-ayuda {
+  color: var(--bam-sand);
+}
+
+/* Letra legible al sol (C13): la barra de abajo del teléfono y los títulos de sección del menú
+   estaban en 10 y 9.5 px. */
+nav.mobile-bottom-nav .mobile-nav-button .mobile-nav-texto {
+  font-size: 11px;
+}
+aside.sidebar .side-section-title,
+div.mobile-drawer .side-section-title {
+  font-size: 11px !important;
+  color: var(--bam-sand) !important;
+}
+
+/* «Reportar» en un aviso de error (§9 del plan): lleva a «Reportar un problema» con todo ya puesto. */
+.aviso-panel__cuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.aviso-panel__reportar {
+  width: auto;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.aviso-panel__reportar:hover {
+  background: rgba(255, 255, 255, 0.22);
+}

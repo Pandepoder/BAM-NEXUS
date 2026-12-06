@@ -1,0 +1,254 @@
+================================================================================
+CRM-BAM — HALLAZGOS DE DEUDA TECNICA Y VERIFICACION DE DATOS REALES
+================================================================================
+Fecha de corte: 5 de diciembre de 2026
+Repositorio:    c:\Users\gino_\Desktop\CRM-BAM\CRM-EL-main
+Proposito:      Documentar todos los datos, configuraciones, campos heredados
+                y hallazgos detectados durante la limpieza tecnica (Oleada 5)
+                para que los socios de BAM verifiquen que es veridico y que
+                requiere ajuste antes de abrir el portal a clientes externos.
+
+--------------------------------------------------------------------------------
+SECCION 1 · DATOS CORPORATIVOS, LEGALES Y DE CONTACTO A VALIDAR POR SOCIOS BAM
+--------------------------------------------------------------------------------
+
+[H-01] Identidad comercial y redes sociales en apps/web/src/lib/marca.ts (L9-L45)
+  - Valores actuales en codigo:
+      * sistema:     "CRM-BAM"
+      * firma:       "BAM"
+      * descriptor:  "Gestión de tickets digitales"
+      * lema:        "Existimos para servir, creamos para vivir"
+      * referente:   nombre "BAM", cargo "Servicios Digitales"
+      * redes:       instagram, facebook, youtube, tiktok, x, threads, whatsapp = null
+  - Por que revisar:
+      Todas las redes sociales se dejaron en null para no exponer enlaces del
+      proyecto anterior. Si BAM quiere mostrar sus cuentas oficiales en /login
+      y /register (el componente RedesPublicas.tsx ya esta listo y se oculta
+      automaticamente cuando todo es null), favor de confirmar las URLs reales.
+      Confirmar tambien si "Servicios Digitales" y "Gestión de tickets digitales"
+      son los textos comerciales oficiales que desean mostrar.
+
+[H-02] Aviso de Privacidad y Terminos Legales incompletos para clientes externos
+       Archivos: apps/web/app/privacidad/page.tsx (L24-L66)
+                 apps/web/app/terminos/page.tsx (L24-L67)
+  - Hallazgo:
+      Ambas paginas fueron reescritas para BAM / CRM-BAM bajo la LFPDPPP, pero
+      actualmente usan solo la marca comercial "BAM" y NO contienen:
+        1. Razon social fiscal exacta (ej. S.A. de C.V., S.A.P.I. o persona fisica).
+        2. Domicilio fiscal/legal para oir y recibir notificaciones.
+        3. Correo electronico oficial para solicitudes de derechos ARCO / soporte
+           legal (ej. privacidad@tudominio.com).
+  - Por que revisar:
+      Si clientes externos van a aceptar estos terminos al activar su invitacion,
+      conviene validar con socios/legal y colocar los datos fiscales veridicos.
+
+--------------------------------------------------------------------------------
+SECCION 2 · CONFIGURACION CRITICA DE BASE DE DATOS, CIFRADO E INFRAESTRUCTURA
+--------------------------------------------------------------------------------
+
+[H-03] Llave de cifrado PII obligatoria (DATABASE_ENCRYPTION_KEY)
+       Archivos: .env.production.example (L33-L42)
+                 packages/config/index.ts (L23)
+  - Hallazgo critico para datos existentes:
+      Telefonos, correos, domicilios y notas sensibles en PostgreSQL se cifran
+      con AES-256-GCM usando DATABASE_ENCRYPTION_KEY (exactamente 32 caracteres).
+      SI TU BASE DE DATOS EXISTENTE YA CONTIENE DATOS REALES CIFRADOS, debes
+      colocar en el archivo .env EXACTAMENTE la misma llave original con la que
+      se guardaron. Si generas una llave nueva, esos registros quedaran ilegibles.
+      Ademas, respalda esa llave FUERA del servidor y separada de los dumps SQL.
+
+[H-04] Nombres de volumenes Docker y defaults de PostgreSQL conservados a proposito
+       Archivo: docker-compose.yml (L4, L18-L20, L27, L130, L160, L182-L185)
+  - Hallazgo:
+      Se mantuvieron deliberadamente sin renombrar:
+        * Volumenes: tonala_os_postgres_data, tonala_os_uploads, tonala_os_backups
+        * Defaults:  POSTGRES_DB=tonala_os, POSTGRES_USER=tonala
+        * Nombres de contenedor: tonala-os-postgres, tonala-os-web, etc.
+  - Motivo:
+      Renombrar un volumen en docker-compose.yml sobre un servidor que ya tiene
+      datos crea un volumen vacio nuevo y "desconecta" tu base de datos y tus
+      archivos subidos (/app/public/uploads).
+  - Accion a verificar:
+      Confirmar si el servidor destino ya usa esos volumenes (en cuyo caso NO
+      se deben renombrar) o si es una instalacion nueva desde cero donde quieran
+      renombrarlos a crm_bam_*.
+
+[H-05] Zona horaria fija en contenedores (TZ=America/Mexico_City)
+       Archivo: docker-compose.yml (L55, L80, L110)
+  - Hallazgo:
+      Configurada originalmente para Jalisco (sin horario de verano desde 2022).
+  - Accion a verificar:
+      Confirmar si toda la operacion de BAM y sus fechas compromiso trabajan en
+      hora Centro de Mexico (America/Mexico_City).
+
+[H-06] Respaldos automaticos guardados en el mismo servidor (sin copia externa)
+       Archivo: docker-compose.yml (L139-L164)
+  - Hallazgo:
+      El servicio `backup` genera dumps diarios comprimidos con retencion de 14
+      dias en el volumen local `tonala_os_backups`, dentro del mismo disco/VPS.
+      Esto protege ante borrados accidentales, NO ante perdida del disco o VPS.
+  - Accion a verificar:
+      Definir si desean replicar /backups y el volumen de uploads hacia un
+      destino externo (S3, Backblaze B2, Google Drive u otro servidor).
+
+[H-07] Workflow de despliegue automatico apunta a servidor y ruta heredados
+       Archivo: .github/workflows/deploy.yml (L34-L41, L108)
+  - Hallazgo:
+      * Apunta por SSH al directorio remoto `/opt/crm-el`.
+      * Los comentarios historicos (L34-L41) advierten que el flujo fallo 26
+        veces por falta de secretos (VPS_HOST, VPS_USER, VPS_SSH_KEY,
+        VPS_KNOWN_HOSTS) y que en el servidor anterior habia quedado pendiente
+        rotar la contrasena de root tras una exposicion en el historial anterior.
+      * El script retirado `scripts/deploy-vps.py` (L128) clonaba
+        `https://github.com/Pandepoder/CRM-EL.git`.
+  - Accion a verificar:
+      Antes de habilitar GitHub Actions para despliegue automatico, actualizar
+      la ruta remota (ej. `/opt/crm-bam`), verificar el nuevo repositorio Git
+      propio de CRM-BAM y confirmar que el VPS tenga credenciales limpias y
+      llave SSH dedicada.
+
+[H-08] Archivo .env ausente en local
+  - Hallazgo:
+      En CRM-EL-main/ existen `.env.example` y `.env.production.example`, pero
+      no existe un archivo `.env` local todavia.
+  - Accion a verificar:
+      Copiar la plantilla correspondiente a `.env`, llenar credenciales reales,
+      respaldar la BD existente y ejecutar `pnpm db:migrate` para aplicar la
+      migracion aditiva `0031_crm_bam_tickets_multi_cliente.sql`.
+
+--------------------------------------------------------------------------------
+SECCION 3 · CAMPOS Y DATOS HEREDADOS CONSERVADOS EN BD / UI (PARA REVISION)
+--------------------------------------------------------------------------------
+
+[H-09] Etiquetas "Militancia PAN" y campos electorales visibles en Directorio CRM
+       Archivos: apps/web/app/(shell)/crm/contacts/DirectorioClient.tsx (L244, L325-L329)
+                 apps/web/app/(shell)/crm/nuevo/NuevoContactoForm.tsx (L644)
+                 apps/web/app/(shell)/resumen/ResumenClient.tsx (KPI panConfirmedContacts)
+                 apps/web/src/components/QueEsEsto.tsx (L14-L18)
+  - Hallazgo:
+      La tabla `contacts` y las vistas internas `/crm/contacts`, `/crm/nuevo` y
+      `/resumen` conservan columnas y etiquetas heredadas del sistema anterior:
+        * `pan_militancy` ("PAN confirmado", "PAN declarada", "Estatus de militancia")
+        * `section_id` (Seccion electoral)
+        * `barda_photo_url` (foto de barda; en el script obsoleto retirado
+          aparecia URL de ejemplo `storage.googleapis.com/tonala-app/...`)
+        * Tablas `social_surveys`, `social_listening`, `electoral_representatives`
+  - Por que NO se borraron:
+      Se conservo intacta la estructura de BD y `/crm/contacts/` para respetar
+      tu indicacion de no perder datos historicos existentes.
+  - Accion a verificar:
+      Revisar que datos reales existen hoy en tu tabla `contacts`. Si son
+      contactos comerciales de BAM y NO necesitan ver "PAN / Militancia" en
+      pantalla, podemos ocultar visualmente esas insignias/filtros en la UI
+      manteniendo intactas las columnas en PostgreSQL.
+
+[H-10] Convivencia de roles BAM y roles historicos en la tabla `roles`
+       Archivos: db/migrations/0031_crm_bam_tickets_multi_cliente.sql
+                 packages/ui/capacidades.ts
+                 scripts/db/seed-data.ts
+  - Hallazgo:
+      Para preservar 100% de las cuentas existentes, hoy conviven:
+        * Roles BAM:       admin, pm, especialista, cliente
+        * Roles heredados: direction, territorial_coordinator, capturist,
+                           visit_responsible
+  - Accion a verificar:
+      Despues de aplicar `pnpm db:migrate` en tu BD real, entrar a
+      `/admin-usuarios` y revisar que cuentas activas siguen teniendo roles
+      heredados para reasignarlas a `pm`, `especialista` o `cliente` segun
+      corresponda.
+
+[H-11] Convivencia de departamentos BAM y 14 categorias municipales historicas
+       Archivos: db/migrations/0031_crm_bam_tickets_multi_cliente.sql
+                 apps/web/src/lib/categorias-incidencia.ts
+  - Hallazgo:
+      Los formularios nuevos solo ofrecen los 5 departamentos BAM (Diseño,
+      Marketing, Multimedia, Programación, Soporte IT) + Otro, pero las 14
+      categorias municipales antiguas (bache, alumbrado, fuga_agua, servicios,
+      etc.) siguen permitidas en BD y etiquetas de lectura para no romper
+      tickets historicos existentes.
+  - Accion a verificar:
+      Confirmar si hay registros historicos en `event_reports` que deban
+      conservarse visibles en `/admin-incidencias` o archivarse despues de
+      migrar.
+
+[H-12] Scope interno de workspace `@tonala/*` en monorepo
+       Archivos: apps/web/package.json, packages/*/package.json, Dockerfile
+  - Hallazgo:
+      El paquete raiz ya fue renombrado a `"name": "crm-bam"`, pero los
+      paquetes internos de workspace siguen usando el scope `@tonala/*`
+      (`@tonala/web`, `@tonala/ui`, `@tonala/config`, `@tonala/shared/*`).
+  - Motivo:
+      No es visible para clientes ni usuarios finales; se dejo asi para no
+      generar un diff masivo innecesario en cientos de imports y en Dockerfile.
+      Se puede renombrar a `@bam/*` en una tarea aislada mas adelante si lo
+      consideran util.
+
+--------------------------------------------------------------------------------
+SECCION 4 · INCONSISTENCIAS DETECTADAS Y CORREGIDAS EN ESTA LIMPIEZA (OLEADA 5)
+--------------------------------------------------------------------------------
+
+1. Enlace QR muerto `/unirme/<slug>` en detalle de equipo:
+   - Archivo: apps/web/app/(shell)/admin-equipos/[id]/SolicitudesPendientes.tsx y page.tsx
+   - Problema: `EnlaceBrigada` generaba un codigo QR apuntando a `/unirme/<slug>`,
+     ruta eliminada en la Oleada 0 (daba 404).
+   - Solucion: Se retiro `EnlaceBrigada` y la generacion de ese QR; se conservo
+     `SolicitudesPendientes` para poder atender solicitudes pendientes historicas
+     si existieran en BD.
+
+2. Modal QR roto "Mi Enlace y QR" hacia `/register` sin token:
+   - Archivos: apps/web/src/components/PersonalLinkModal.tsx (eliminado)
+               apps/web/src/components/QrImagen.tsx (eliminado)
+               apps/web/app/(shell)/crm/contacts/DirectorioClient.tsx y page.tsx
+   - Problema: Apuntaba a `/register` sin token de invitacion, que ahora muestra
+     "Acceso solo por invitación" al haberse cerrado el registro publico.
+   - Solucion: Se retiraron los botones QR rotos y los dos componentes huerfanos.
+
+3. Variables y correos heredados en plantillas de entorno y Docker:
+   - Archivos: .env.example, .env.production.example, docker-compose.yml,
+               .github/workflows/ci.yml, packages/config/index.ts
+   - Problema: Contenian `YOUTUBE_CANAL_ID=UCPLZp6cBPcMYWbX7uuarkbw` (canal de
+     la campana anterior para la pagina eliminada /conoceme), `NEXT_PUBLIC_APP_NAME="Jalisco OS"`
+     y `ADMIN_EMAIL=admin@tonala.gob.mx`.
+   - Solucion: Se retiraron las variables de YouTube, se actualizo el nombre por
+     defecto a `CRM-BAM` y el ejemplo de correo admin a `admin@bam.ejemplo`.
+
+4. Suite QA end-to-end desactualizada:
+   - Archivo: scripts/qa-suite.ts
+   - Problema: Esperaba redireccion vieja a `/crm`, buscaba el usuario
+     inexistente `organizador.demo@tonala-os.local`, creaba incidencias
+     municipales ("Luminaria" / "Tonalá") y no validaba aislamiento de clientes
+     ni cierre de registro publico.
+   - Solucion: Reescrita completa para CRM-BAM (login admin -> /resumen, bloqueo
+     403 de registro publico, folio BAM-XXXX, comentarios public/internal,
+     aislamiento de cliente y aprobacion en `en_revision`) y expuesta como `pnpm qa`.
+
+5. Glosario electoral obsoleto y warning de rendimiento en Tailwind:
+   - Archivos: apps/web/src/components/QueEsEsto.tsx y apps/web/tailwind.config.ts
+   - Problema: 12 terminos electorales/municipales muertos (INE, SIAPA, casillas,
+     baches, etc.) en el glosario y glob `../../packages/ui/**/*.{ts,tsx}` que
+     escaneaba `packages/ui/node_modules` en cada compilacion.
+   - Solucion: Glosario reducido a los 3 terminos activos y glob corregido a
+     `../../packages/ui/*.{ts,tsx}`.
+
+--------------------------------------------------------------------------------
+SECCION 5 · INVENTARIO DE DEUDA TECNICA ELIMINADA EN OLEADA 5
+--------------------------------------------------------------------------------
+
+- Directorios eliminados (2):
+  * scripts/geo/ (shapefiles INE, KML, diccionarios Excel y SQL de 3,787 secciones)
+  * docs/cliente/ (entregables antiguos TONALA_OS_V1_QUE_FALTA.*)
+
+- Archivos eliminados (56):
+  * walkthrough.md (bitacora historica de ElApp / Tonala OS)
+  * 17 scripts cartograficos, electorales y semillas sueltas en scripts/db/
+  * 36 scripts ad-hoc Python/VPS/ELAPP/Puppeteer en scripts/
+  * 2 componentes UI huerfanos (PersonalLinkModal.tsx, QrImagen.tsx)
+
+- Dependencias NPM retiradas (13 directas / -86 paquetes en node_modules):
+  * apps/web: leaflet, react-leaflet, react-leaflet-cluster, leaflet.markercluster,
+              maplibre-gl, @turf/boolean-point-in-polygon, @turf/helpers,
+              @types/leaflet, @types/leaflet.markercluster, qrcode, @types/qrcode,
+              @playwright/test
+  * raiz:     puppeteer (elimina dependencia pesada de Chromium)
+  * Lockfile: pnpm-lock.yaml regenerado y sincronizado para Docker/CI.
+================================================================================

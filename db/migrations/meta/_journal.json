@@ -1,0 +1,244 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1787511022213,
+      "tag": "0000_tonala_os_initial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1787528698254,
+      "tag": "0001_great_mach_iv",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787529572845,
+      "tag": "0002_silent_killraven",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1787687312779,
+      "tag": "0003_magical_vanisher",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1787816464315,
+      "tag": "0004_parched_ezekiel_stane",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1787863936584,
+      "tag": "0005_flippant_iron_patriot",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1787896803133,
+      "tag": "0006_pink_secret_warriors",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1788162784436,
+      "tag": "0007_skinny_diamondback",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1788292646162,
+      "tag": "0008_add_missing_foreign_key_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1788313848528,
+      "tag": "0009_add_incident_team_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1788316920398,
+      "tag": "0010_allow_in_progress_incident_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1788341072628,
+      "tag": "0011_add_event_reports_section_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1788387616767,
+      "tag": "0012_drop_fabricated_section_geometry",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1788507570726,
+      "tag": "0013_incident_intake_workflow",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1788509839875,
+      "tag": "0014_add_user_phone",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1788509839876,
+      "tag": "0015_section_electoral_atlas",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1789271772086,
+      "tag": "0016_add_user_municipality",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1789400000000,
+      "tag": "0017_bitacora_catalogo_y_seguimiento",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1789500000000,
+      "tag": "0018_prospectos_seguimiento_y_perfiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1789600000000,
+      "tag": "0019_huella_telefono_y_correo_sin_mayusculas",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1789700000000,
+      "tag": "0020_nombre_de_rol_capturista",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1789800000000,
+      "tag": "0021_evento_fotos_e_idempotencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1789900000000,
+      "tag": "0022_municipio_como_llave",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1790000000000,
+      "tag": "0023_administrador_maestro",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1790100000000,
+      "tag": "0024_anio_de_nacimiento_conocido",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1790200000000,
+      "tag": "0025_domicilio_de_la_persona",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1790300000000,
+      "tag": "0026_meta_del_lider",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1790400000000,
+      "tag": "0027_reportes_de_problemas",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1790500000000,
+      "tag": "0028_escucha_social_completa",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1790600000000,
+      "tag": "0029_estructura_electoral",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1790700000000,
+      "tag": "0030_logistica",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1790800000000,
+      "tag": "0031_crm_bam_tickets_multi_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1790900000000,
+      "tag": "0032_contactos_empresa",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1790900100000,
+      "tag": "0033_nombres_de_rol_bam",
+      "breakpoints": true
+    }
+  ]
+}

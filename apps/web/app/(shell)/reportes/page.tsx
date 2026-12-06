@@ -1,0 +1,66 @@
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+
+import { schema } from "@tonala/shared/database";
+import { condicionDeEquipos } from "@/lib/alcance-municipal";
+import { requirePageAccess } from "@/lib/authorization";
+import { getDatabaseClient } from "@/lib/db-client";
+import { esAlcancePm } from "@/lib/incident-visibility";
+import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
+import { getServerSession } from "@/lib/session-server";
+import { listarClientesActivos } from "@/lib/tickets-detalle";
+
+import ReportesClient from "./ReportesClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function ReportesPage() {
+  await requirePageAccess("/reportes");
+
+  const db = getDatabaseClient();
+  const session = await getServerSession();
+  const alcance = await resolveUserNetworkScope(session.userId);
+  const esPm = esAlcancePm(alcance);
+
+  const [usersRaw, teams, clientes] = await Promise.all([
+    db
+      .select({
+        id: schema.userProfiles.id,
+        displayName: schema.userProfiles.displayName,
+        email: schema.userProfiles.email,
+        rolKey: schema.roles.key
+      })
+      .from(schema.userProfiles)
+      .innerJoin(schema.roles, eq(schema.userProfiles.roleId, schema.roles.id))
+      .where(
+        and(
+          eq(schema.userProfiles.status, "active"),
+          alcance.isMaster || esPm ? undefined : inArray(schema.userProfiles.id, alcance.teammateUserIds)
+        )
+      )
+      .orderBy(asc(schema.userProfiles.displayName)),
+    db
+      .select({
+        id: schema.teams.id,
+        name: schema.teams.name,
+        zone: schema.teams.zone,
+        memberCount: sql<number>`(SELECT count(*)::int FROM team_members m WHERE m.team_id = ${schema.teams.id})`
+      })
+      .from(schema.teams)
+      .where(alcance.isMaster || esPm ? undefined : condicionDeEquipos(alcance))
+      .orderBy(asc(schema.teams.name)),
+    listarClientesActivos()
+  ]);
+
+  const users = usersRaw
+    .filter((u) => u.rolKey !== "cliente")
+    .map(({ id, displayName, email }) => ({ id, displayName, email }));
+
+  return (
+    <ReportesClient
+      users={users}
+      teams={teams}
+      clientes={clientes}
+      usuarioActualId={session.userId}
+    />
+  );
+}
