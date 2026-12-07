@@ -4,6 +4,7 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 
 import type { ActorContext } from "@tonala/shared/auth";
 import { schema } from "@tonala/shared/database";
+import { esRolDelSistema } from "@tonala/ui";
 
 import { municipioParaUnAdministrador } from "@/lib/alcance-municipal";
 import { hashPassword } from "@/lib/auth";
@@ -103,6 +104,9 @@ export async function crearInvitacion(
     .where(eq(schema.roles.id, datos.roleId))
     .limit(1);
   if (!rol) return { ok: false, status: 400, error: "Ese rol no existe." };
+  if (!esRolDelSistema(rol.key)) {
+    return { ok: false, status: 400, error: "Ese rol ya no se usa. Elige Administrador, Project Manager, Especialista o Cliente." };
+  }
   if (rol.key === "admin" && !alcance.isMaster) {
     return { ok: false, status: 403, error: "Solo el administrador maestro puede invitar administradores." };
   }

@@ -303,6 +303,25 @@ export async function listarMisTicketsCliente(userId: string): Promise<TicketDeC
   }));
 }
 
+export type PedidoRelacionado = { id: string; folio: string | null; titulo: string; categoria: string };
+
+/**
+ * El pedido del que sale uno nuevo («¿Volvió a fallar?», normalmente al escanear el QR de un ticket cerrado).
+ * Con el mismo alcance que la ficha: si quien pide no ve ese ticket, `null` y el pedido nuevo sale sin
+ * referencia.
+ */
+export async function pedidoRelacionado(ticketId: string, actorId: string): Promise<PedidoRelacionado | null> {
+  const ctx = await cargarContextoIncidencia(ticketId, actorId);
+  if (!ctx.incidencia || ctx.incidencia.activityTypeId) return null;
+  const er = schema.eventReports;
+  const [fila] = await getDatabaseClient()
+    .select({ id: er.id, folio: er.ticketCode, titulo: er.title, categoria: er.category })
+    .from(er)
+    .where(eq(er.id, ticketId))
+    .limit(1);
+  return fila ? { id: fila.id, folio: fila.folio ?? null, titulo: fila.titulo, categoria: fila.categoria } : null;
+}
+
 /** Lista de cuentas activas con rol `cliente` para asignación y filtros de Admin/PM. */
 export async function listarClientesActivos(): Promise<ClienteActivo[]> {
   const db = getDatabaseClient();

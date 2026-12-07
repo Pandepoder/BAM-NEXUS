@@ -26,9 +26,9 @@ import { puedeVerContacto } from "@/lib/permisos-contacto";
 const db = getDatabaseClient();
 const id = () => crypto.randomUUID();
 
-const L = id(); // líder del equipo (territorial_coordinator)
-const M = id(); // integrante (visit_responsible)
-const O = id(); // persona ajena, sin equipo (capturist)
+const L = id(); // especialista que lidera el equipo
+const M = id(); // especialista integrante del equipo
+const O = id(); // especialista ajeno, sin equipo
 const BAJA = id(); // integrante dado de baja
 const EQUIPO = id();
 
@@ -71,10 +71,10 @@ beforeAll(async () => {
     status
   });
   await db.insert(schema.userProfiles).values([
-    persona(L, "territorial_coordinator"),
-    persona(M, "visit_responsible"),
-    persona(O, "capturist"),
-    persona(BAJA, "visit_responsible", "inactive")
+    persona(L, "especialista"),
+    persona(M, "especialista"),
+    persona(O, "especialista"),
+    persona(BAJA, "especialista", "inactive")
   ]);
   await db.insert(schema.teams).values({ id: EQUIPO, name: `Equipo prueba ${EQUIPO}`, leaderId: L, municipality: "Zapopan" });
   await db.insert(schema.teamMembers).values([

@@ -9,17 +9,11 @@ export function getHomePathForRole(roleKey: string): string {
   switch (roleKey) {
     case "admin":
     case "pm":
-    case "direction":
-    case "territorial_coordinator":
       return "/resumen";
     case "especialista":
       return "/admin-incidencias";
     case "cliente":
       return "/mis-tickets";
-    case "visit_responsible":
-      return "/equipo";
-    case "capturist":
-      return "/crm/contacts";
     default:
       return "/perfil";
   }
@@ -97,7 +91,6 @@ export function juntarSeccionesSueltas<T>(
  * El nombre de las pantallas que no tienen entrada directa en el menú (para la barra superior móvil).
  */
 export const TITULOS_FUERA_DEL_MENU: Readonly<Record<string, string>> = {
-  "avisar-incidencia": "Avisar al equipo",
   tickets: "Detalle del pedido"
 };
 
@@ -108,11 +101,7 @@ const PRIORIDAD_EN_BARRA_MOVIL: Record<string, readonly string[]> = {
   admin: ["equipo", "crm", "resumen", "admin-incidencias"],
   pm: ["admin-incidencias", "resumen", "equipo", "crm"],
   especialista: ["admin-incidencias", "equipo", "crm"],
-  cliente: ["mis-tickets", "mis-tickets-nuevo", "reportar-problema"],
-  direction: ["equipo", "crm", "resumen", "admin-incidencias"],
-  territorial_coordinator: ["equipo", "crm", "admin-incidencias", "resumen"],
-  capturist: ["equipo", "crm", "crm-nuevo"],
-  visit_responsible: ["equipo", "crm"]
+  cliente: ["mis-tickets", "mis-tickets-nuevo", "mis-citas", "reportar-problema"]
 };
 
 /**

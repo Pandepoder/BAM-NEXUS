@@ -11,34 +11,35 @@ describe("permissionsForRole", () => {
     expect(perms).toContain(Permission.ContactsCreate);
   });
 
-  // El brigadista consulta el padrón y trabaja sus visitas, pero no da de alta
-  // ciudadanos ni asigna trabajo: el registro es del capturista y del líder.
-  it("restricts visit_responsible from creating contacts", () => {
-    const perms = permissionsForRole("visit_responsible");
+  it("grants the same access to pm", () => {
+    expect(permissionsForRole("pm")).toEqual(permissionsForRole("admin"));
+  });
+
+  // El especialista consulta el directorio y trabaja su agenda, pero no da de alta contactos ni asigna trabajo.
+  it("restricts especialista from creating contacts or assigning work", () => {
+    const perms = permissionsForRole("especialista");
     expect(perms).not.toContain(Permission.ContactsCreate);
     expect(perms).not.toContain(Permission.AssignmentsCreate);
-    expect(perms).toContain(Permission.VisitsComplete);
+    expect(perms).not.toContain(Permission.DashboardRead);
+    expect(perms).toEqual([Permission.ContactsRead]);
   });
 
-  // El líder cierra las visitas que agenda, sin depender de administración.
-  it("lets territorial_coordinator both schedule and complete visits", () => {
-    const perms = permissionsForRole("territorial_coordinator");
-    expect(perms).toContain(Permission.VisitsSchedule);
-    expect(perms).toContain(Permission.VisitsComplete);
-    expect(perms).toContain(Permission.AssignmentsCreate);
+  // El cliente solo usa su portal de pedidos.
+  it("gives cliente no internal permission", () => {
+    expect(permissionsForRole("cliente")).toEqual([]);
   });
 
-  // Solo administración conserva el tablero global.
-  it("keeps the global dashboard out of every role but admin and direction", () => {
-    expect(permissionsForRole("territorial_coordinator")).not.toContain(Permission.DashboardRead);
-    expect(permissionsForRole("capturist")).not.toContain(Permission.DashboardRead);
-    expect(permissionsForRole("visit_responsible")).not.toContain(Permission.DashboardRead);
+  // Fase 1 del plan de limpieza: los roles del sistema anterior ya no reciben nada.
+  it("gives nothing to the retired roles", () => {
+    for (const rol of ["direction", "territorial_coordinator", "capturist", "visit_responsible"]) {
+      expect(permissionsForRole(rol), rol).toEqual([]);
+    }
   });
 });
 
 describe("roleHasAny", () => {
   it("matches allowed roles", () => {
-    expect(roleHasAny("admin", ["admin", "direction"])).toBe(true);
-    expect(roleHasAny("capturist", ["admin"])).toBe(false);
+    expect(roleHasAny("admin", ["admin", "pm"])).toBe(true);
+    expect(roleHasAny("especialista", ["admin"])).toBe(false);
   });
 });

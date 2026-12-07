@@ -51,7 +51,6 @@ export type FilaDeIncidencia = {
   longitud: number | null;
   fotos: string[];
   reporto: string | null;
-  esAvisoDeCampo: boolean;
   atiendeEquipo: string | null;
   atiendeEquipoAjeno: boolean;
   atiendePersona: string | null;
@@ -78,8 +77,6 @@ export type ResultadoDeIncidencias = {
   totalPaginas: number;
   indicadores: IndicadoresDeIncidencias;
 };
-
-const ROLES_QUE_AVISAN = ["capturist", "visit_responsible", "cliente"];
 
 export async function consultarIncidencias(alcance: UserNetworkScope, f: FiltrosDeIncidencias, ahora: Date = new Date()): Promise<ResultadoDeIncidencias> {
   const db = getDatabaseClient();
@@ -141,7 +138,6 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
   const pagina = Math.min(f.pagina, totalPaginas);
 
   const creador = alias(schema.userProfiles, "creador");
-  const rolDelCreador = alias(schema.roles, "rol_del_creador");
   const cliente = alias(schema.userProfiles, "cliente_fila");
   const asignada = alias(schema.userProfiles, "asignada");
 
@@ -176,7 +172,6 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
       fotos: er.mediaUrls,
       creadorId: er.createdByUserId,
       creadorNombre: creador.displayName,
-      creadorRol: rolDelCreador.key,
       asignadaAId: er.assignedToUserId,
       asignadaNombre: asignada.displayName,
       equipoId: er.assignedTeamId,
@@ -187,7 +182,6 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
     .leftJoin(schema.electoralSections, eq(er.sectionId, schema.electoralSections.id))
     .leftJoin(schema.municipalities, eq(er.municipalityId, schema.municipalities.id))
     .leftJoin(creador, eq(er.createdByUserId, creador.id))
-    .leftJoin(rolDelCreador, eq(creador.roleId, rolDelCreador.id))
     .leftJoin(cliente, eq(er.clientUserId, cliente.id))
     .leftJoin(asignada, eq(er.assignedToUserId, asignada.id))
     .leftJoin(schema.teams, eq(er.assignedTeamId, schema.teams.id))
@@ -225,7 +219,6 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
         longitud: r.longitud === null || r.longitud === undefined ? null : Number(r.longitud),
         fotos: Array.isArray(r.fotos) ? (r.fotos as string[]) : [],
         reporto: reportoVisible ? r.creadorNombre ?? null : null,
-        esAvisoDeCampo: ROLES_QUE_AVISAN.includes(r.creadorRol ?? ""),
         atiendeEquipo: equipoVisibleAsignado ? r.equipoNombre ?? null : null,
         atiendeEquipoAjeno: Boolean(r.equipoId) && !equipoVisibleAsignado,
         atiendePersona: personaVisibleAsignada ? r.asignadaNombre ?? null : null,

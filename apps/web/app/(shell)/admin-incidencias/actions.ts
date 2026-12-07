@@ -10,7 +10,7 @@ import { ESTADOS_INCIDENCIA, esEstadoValido } from "@/lib/estados-incidencia";
 import { incidenciasQuePuedeTrabajar } from "@/lib/incident-visibility";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
 
-const ROLES_DE_GESTION = ["admin", "pm", "especialista", "direction", "territorial_coordinator"];
+const ROLES_DE_GESTION = ["admin", "pm", "especialista"];
 
 export async function updateReportStatusAction(reportId: string, newStatus: string) {
   const actor = await actorFromSession();

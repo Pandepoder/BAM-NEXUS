@@ -110,8 +110,8 @@ async function runQA() {
     }
   });
 
-  // 3. Directorio de usuarios y Resumen operativo
-  await test("3.1 Listado de usuarios (/api/crm/users) y métricas (/api/resumen)", async () => {
+  // 3. Directorio de usuarios
+  await test("3.1 Listado de usuarios (/api/crm/users)", async () => {
     const resUsers = await fetch(`${BASE_URL}/api/crm/users`, {
       headers: { Cookie: adminCookie }
     });
@@ -123,15 +123,6 @@ async function runQA() {
     sampleUserId = specialist?.id ?? specialist?.userId ?? "";
     hasSeededClient = users.some((u) => u.email === "cliente@pruebas.local");
     if (!sampleUserId) throw new Error("No se pudo obtener un ID de usuario de prueba");
-
-    const resSummary = await fetch(`${BASE_URL}/api/resumen`, {
-      headers: { Cookie: adminCookie }
-    });
-    if (!resSummary.ok) throw new Error(`/api/resumen status ${resSummary.status}`);
-    const summary = (await resSummary.json()) as JsonRecord;
-    if (typeof summary.totalContacts !== "number" || typeof summary.totalActivities !== "number") {
-      throw new Error(`Estructura inválida en /api/resumen: ${JSON.stringify(summary)}`);
-    }
   });
 
   // 4. Flujo de tickets BAM, comentarios público/interno y aislamiento multi-cliente

@@ -102,7 +102,7 @@ export function FormularioActividad({
     if (abierto) {
       const base = estadoInicial(usuarioActualId);
       if (plantilla) {
-        base.tipo = plantilla.tipo ? [{ id: plantilla.tipo.id, nombre: plantilla.tipo.nombre, creaVisita: plantilla.tipo.clave === "visita" }] : [];
+        base.tipo = plantilla.tipo ? [{ id: plantilla.tipo.id, nombre: plantilla.tipo.nombre }] : [];
         base.titulo = plantilla.title;
         base.tituloEditado = true;
         base.responsableId = plantilla.assignedUserId ?? usuarioActualId;
@@ -147,13 +147,8 @@ export function FormularioActividad({
   }, [errores]);
 
   const tipo = f.tipo[0];
-  const creaVisita = Boolean(tipo?.creaVisita && f.contacto[0] && f.modo === "programar");
-  // El título sugerido sigue al tipo (y al contacto) mientras la persona no haya escrito el suyo.
-  const tituloSugerido = useMemo(() => {
-    if (!tipo) return "";
-    const c = f.contacto[0];
-    return c && tipo.creaVisita ? `${tipo.nombre}: ${c.nombre}` : tipo.nombre;
-  }, [tipo, f.contacto]);
+  // El título sugerido sigue al tipo mientras la persona no haya escrito el suyo.
+  const tituloSugerido = useMemo(() => tipo?.nombre ?? "", [tipo]);
   const titulo = f.tituloEditado ? f.titulo : tituloSugerido;
 
   function poner<K extends keyof Estado>(k: K, v: Estado[K], campo?: Campo) {
@@ -297,7 +292,6 @@ export function FormularioActividad({
             crear={crearEnCatalogo("type", "tipo", esAdmin)}
             placeholder="Busca un tipo o escribe uno nuevo…"
             error={err("tipo")}
-            ayuda={tipo?.creaVisita ? "Este tipo, con un contacto, agenda también su visita." : undefined}
           />
 
           <div>
@@ -371,7 +365,7 @@ export function FormularioActividad({
                   etiqueta="Contacto vinculado" valor={f.contacto} onCambiar={(v) => poner("contacto", v, "contacto")}
                   buscar={buscarContactos} placeholder="Busca entre todos tus contactos…" error={err("contacto")}
                   vacio="No hay contactos con ese nombre."
-                  ayuda={creaVisita ? "Se agendará también su visita, que aparecerá en su ficha." : tipo?.creaVisita ? undefined : "Vincula a la persona con la que trabajaste."}
+                  ayuda="Vincula a la persona con la que trabajaste."
                 />
                 <a href="/crm/nuevo" target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-700 hover:underline">
                   ¿No está? Registrar contacto nuevo <ExternalLink size={11} aria-hidden="true" />

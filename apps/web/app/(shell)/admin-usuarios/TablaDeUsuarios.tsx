@@ -228,9 +228,8 @@ export function TablaDeUsuarios({
                 <td className="px-4 py-3 md:px-6 md:py-4 whitespace-nowrap">
                   <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider ${
                     u.roleKey === "admin" ? "bg-red-100 text-red-700" :
-                    u.roleKey === "direction" ? "bg-orange-100 text-orange-700" :
-                    u.roleKey === "territorial_coordinator" ? "bg-purple-100 text-purple-700" :
-                    u.roleKey === "capturist" ? "bg-amber-100 text-amber-800" :
+                    u.roleKey === "pm" ? "bg-purple-100 text-purple-700" :
+                    u.roleKey === "cliente" ? "bg-amber-100 text-amber-800" :
                     "bg-blue-100 text-blue-700"
                   }`}>
                     {u.roleKey === "admin" && <ShieldAlert size={12} className="mr-1" />}

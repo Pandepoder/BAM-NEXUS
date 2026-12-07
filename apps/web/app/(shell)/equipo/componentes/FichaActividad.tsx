@@ -7,7 +7,7 @@ import {
   Pencil, Play, Trash2, User, Users, X, XCircle
 } from "lucide-react";
 
-import { LARGO_MAXIMO_CONCLUSION, LARGO_MAXIMO_RESUMEN_VISITA, proximaHoraLocal, RESULTADOS_ACTIVIDAD } from "@/lib/actividades";
+import { LARGO_MAXIMO_CONCLUSION, proximaHoraLocal, RESULTADOS_ACTIVIDAD } from "@/lib/actividades";
 import type { ActividadItem, OpcionSelector } from "@/lib/bitacora-tipos";
 import { AccionesDeContacto } from "@/components/AccionesDeContacto";
 import { agregarFrase, ElegirResultado, FrasesRapidas } from "@/components/ElegirResultado";
@@ -158,7 +158,6 @@ export function FichaActividad({
   const a = detalle?.actividad;
   const abierta = a ? a.estado === "programada" || a.estado === "en_curso" || a.estado === "vencida" : false;
   const cerrada = a ? a.estado === "completada" || a.estado === "cancelada" : false;
-  const esVisitaSuelta = a?.origen === "visita";
 
   function abrirAccion(x: Exclude<Accion, null>) {
     setErrorAccion(null);
@@ -197,7 +196,7 @@ export function FichaActividad({
     if (!texto.trim()) { setErrorAccion("Escribe la conclusión: es obligatoria."); return; }
     const requiere = RESULTADOS_ACTIVIDAD[outcome]?.requiereSeguimiento;
 
-    if (!esVisitaSuelta && requiere && !fecha) { setErrorAccion("Este resultado requiere seguimiento: indica cuándo."); return; }
+    if (requiere && !fecha) { setErrorAccion("Este resultado requiere seguimiento: indica cuándo."); return; }
 
     // El cierre pasa por la cola del teléfono (C3): sin señal queda guardado y se envía solo cuando vuelve,
     // como las altas. Reenviarlo no cierra dos veces: el servidor reconoce el mismo cierre.
@@ -207,19 +206,12 @@ export function FichaActividad({
       tipo: "resultado",
       descripcion: `Resultado: ${a.title}`,
       usuarioId: usuarioActualId,
-      ...(esVisitaSuelta
-        ? {
-            url: `/api/crm/contacts/${a.contactId}/visits/${a.id}/complete`,
-            cuerpo: { structuredOutcome: outcome, summary: texto.trim() }
-          }
-        : {
-            url: `/api/equipo/tareas/${id}`,
-            metodo: "PATCH" as const,
-            cuerpo: {
-              accion: "completar", outcome, summary: texto.trim(),
-              ...(requiere ? { seguimiento: { scheduledAt: new Date(fecha).toISOString(), assignedToUserId: responsable || null, title: tituloSeg.trim() || undefined } } : {})
-            }
-          })
+      url: `/api/equipo/tareas/${id}`,
+      metodo: "PATCH",
+      cuerpo: {
+        accion: "completar", outcome, summary: texto.trim(),
+        ...(requiere ? { seguimiento: { scheduledAt: new Date(fecha).toISOString(), assignedToUserId: responsable || null, title: tituloSeg.trim() || undefined } } : {})
+      }
     });
     setOcupado(false);
 
@@ -232,12 +224,12 @@ export function FichaActividad({
       return;
     }
     const avisos = Array.isArray(r.datos.avisos) ? ` ${(r.datos.avisos as string[]).join(" ")}` : "";
-    setMensaje(esVisitaSuelta ? "Visita completada." : `${requiere ? "Actividad completada y seguimiento creado." : "Actividad completada."}${avisos}`);
+    setMensaje(`${requiere ? "Actividad completada y seguimiento creado." : "Actividad completada."}${avisos}`);
     await cargar();
     onCambio();
-    // Aviso abajo con vibración: suma a «Mi día» y puede ganar una insignia. Un reenvío que el servidor
+    // Aviso abajo con vibración. Un reenvío que el servidor
     // reconoce como el mismo cierre no se celebra dos veces.
-    if (!r.datos.repetido) celebrar({ tipo: "cierre", titulo: esVisitaSuelta ? "Visita completada" : "Actividad completada" });
+    if (!r.datos.repetido) celebrar({ tipo: "cierre", titulo: "Actividad completada" });
   }
 
   if (errorCarga) {
@@ -316,25 +308,25 @@ export function FichaActividad({
             todas aquí; las menos usadas, dentro de «Más acciones», para no tener once botones chicos. */}
         {puedeActuar && abierta && accion !== "completar" && (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
-            <p className="text-sm font-extrabold text-emerald-950">{esVisitaSuelta ? "¿Ya hiciste la visita?" : "¿Ya se realizó?"}</p>
+            <p className="text-sm font-extrabold text-emerald-950">¿Ya se realizó?</p>
             <button type="button" onClick={() => abrirAccion("completar")} className="w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer">
-              <CheckCircle2 size={20} aria-hidden="true" /> {esVisitaSuelta ? "Reportar resultado" : "Registrar resultado"}
+              <CheckCircle2 size={20} aria-hidden="true" /> Registrar resultado
             </button>
           </div>
         )}
         {puedeActuar && (() => {
           const visibles: React.ReactNode[] = [];
           const ocultas: React.ReactNode[] = [];
-          if (abierta && !esVisitaSuelta && a.estado !== "en_curso") visibles.push(<BotonAccion key="iniciar" icono={<Play size={15} />} onClick={() => void ejecutar({ accion: "iniciar" }, "Actividad en curso.")} deshabilitado={ocupado}>Iniciar</BotonAccion>);
-          if (abierta && !esVisitaSuelta) visibles.push(<BotonAccion key="reprogramar" icono={<CalendarClock size={15} />} onClick={() => abrirAccion("reprogramar")}>Reprogramar</BotonAccion>);
-          if (!esVisitaSuelta) visibles.push(<BotonAccion key="nota" icono={<MessageSquarePlus size={15} />} onClick={() => abrirAccion("nota")}>Agregar nota</BotonAccion>);
-          if (!esVisitaSuelta) (cerrada ? visibles : ocultas).push(<BotonAccion key="seguimiento" icono={<GitBranchPlus size={15} />} onClick={() => abrirAccion("seguimiento")}>Crear seguimiento</BotonAccion>);
-          if (abierta && !esVisitaSuelta) ocultas.push(<BotonAccion key="cancelar" peligro icono={<XCircle size={15} />} onClick={() => abrirAccion("cancelar")}>Cancelar actividad</BotonAccion>);
-          if (!esVisitaSuelta && a.estado !== "archivada") ocultas.push(<BotonAccion key="editar" icono={<Pencil size={15} />} onClick={() => abrirAccion("editar")}>Editar</BotonAccion>);
-          if (!esVisitaSuelta && puedeCrear) ocultas.push(<BotonAccion key="duplicar" icono={<Copy size={15} />} onClick={() => onDuplicar(a)}>Duplicar como nueva</BotonAccion>);
-          if (!esVisitaSuelta && cerrada) ocultas.push(<BotonAccion key="archivar" icono={<Archive size={15} />} onClick={() => void ejecutar({ accion: "archivar" }, "Actividad archivada. Sigue en el historial.")} deshabilitado={ocupado}>Archivar</BotonAccion>);
-          if (!esVisitaSuelta && a.estado === "archivada") ocultas.push(<BotonAccion key="restaurar" icono={<ArchiveRestore size={15} />} onClick={() => void ejecutar({ accion: "restaurar" }, "Actividad restaurada.")} deshabilitado={ocupado}>Restaurar</BotonAccion>);
-          if (!esVisitaSuelta && a.puedeBorrar) ocultas.push(<BotonAccion key="borrar" peligro icono={<Trash2 size={15} />} onClick={() => abrirAccion("borrar")}>Eliminar</BotonAccion>);
+          if (abierta && a.estado !== "en_curso") visibles.push(<BotonAccion key="iniciar" icono={<Play size={15} />} onClick={() => void ejecutar({ accion: "iniciar" }, "Actividad en curso.")} deshabilitado={ocupado}>Iniciar</BotonAccion>);
+          if (abierta) visibles.push(<BotonAccion key="reprogramar" icono={<CalendarClock size={15} />} onClick={() => abrirAccion("reprogramar")}>Reprogramar</BotonAccion>);
+          visibles.push(<BotonAccion key="nota" icono={<MessageSquarePlus size={15} />} onClick={() => abrirAccion("nota")}>Agregar nota</BotonAccion>);
+          (cerrada ? visibles : ocultas).push(<BotonAccion key="seguimiento" icono={<GitBranchPlus size={15} />} onClick={() => abrirAccion("seguimiento")}>Crear seguimiento</BotonAccion>);
+          if (abierta) ocultas.push(<BotonAccion key="cancelar" peligro icono={<XCircle size={15} />} onClick={() => abrirAccion("cancelar")}>Cancelar actividad</BotonAccion>);
+          if (a.estado !== "archivada") ocultas.push(<BotonAccion key="editar" icono={<Pencil size={15} />} onClick={() => abrirAccion("editar")}>Editar</BotonAccion>);
+          if (puedeCrear) ocultas.push(<BotonAccion key="duplicar" icono={<Copy size={15} />} onClick={() => onDuplicar(a)}>Duplicar como nueva</BotonAccion>);
+          if (cerrada) ocultas.push(<BotonAccion key="archivar" icono={<Archive size={15} />} onClick={() => void ejecutar({ accion: "archivar" }, "Actividad archivada. Sigue en el historial.")} deshabilitado={ocupado}>Archivar</BotonAccion>);
+          if (a.estado === "archivada") ocultas.push(<BotonAccion key="restaurar" icono={<ArchiveRestore size={15} />} onClick={() => void ejecutar({ accion: "restaurar" }, "Actividad restaurada.")} deshabilitado={ocupado}>Restaurar</BotonAccion>);
+          if (a.puedeBorrar) ocultas.push(<BotonAccion key="borrar" peligro icono={<Trash2 size={15} />} onClick={() => abrirAccion("borrar")}>Eliminar</BotonAccion>);
           if (visibles.length === 0 && ocultas.length === 0) return null;
           return (
             <div className="space-y-2" role="group" aria-label="Acciones de la actividad">
@@ -382,11 +374,11 @@ export function FichaActividad({
                 valor={texto}
                 onCambio={setTexto}
                 placeholder="Qué pasó, asistentes, acuerdos…"
-                maximo={esVisitaSuelta || a.visitId ? LARGO_MAXIMO_RESUMEN_VISITA : LARGO_MAXIMO_CONCLUSION}
+                maximo={LARGO_MAXIMO_CONCLUSION}
               />
               <FrasesRapidas resultado={outcome} onFrase={(frase) => setTexto((t) => agregarFrase(t, frase))} />
               {texto.trim() && <p className="text-[11px] font-semibold text-gray-600">Se guarda como borrador en este teléfono hasta que lo envíes.</p>}
-              {requiereSeg && !esVisitaSuelta && (
+              {requiereSeg && (
                 <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
                   <p className="sm:col-span-2 text-xs font-extrabold text-amber-900">Este resultado requiere seguimiento: quedará asignado y con fecha.</p>
                   <FechaResponsable fecha={fecha} setFecha={setFecha} responsable={responsable} setResponsable={setResponsable} usuarios={usuarios} usuarioActualId={usuarioActualId} />
@@ -419,7 +411,7 @@ export function FichaActividad({
               <Texto etiqueta="Notas" valor={edit.description} onCambio={(v) => setEdit({ ...edit, description: v })} rows={3} />
               <MediaUploader value={editMedia} onChange={setEditMedia} label="Evidencias" />
             </>)}
-            {accion === "borrar" && <p className="text-sm font-bold text-red-800">Se eliminará la actividad, su historial y la visita pendiente que agendó. No se puede deshacer. ¿Confirmas?</p>}
+            {accion === "borrar" && <p className="text-sm font-bold text-red-800">Se eliminará la actividad y su historial. No se puede deshacer. ¿Confirmas?</p>}
 
             {errorAccion && <p role="alert" className="text-sm font-bold text-red-700">{errorAccion}</p>}
             <div className="flex justify-end gap-2">
@@ -434,22 +426,20 @@ export function FichaActividad({
         {errorAccion && !accion && <p role="alert" className="text-sm font-bold text-red-700">{errorAccion}</p>}
 
         {/* Historial */}
-        {!esVisitaSuelta && (
-          <Bloque titulo="Historial">
-            {detalle.historial.length === 0 ? <p className="text-sm text-gray-500">Sin movimientos registrados (actividad anterior al historial).</p> : (
-              <ol className="space-y-3 border-l-2 border-gray-100 pl-4">
-                {[...detalle.historial].reverse().map((e) => (
-                  <li key={e.id} className="relative">
-                    <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-blue-400 ring-2 ring-white" aria-hidden="true" />
-                    <p className="text-sm font-extrabold text-gray-900">{TEXTO_EVENTO[e.kind] ?? e.kind}</p>
-                    {describirEvento(e) && <p className="text-sm text-gray-700 whitespace-pre-wrap">{describirEvento(e)}</p>}
-                    <p className="text-[11px] text-gray-500">{e.actorName ?? "Alguien"} · {formatearFechaHora(e.createdAt)}</p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Bloque>
-        )}
+        <Bloque titulo="Historial">
+          {detalle.historial.length === 0 ? <p className="text-sm text-gray-500">Sin movimientos registrados (actividad anterior al historial).</p> : (
+            <ol className="space-y-3 border-l-2 border-gray-100 pl-4">
+              {[...detalle.historial].reverse().map((e) => (
+                <li key={e.id} className="relative">
+                  <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-blue-400 ring-2 ring-white" aria-hidden="true" />
+                  <p className="text-sm font-extrabold text-gray-900">{TEXTO_EVENTO[e.kind] ?? e.kind}</p>
+                  {describirEvento(e) && <p className="text-sm text-gray-700 whitespace-pre-wrap">{describirEvento(e)}</p>}
+                  <p className="text-[11px] text-gray-500">{e.actorName ?? "Alguien"} · {formatearFechaHora(e.createdAt)}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Bloque>
       </div>
     </Envoltorio>
   );

@@ -4,17 +4,16 @@ import { llamar } from "./api";
 import type { AccionCrear, ResultadoBusqueda } from "./SelectorBuscable";
 
 /** Forma en que la API de opciones devuelve una opción del catálogo. */
-type OpcionApi = { id: string; name: string; description: string | null; scope: string; createsVisit: boolean };
+type OpcionApi = { id: string; name: string; description: string | null; scope: string };
 
 const aSelector = (o: OpcionApi): OpcionSelector => ({
   id: o.id,
   nombre: o.name,
-  detalle: o.scope === "network" ? "Solo tu red" : o.description,
-  creaVisita: o.createsVisit
+  detalle: o.scope === "network" ? "Solo tu red" : o.description
 });
 
 /** Busca en el catálogo (tipos de actividad o etiquetas). */
-export function buscarCatalogo(kind: "type" | "tag" | "profile") {
+export function buscarCatalogo(kind: "type" | "tag") {
   return async (termino: string, _pagina: number, senal: AbortSignal): Promise<ResultadoBusqueda | null> => {
     const r = await llamar<{ opciones: OpcionApi[] }>(
       `/api/equipo/opciones?kind=${kind}&q=${encodeURIComponent(termino)}&limite=50`,
@@ -29,7 +28,7 @@ export function buscarCatalogo(kind: "type" | "tag" | "profile") {
  * Crea una opción desde el propio selector. El servidor devuelve la existente si el nombre ya
  * estaba (ignorando mayúsculas, acentos y espacios), así que crear dos veces "lo mismo" no duplica.
  */
-export function crearEnCatalogo(kind: "type" | "tag" | "profile", nombreDeLaOpcion: string, esAdmin: boolean): AccionCrear {
+export function crearEnCatalogo(kind: "type" | "tag", nombreDeLaOpcion: string, esAdmin: boolean): AccionCrear {
   return {
     etiqueta: (t) => `Crear ${nombreDeLaOpcion} «${t}»${esAdmin ? "" : " (solo para tu red)"}`,
     ejecutar: async (termino) => {

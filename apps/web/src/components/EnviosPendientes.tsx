@@ -41,7 +41,7 @@ export function EnviosPendientes({ usuarioId }: { usuarioId: string | null }) {
       const r = await procesarCola(usuarioId);
       if (r.enviados > 0) {
         setRecienEnviados((n) => n + r.enviados);
-        // Lo guardado sin señal también cuenta en «Mi día» (solo en el panel, que es donde está la capa).
+        // Lo guardado sin señal también se confirma (solo en el panel, que es donde está la capa).
         if (usuarioId) {
           celebrar({ tipo: "otro", titulo: r.enviados === 1 ? "Se envió lo que estaba pendiente" : `Se enviaron ${r.enviados} pendientes` });
           // La pantalla abierta se pone al día: un resultado que salió de la cola deja la actividad cerrada.

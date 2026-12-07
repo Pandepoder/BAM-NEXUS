@@ -171,14 +171,14 @@ describe("assignments minimal integration", () => {
       "SELECT id::text AS id, email FROM user_profiles ORDER BY email"
     );
     adminUserId = users.rows.find((row) => row.email === "admin@pruebas.local")?.id ?? "";
-    coordinatorUserId = users.rows.find((row) => row.email === "coordinador@pruebas.local")?.id ?? "";
+    coordinatorUserId = users.rows.find((row) => row.email === "especialista@pruebas.local")?.id ?? "";
     const colony = await pool.query<{ id: string }>("SELECT id::text AS id FROM colonies ORDER BY name LIMIT 1");
     colonyId = colony.rows[0]?.id ?? "";
 
     const invalid = await pool.query<{ id: string }>(`
       INSERT INTO user_profiles (email, display_name, role_id)
-      SELECT 'capturista.invalid@tonala-os.local', 'Capturista Invalid', roles.id
-      FROM roles WHERE roles.key = 'capturist'
+      SELECT 'cliente.invalid@tonala-os.local', 'Cliente Invalid', roles.id
+      FROM roles WHERE roles.key = 'cliente'
       RETURNING id::text AS id
     `);
     invalidUserId = invalid.rows[0]?.id ?? "";
@@ -186,7 +186,7 @@ describe("assignments minimal integration", () => {
     const visitResponsible = await pool.query<{ id: string }>(`
       INSERT INTO user_profiles (email, display_name, role_id)
       SELECT 'visit.responsible@tonala-os.local', 'Visit Responsible', roles.id
-      FROM roles WHERE roles.key = 'visit_responsible'
+      FROM roles WHERE roles.key = 'especialista'
       RETURNING id::text AS id
     `);
     visitResponsibleUserId = visitResponsible.rows[0]?.id ?? "";
@@ -194,7 +194,7 @@ describe("assignments minimal integration", () => {
     const inactive = await pool.query<{ id: string }>(`
       INSERT INTO user_profiles (email, display_name, role_id, status)
       SELECT 'inactive.responsible@tonala-os.local', 'Inactive Responsible', roles.id, 'inactive'
-      FROM roles WHERE roles.key = 'visit_responsible'
+      FROM roles WHERE roles.key = 'especialista'
       RETURNING id::text AS id
     `);
     inactiveUserId = inactive.rows[0]?.id ?? "";

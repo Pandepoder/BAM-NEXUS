@@ -13,6 +13,7 @@ export function FormularioAcceso() {
   // Antes no llegaba nunca: se quedaba en un bucle de redirecciones sin ningún mensaje.
   const cuentaInactiva = searchParams.get("motivo") === "cuenta-inactiva";
   const sesionCerrada = searchParams.get("motivo") === "sesion-cerrada";
+  const rolRetirado = searchParams.get("motivo") === "rol-retirado";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -85,6 +86,12 @@ export function FormularioAcceso() {
         <div role="status" className="login-aviso">
           <Info size={18} aria-hidden="true" />
           Se cerró tu sesión porque cambiaron tu acceso (tu rol, tu sede o tu contraseña). Vuelve a entrar.
+        </div>
+      ) : null}
+      {rolRetirado && !error ? (
+        <div role="status" className="login-aviso">
+          <Info size={18} aria-hidden="true" />
+          Se cerró tu sesión porque tu cuenta tiene un rol que ya no se usa. Pide a administración que te asigne uno de BAM NEXUS.
         </div>
       ) : null}
       {error ? (

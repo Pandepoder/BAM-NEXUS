@@ -4,9 +4,9 @@ import { direccionDeUsuarios, leerFiltrosDeUsuarios } from "./usuarios-filtros";
 
 describe("los filtros de «Usuarios y permisos» (O2: el texto buscado no va en la dirección)", () => {
   it("la dirección lleva rol, estado, municipio y página, nunca el nombre o correo buscado", () => {
-    const f = leerFiltrosDeUsuarios({ q: "ana@correo.mx", rol: "capturist", estado: "inactive", municipio: "Tonalá", page: "2" });
+    const f = leerFiltrosDeUsuarios({ q: "ana@correo.mx", rol: "especialista", estado: "inactive", municipio: "Tonalá", page: "2" });
     const direccion = direccionDeUsuarios(f);
-    expect(direccion).toBe("?rol=capturist&estado=inactive&municipio=Tonal%C3%A1&page=2");
+    expect(direccion).toBe("?rol=especialista&estado=inactive&municipio=Tonal%C3%A1&page=2");
     expect(direccion).not.toMatch(/q=|ana|correo/);
     expect(direccionDeUsuarios(leerFiltrosDeUsuarios({ q: "solo texto" }))).toBe("");
   });

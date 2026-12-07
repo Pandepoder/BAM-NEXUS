@@ -45,7 +45,7 @@ const { resolveUserNetworkScope } = await import("@/lib/network-hierarchy");
 const id = (): string => crypto.randomUUID();
 const db = () => getDatabaseClient();
 const u = { AT: id(), AZ: id(), L: id(), M: id(), MZ: id() };
-const ROL: Record<string, string> = { AT: "admin", AZ: "admin", L: "territorial_coordinator", M: "visit_responsible", MZ: "visit_responsible" };
+const ROL: Record<string, string> = { AT: "admin", AZ: "admin", L: "especialista", M: "especialista", MZ: "especialista" };
 let maestro = "";
 let base: Awaited<ReturnType<typeof crearBaseDesechable>>;
 

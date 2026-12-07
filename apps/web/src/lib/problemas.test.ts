@@ -43,8 +43,8 @@ describe("dónde puede reportar cada quien", () => {
     }
   });
 
-  it("el brigadista no puede señalar pantallas de administración ni el Resumen", () => {
-    const claves = lugaresParaReportar("visit_responsible").map((l) => l.clave);
+  it("el especialista no puede señalar pantallas de administración ni el Resumen", () => {
+    const claves = lugaresParaReportar("especialista").map((l) => l.clave);
     for (const ajena of ["/admin-usuarios", "/resumen", "/problemas-reportados", "/auditoria", "/crm/nuevo"]) expect(claves).not.toContain(ajena);
     expect(claves).toEqual(expect.arrayContaining(["/equipo", "/crm/contacts", "funcion:resultado", "funcion:ficha-ciudadano", "funcion:sin-senal", "funcion:otro"]));
   });
@@ -65,33 +65,35 @@ describe("dónde puede reportar cada quien", () => {
 });
 
 describe("la pantalla de donde se viene queda elegida", () => {
-  const lider = lugaresParaReportar("territorial_coordinator");
-  const brigadista = lugaresParaReportar("visit_responsible");
+  const pm = lugaresParaReportar("pm");
+  const especialista = lugaresParaReportar("especialista");
+  const cliente = lugaresParaReportar("cliente");
 
   it("la entrada del menú que gobierna la ruta, sin parámetros", () => {
-    expect(lugarDesdeRuta("/equipo?actividad=123", lider)).toBe("/equipo");
-    expect(lugarDesdeRuta("/crm/contacts", lider)).toBe("/crm/contacts");
-    expect(lugarDesdeRuta("/crm/nuevo", lider)).toBe("/crm/nuevo");
-    expect(lugarDesdeRuta("/admin-incidencias/", lider)).toBe("/admin-incidencias");
+    expect(lugarDesdeRuta("/equipo?actividad=123", pm)).toBe("/equipo");
+    expect(lugarDesdeRuta("/crm/contacts", pm)).toBe("/crm/contacts");
+    expect(lugarDesdeRuta("/crm/nuevo", pm)).toBe("/crm/nuevo");
+    expect(lugarDesdeRuta("/admin-incidencias/", pm)).toBe("/admin-incidencias");
   });
 
   it("la ficha de un ciudadano es su función; el alta y el historial de incidencias, Incidencias", () => {
-    expect(lugarDesdeRuta("/crm/contacts/9b0c2c1e-0000-4000-8000-000000000000", lider)).toBe("funcion:ficha-ciudadano");
-    expect(lugarDesdeRuta("/reportes", lider)).toBe("/admin-incidencias");
-    expect(lugarDesdeRuta("/historial-incidencias/x", lider)).toBe("/admin-incidencias");
+    expect(lugarDesdeRuta("/crm/contacts/9b0c2c1e-0000-4000-8000-000000000000", pm)).toBe("funcion:ficha-ciudadano");
+    expect(lugarDesdeRuta("/reportes", pm)).toBe("/admin-incidencias");
+    expect(lugarDesdeRuta("/historial-incidencias/x", pm)).toBe("/admin-incidencias");
   });
 
   it("nada elegido si la pantalla no es de las que puede señalar", () => {
-    expect(lugarDesdeRuta("/admin-usuarios", brigadista)).toBeNull();
-    expect(lugarDesdeRuta("/reportes", brigadista)).toBeNull();
-    expect(lugarDesdeRuta(null, brigadista)).toBeNull();
-    expect(lugarDesdeRuta("equipo", brigadista)).toBeNull();
-    expect(lugarDesdeRuta("https://otro.sitio/equipo", brigadista)).toBeNull();
+    expect(lugarDesdeRuta("/admin-usuarios", especialista)).toBeNull();
+    expect(lugarDesdeRuta("/reportes", cliente)).toBeNull();
+    expect(lugarDesdeRuta("/equipo", cliente)).toBeNull();
+    expect(lugarDesdeRuta(null, especialista)).toBeNull();
+    expect(lugarDesdeRuta("equipo", especialista)).toBeNull();
+    expect(lugarDesdeRuta("https://otro.sitio/equipo", especialista)).toBeNull();
   });
 });
 
 describe("validar lo que llega", () => {
-  const lugares = lugaresParaReportar("visit_responsible");
+  const lugares = lugaresParaReportar("especialista");
   const base = { lugar: "/equipo", tipo: "falla", descripcion: "Toqué Guardar y no hizo nada." };
 
   it("un reporte bien hecho pasa, con el nombre del lugar", () => {
@@ -218,7 +220,7 @@ describe("del aviso de error al formulario", () => {
     anotarUltimaPantalla("no-es-ruta");
     expect(leerUltimaPantalla()).toBe("/crm/contacts/abc");
     // Y desde el menú, el formulario la elige: la ficha de un ciudadano es su función.
-    expect(lugarDesdeRuta(leerUltimaPantalla(), lugaresParaReportar("visit_responsible"))).toBe("funcion:ficha-ciudadano");
+    expect(lugarDesdeRuta(leerUltimaPantalla(), lugaresParaReportar("especialista"))).toBe("funcion:ficha-ciudadano");
   });
 
   it("sin almacenamiento, la última pantalla no falla", () => {

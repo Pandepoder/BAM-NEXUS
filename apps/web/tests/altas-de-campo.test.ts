@@ -23,7 +23,7 @@ import { crearBaseDesechable } from "./base-desechable";
  */
 
 const id = () => crypto.randomUUID();
-const u: { L: string; M: string; O: string; A: string } = { L: id(), M: id(), O: id(), A: id() };
+const u: { L: string; M: string; O: string; P: string; A: string } = { L: id(), M: id(), O: id(), P: id(), A: id() };
 const equipo = id();
 const seccion = { tonala: id(), zapopan: id() };
 const colonia = { catalogo: id(), tonala: id() };
@@ -43,8 +43,10 @@ function actor(userId: string, rol: string): ActorContext {
   });
 }
 
-const lider = () => actor(u.L, "territorial_coordinator");
-const capturista = () => actor(u.O, "capturist");
+// El alta interna es de PM y administración (Fase 1 del plan de limpieza). L (especialista) lidera a M;
+// O es un especialista ajeno: los dos sirven para ver quién ve cada archivo.
+const pm = () => actor(u.P, "pm");
+const admin = () => actor(u.A, "admin");
 
 async function contactosConClave(clave: string) {
   return db().select({ id: schema.contacts.id }).from(schema.contacts).where(eq(schema.contacts.clientRequestId, clave));
@@ -57,9 +59,10 @@ beforeAll(async () => {
     id: userId, email: `${nombre}@prueba.local`, displayName: nombre, roleId: roles[rol]!, status: "active", personalSlug: slug
   });
   await db().insert(schema.userProfiles).values([
-    persona(u.L, "territorial_coordinator", "zz-lider", SLUG),
-    persona(u.M, "visit_responsible", "zz-integrante"),
-    persona(u.O, "capturist", "zz-ajeno")
+    persona(u.L, "especialista", "zz-lider", SLUG),
+    persona(u.M, "especialista", "zz-integrante"),
+    persona(u.O, "especialista", "zz-ajeno"),
+    persona(u.P, "pm", "zz-pm")
   ]);
   // Administración que lo ve todo: el maestro que deja la semilla en una base nueva (etapa 6). Un
   // administrador activo sin municipio ya no se puede crear.
@@ -88,8 +91,8 @@ describe("alta interna de ciudadano (POST /api/crm/contacts)", () => {
       firstName: "zz-Ana", lastName: "Idempotente", phone: "3312345001", clientRequestId: clave,
       initialNote: "Primera plática", survey: { colonyPriorityNeed: "Seguridad" }, municipality: "Tonalá", sectionNum: 990001
     };
-    const primero = await registrarCiudadano(lider(), entrada);
-    const segundo = await registrarCiudadano(lider(), entrada);
+    const primero = await registrarCiudadano(pm(), entrada);
+    const segundo = await registrarCiudadano(pm(), entrada);
     expect(primero).toMatchObject({ ok: true, repetido: false });
     expect(segundo).toMatchObject({ ok: true, repetido: true });
     if (!primero.ok || !segundo.ok) return;
@@ -97,7 +100,7 @@ describe("alta interna de ciudadano (POST /api/crm/contacts)", () => {
     expect(await contactosConClave(clave)).toHaveLength(1);
 
     const [ficha] = await db().select().from(schema.contacts).where(eq(schema.contacts.id, primero.contactId));
-    expect(ficha).toMatchObject({ sectionId: seccion.tonala, municipality: "Tonalá", origin: "toca_toca", panMilitancy: "no_registrada", actualContactUserId: u.L });
+    expect(ficha).toMatchObject({ sectionId: seccion.tonala, municipality: "Tonalá", origin: "toca_toca", panMilitancy: "no_registrada", actualContactUserId: u.P });
     const notas = await db().select().from(schema.contactNotes).where(eq(schema.contactNotes.contactId, primero.contactId));
     expect(notas.map((n) => n.noteText)).toEqual(["Primera plática"]);
     expect(await db().select().from(schema.socialSurveys).where(eq(schema.socialSurveys.contactId, primero.contactId))).toHaveLength(1);
@@ -105,7 +108,7 @@ describe("alta interna de ciudadano (POST /api/crm/contacts)", () => {
 
   it("cinco envíos simultáneos con la misma clave crean uno", async () => {
     const clave = id();
-    const r = await Promise.all(Array.from({ length: 5 }, () => registrarCiudadano(lider(), { firstName: "zz-Simultaneo", municipality: "Tonalá", clientRequestId: clave })));
+    const r = await Promise.all(Array.from({ length: 5 }, () => registrarCiudadano(pm(), { firstName: "zz-Simultaneo", municipality: "Tonalá", clientRequestId: clave })));
     const ids = new Set(r.map((x) => (x.ok ? x.contactId : "fallo")));
     expect(ids.size).toBe(1);
     expect(ids.has("fallo")).toBe(false);
@@ -114,25 +117,25 @@ describe("alta interna de ciudadano (POST /api/crm/contacts)", () => {
 
   it("la clave de otra persona no entrega su ciudadano", async () => {
     const clave = id();
-    await registrarCiudadano(lider(), { firstName: "zz-Clave", municipality: "Tonalá", clientRequestId: clave });
-    expect(await registrarCiudadano(capturista(), { firstName: "zz-Clave", municipality: "Tonalá", clientRequestId: clave })).toMatchObject({ ok: false, status: 409 });
+    await registrarCiudadano(pm(), { firstName: "zz-Clave", municipality: "Tonalá", clientRequestId: clave });
+    expect(await registrarCiudadano(admin(), { firstName: "zz-Clave", municipality: "Tonalá", clientRequestId: clave })).toMatchObject({ ok: false, status: 409 });
   });
 
   it("rechaza, diciendo el campo, una sección de otro municipio, una que no existe y un 31 de febrero; y no crea nada", async () => {
     const antes = await db().select({ n: sql<number>`count(*)::int` }).from(schema.contacts);
-    expect(await registrarCiudadano(lider(), { firstName: "zz-X", municipality: "Tonalá", sectionNum: 990002 })).toMatchObject({ ok: false, status: 400, campo: "sectionNum" });
-    expect(await registrarCiudadano(lider(), { firstName: "zz-X", sectionNum: 999999 })).toMatchObject({ ok: false, status: 400, campo: "sectionNum" });
-    expect(await registrarCiudadano(lider(), { firstName: "zz-X", birthDay: 31, birthMonth: 2 })).toMatchObject({ ok: false, status: 400, campo: "birthDay" });
+    expect(await registrarCiudadano(pm(), { firstName: "zz-X", municipality: "Tonalá", sectionNum: 990002 })).toMatchObject({ ok: false, status: 400, campo: "sectionNum" });
+    expect(await registrarCiudadano(pm(), { firstName: "zz-X", sectionNum: 999999 })).toMatchObject({ ok: false, status: 400, campo: "sectionNum" });
+    expect(await registrarCiudadano(pm(), { firstName: "zz-X", birthDay: 31, birthMonth: 2 })).toMatchObject({ ok: false, status: 400, campo: "birthDay" });
     const despues = await db().select({ n: sql<number>`count(*)::int` }).from(schema.contacts);
     expect(despues[0]!.n).toBe(antes[0]!.n);
   });
 
   it("sin nombre sigue siendo el error de dominio de siempre (422), ahora con el campo", async () => {
-    expect(await registrarCiudadano(lider(), { phone: "3300000000" })).toMatchObject({ ok: false, status: 422, code: "contact_display_name_required", campo: "firstName" });
+    expect(await registrarCiudadano(pm(), { phone: "3300000000" })).toMatchObject({ ok: false, status: 422, code: "contact_display_name_required", campo: "firstName" });
   });
 
   it("la sección sola decide el municipio", async () => {
-    const r = await registrarCiudadano(lider(), { firstName: "zz-Seccion", sectionNum: 990002 });
+    const r = await registrarCiudadano(pm(), { firstName: "zz-Seccion", sectionNum: 990002 });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const [ficha] = await db().select({ m: schema.contacts.municipality }).from(schema.contacts).where(eq(schema.contacts.id, r.contactId));
@@ -191,6 +194,6 @@ describe("quién ve cada archivo subido (/api/uploads)", () => {
     // Al editar, lo que el registro ya tenía se conserva aunque lo haya subido otra persona.
     expect(await motivoSiAdjuntosAjenos(u.L, [urlDeArchivo(f.incidencia)], [urlDeArchivo(f.incidencia)])).toBeNull();
     // Y la barda de un alta interna pasa por la misma regla.
-    expect(await registrarCiudadano(lider(), { firstName: "zz-Barda", municipality: "Tonalá", bardaPhotoUrl: urlDeArchivo(f.deOtro) })).toMatchObject({ ok: false, campo: "bardaPhotoUrl" });
+    expect(await registrarCiudadano(pm(), { firstName: "zz-Barda", municipality: "Tonalá", bardaPhotoUrl: urlDeArchivo(f.deOtro) })).toMatchObject({ ok: false, campo: "bardaPhotoUrl" });
   });
 });

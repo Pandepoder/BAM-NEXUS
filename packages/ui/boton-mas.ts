@@ -8,7 +8,7 @@ export type OpcionDelBotonMas = Readonly<{
   etiqueta: string;
   ayuda: string;
   /** El ícono lo pone el botón (`QuickCreateFab`); aquí solo cuál. */
-  icono: "ciudadano" | "incidencia" | "evento" | "aviso" | "pedido";
+  icono: "ciudadano" | "incidencia" | "evento" | "pedido";
   color: string;
 }>;
 
@@ -36,14 +36,6 @@ const EVENTO: OpcionDelBotonMas = {
   color: "#144666"
 };
 
-const AVISO: OpcionDelBotonMas = {
-  href: "/avisar-incidencia",
-  etiqueta: "Avisar de una incidencia",
-  ayuda: "Reportar una incidencia para revisión",
-  icono: "aviso",
-  color: "#9F4C04"
-};
-
 const PEDIDO_CLIENTE: OpcionDelBotonMas = {
   href: "/mis-tickets/nuevo",
   etiqueta: "Nuevo pedido",
@@ -55,13 +47,11 @@ const PEDIDO_CLIENTE: OpcionDelBotonMas = {
 /**
  * Contacto primero (lo que más se hace); con una sola opción, el botón lleva directo a ella.
  * `puedeReportar`: abre `/reportes` (por omisión coincide con `puedeCoordinar`).
- * `puedeAvisar`: abre `/avisar-incidencia`; solo se ofrece a quien no puede abrir `/reportes`.
  * `puedePedirComoCliente`: abre `/mis-tickets/nuevo` (rol `cliente`).
  */
 export function opcionesDelBotonMas(
   puedeCoordinar: boolean,
   puedeRegistrar: boolean,
-  puedeAvisar = false,
   puedeReportar = puedeCoordinar,
   puedePedirComoCliente = false
 ): OpcionDelBotonMas[] {
@@ -69,7 +59,6 @@ export function opcionesDelBotonMas(
   return [
     ...(puedeRegistrar ? [CIUDADANO] : []),
     ...(puedeCoordinar && puedeReportar ? [INCIDENCIA] : []),
-    ...(puedeCoordinar ? [EVENTO] : []),
-    ...(!(puedeCoordinar && puedeReportar) && puedeAvisar ? [AVISO] : [])
+    ...(puedeCoordinar ? [EVENTO] : [])
   ];
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, Calendar, FilePlus2, Loader2, Send } from "lucide-react";
+import { AlertCircle, ArrowLeft, Calendar, FilePlus2, Link2, Loader2, Send } from "lucide-react";
 
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
 import { avisar } from "@/lib/avisos";
@@ -17,8 +17,21 @@ import {
 import { celebrar } from "@/lib/celebraciones";
 import { nuevaClave } from "@/lib/cola-de-envios";
 
-export function NuevoPedidoClient({ usuarioId: _usuarioId, categoriaInicial = "diseno" }: { usuarioId: string; categoriaInicial?: string }) {
+/** Lo que admite la API en la descripción (`campos-incidencia.ts`). */
+const LARGO_DESCRIPCION = 4000;
+
+export function NuevoPedidoClient({
+  usuarioId: _usuarioId,
+  categoriaInicial = "diseno",
+  relacionado = null
+}: {
+  usuarioId: string;
+  categoriaInicial?: string;
+  /** El pedido del que sale este («¿Volvió a fallar?»); va como última línea de la descripción. */
+  relacionado?: { id: string; folio: string | null; titulo: string } | null;
+}) {
   const router = useRouter();
+  const referencia = relacionado ? `Sale del pedido ${relacionado.folio ?? "anterior"}: «${relacionado.titulo}».` : "";
   const [categoria, setCategoria] = useState(categoriaInicial);
   const [titulo, setTitulo] = useState("");
   const [descripcion, setDescripcion] = useState("");
@@ -47,7 +60,9 @@ export function NuevoPedidoClient({ usuarioId: _usuarioId, categoriaInicial = "d
         body: JSON.stringify({
           clientRequestId: clave,
           title: titulo.trim(),
-          description: descripcion.trim(),
+          description: referencia ? `${descripcion.trim()}
+
+${referencia}` : descripcion.trim(),
           category: categoria,
           priority: prioridad,
           dueAt: fechaDeseada ? new Date(`${fechaDeseada}T18:00:00`).toISOString() : null,
@@ -98,6 +113,19 @@ export function NuevoPedidoClient({ usuarioId: _usuarioId, categoriaInicial = "d
           <div role="alert" className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold flex items-start gap-2.5">
             <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>{error}</span>
+          </div>
+        ) : null}
+
+        {relacionado ? (
+          <div className="p-4 rounded-2xl bg-bam-paper border border-bam-line text-sm text-bam-petrol flex items-start gap-2.5">
+            <Link2 size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <p>
+              Este pedido sale de{" "}
+              <Link href={`/tickets/${relacionado.id}`} className="font-extrabold underline underline-offset-2">
+                {relacionado.folio ?? "un pedido anterior"}
+              </Link>
+              . Al final de tu descripción se agrega: <span className="font-semibold">{referencia}</span>
+            </p>
           </div>
         ) : null}
 
@@ -165,7 +193,7 @@ export function NuevoPedidoClient({ usuarioId: _usuarioId, categoriaInicial = "d
               id="ticket-desc"
               required
               rows={5}
-              maxLength={4000}
+              maxLength={referencia ? LARGO_DESCRIPCION - referencia.length - 2 : LARGO_DESCRIPCION}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Cuéntanos objetivos, medidas, textos, accesos o cualquier detalle clave para entregarlo perfecto a la primera."

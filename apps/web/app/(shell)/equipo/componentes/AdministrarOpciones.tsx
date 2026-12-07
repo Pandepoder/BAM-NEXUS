@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, GitMerge, Loader2, Pencil, Plus, Search, X } from "lucide-react";
 
-import { CATEGORIAS_INCIDENCIA } from "@/lib/categorias-incidencia";
+import { CATEGORIA_DESCONOCIDA, CATEGORIAS_INCIDENCIA, OPCIONES_CATEGORIA } from "@/lib/categorias-incidencia";
 
 import { llamar } from "./api";
 
 type Opcion = {
   id: string;
-  kind: "type" | "tag" | "profile";
+  kind: "type" | "tag";
   name: string;
   description: string | null;
   sortOrder: number;
@@ -21,7 +21,14 @@ type Opcion = {
   usos?: number;
 };
 
-const CATEGORIAS = Object.entries(CATEGORIAS_INCIDENCIA).map(([clave, c]) => ({ clave, etiqueta: c.label }));
+/**
+ * Departamentos que se pueden elegir: los 5 de BAM u «Otro». Un tipo viejo que apunta a una categoría del
+ * sistema anterior la sigue mostrando, pero no se puede volver a elegir.
+ */
+function departamentosPara(actual: string) {
+  const opciones = OPCIONES_CATEGORIA.map((c) => ({ clave: c.value, etiqueta: c.label }));
+  return opciones.some((c) => c.clave === actual) ? opciones : [{ clave: actual, etiqueta: (CATEGORIAS_INCIDENCIA[actual] ?? CATEGORIA_DESCONOCIDA).label }, ...opciones];
+}
 const campo = "w-full p-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:ring-2 focus:ring-blue-500 outline-none";
 
 /**
@@ -32,7 +39,7 @@ const campo = "w-full p-2 bg-white border border-gray-200 rounded-xl text-sm fon
 export function AdministrarOpciones({ onCerrar, esAdmin, usuarioActualId, onCambio }: {
   onCerrar: () => void; esAdmin: boolean; usuarioActualId: string; onCambio: () => void;
 }) {
-  const [kind, setKind] = useState<"type" | "tag" | "profile">("type");
+  const [kind, setKind] = useState<"type" | "tag">("type");
   const [q, setQ] = useState("");
   const [opciones, setOpciones] = useState<Opcion[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -126,14 +133,14 @@ export function AdministrarOpciones({ onCerrar, esAdmin, usuarioActualId, onCamb
         <div className="flex items-center justify-between px-5 py-4 bg-slate-900 text-white shrink-0">
           <div>
             <h2 className="text-base font-extrabold">Administrar opciones</h2>
-            <p className="text-[11px] text-slate-300">Tipos de actividad, etiquetas y perfiles de prospecto. Archivar no borra el historial.</p>
+            <p className="text-[11px] text-slate-300">Tipos de actividad y etiquetas. Archivar no borra el historial.</p>
           </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="w-11 h-11 shrink-0 grid place-items-center rounded-lg hover:bg-white/15 cursor-pointer"><X size={18} /></button>
         </div>
 
         <div className="px-5 pt-4 space-y-3 shrink-0">
-          <div role="tablist" className="grid grid-cols-3 gap-2 bg-gray-100 p-1 rounded-xl">
-            {([["type", "Tipos de actividad"], ["tag", "Etiquetas"], ["profile", "Perfiles de prospecto"]] as const).map(([k, t]) => (
+          <div role="tablist" className="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-xl">
+            {([["type", "Tipos de actividad"], ["tag", "Etiquetas"]] as const).map(([k, t]) => (
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setQ(""); setFusion(null); }}
                 className={`py-2 rounded-lg text-sm font-extrabold cursor-pointer ${kind === k ? "bg-white text-blue-900 shadow" : "text-gray-600"}`}>{t}</button>
             ))}
@@ -143,7 +150,7 @@ export function AdministrarOpciones({ onCerrar, esAdmin, usuarioActualId, onCamb
             <input type="search" aria-label="Buscar opciones" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className={campo + " pl-9"} />
           </div>
           <form onSubmit={crear} className="flex gap-2">
-            <input aria-label="Nombre de la nueva opción" value={nuevo} onChange={(e) => setNuevo(e.target.value)} maxLength={80} placeholder={kind === "type" ? "Nuevo tipo de actividad…" : kind === "tag" ? "Nueva etiqueta…" : "Nuevo perfil de prospecto…"} className={campo} />
+            <input aria-label="Nombre de la nueva opción" value={nuevo} onChange={(e) => setNuevo(e.target.value)} maxLength={80} placeholder={kind === "type" ? "Nuevo tipo de actividad…" : "Nueva etiqueta…"} className={campo} />
             <button type="submit" disabled={creando || !nuevo.trim()} className="px-4 rounded-xl bg-emerald-600 text-white text-sm font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
               {creando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Crear
             </button>
@@ -197,9 +204,9 @@ export function AdministrarOpciones({ onCerrar, esAdmin, usuarioActualId, onCamb
 
                 {puedeEditar(o) && kind === "type" && !o.archived && (
                   <label className="mt-2 block">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">Cómo se ve en el mapa</span>
-                    <select value={o.incidentCategory} onChange={(e) => void parchar(o, { incidentCategory: e.target.value }, "Categoría del mapa actualizada.")} className={campo}>
-                      {CATEGORIAS.map((c) => <option key={c.clave} value={c.clave}>{c.etiqueta}</option>)}
+                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">Departamento</span>
+                    <select value={o.incidentCategory} onChange={(e) => void parchar(o, { incidentCategory: e.target.value }, "Departamento actualizado.")} className={campo}>
+                      {departamentosPara(o.incidentCategory).map((c) => <option key={c.clave} value={c.clave}>{c.etiqueta}</option>)}
                     </select>
                   </label>
                 )}

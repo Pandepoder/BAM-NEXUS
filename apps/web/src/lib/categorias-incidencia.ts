@@ -140,6 +140,11 @@ export function esCategoriaValida(valor: unknown): valor is string {
   return typeof valor === "string" && Object.hasOwn(CATEGORIAS_INCIDENCIA, valor);
 }
 
+/** Las que acepta un pedido nuevo: las de los formularios (los 5 departamentos de BAM y «Otro»). */
+export function esCategoriaDeAlta(valor: unknown): valor is string {
+  return esCategoriaValida(valor) && CATEGORIAS_INCIDENCIA[valor]!.enFormulario === true;
+}
+
 /** Opciones para los desplegables de los formularios de alta. */
 export const OPCIONES_CATEGORIA = Object.entries(CATEGORIAS_INCIDENCIA)
   .filter(([, c]) => c.enFormulario)

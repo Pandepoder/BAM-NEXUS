@@ -22,5 +22,8 @@ export async function register() {
     protegerConsola();
     const { revisarAlArrancar } = await import("./src/lib/estado-del-sistema");
     await revisarAlArrancar();
+    // El correo es opcional: deja dicho si está listo, apagado o mal configurado (no detiene el arranque).
+    const { revisarCorreoAlArrancar } = await import("./src/lib/correo");
+    revisarCorreoAlArrancar();
   }
 }

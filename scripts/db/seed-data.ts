@@ -2,12 +2,9 @@ export const roleSeeds = [
   { key: "admin", name: "Administrador" },
   { key: "pm", name: "Project Manager" },
   { key: "especialista", name: "Especialista" },
-  { key: "cliente", name: "Cliente" },
-  { key: "direction", name: "Dirección" },
-  { key: "territorial_coordinator", name: "Líder de equipo" },
-  // Antes «Coordinador Territorial», que no coordinaba nada (M3; migración 0020).
-  { key: "capturist", name: "Capturista" },
-  { key: "visit_responsible", name: "Colaborador" }
+  { key: "cliente", name: "Cliente" }
+  // Los cuatro roles del sistema anterior (direction, territorial_coordinator, capturist,
+  // visit_responsible) salieron en la Fase 1 del plan de limpieza: una base nueva ya no los tiene.
 ] as const;
 
 /**
@@ -44,26 +41,6 @@ export const userSeeds = [
     email: "cliente@pruebas.local",
     displayName: "Cliente de Pruebas",
     roleKey: "cliente"
-  },
-  {
-    email: "coordinador@pruebas.local",
-    displayName: "Coordinador de Pruebas",
-    roleKey: "territorial_coordinator"
-  },
-  {
-    email: "capturista@pruebas.local",
-    displayName: "Capturista de Pruebas",
-    roleKey: "capturist"
-  },
-  {
-    email: "responsable@pruebas.local",
-    displayName: "Responsable de Pruebas",
-    roleKey: "visit_responsible"
-  },
-  {
-    email: "direccion@pruebas.local",
-    displayName: "Direccion de Pruebas",
-    roleKey: "direction"
   }
 ] as const;
 

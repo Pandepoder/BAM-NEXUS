@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, BarChart3, Calendar, Plus, Settings2 } from "lucide-react";
 
-import { MiDia } from "@/components/MiDia";
 import type { ActividadItem, FiltrosBitacora, PaginaBitacora, ResumenBitacora } from "@/lib/bitacora-tipos";
 import type { Recordatorios } from "@/lib/recordatorios";
 import { pedirActualizarRecordatorios } from "@/lib/recordatorios-cliente";
@@ -119,8 +118,6 @@ export default function AgendaClient({
           </Link>
         ))}
       </nav>
-
-      {pestana === "agenda" && <MiDia />}
 
       {!puedeCrear && pestana === "agenda" && (
         <p className="text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5">

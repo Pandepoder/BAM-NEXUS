@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { authenticateUserDetailed } from "@/lib/auth";
 import { getDatabasePool } from "@/lib/db";
-import { getHomePathForRole } from "@tonala/ui";
+import { esRolDelSistema, getHomePathForRole } from "@tonala/ui";
 import { saveServerSession } from "@/lib/session-server";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { safeErrorMessage } from "@/lib/safe-error";
@@ -58,6 +58,19 @@ export async function POST(request: Request) {
     }
 
     const user = result.user;
+
+    // Los roles del sistema anterior salieron en la Fase 1 del plan de limpieza: sin uno de BAM no hay
+    // pantalla que abrir, así que no se abre sesión y se dice qué hacer.
+    if (!esRolDelSistema(user.roleKey)) {
+      return NextResponse.json(
+        {
+          code: "rol_retirado",
+          message:
+            "Tu cuenta tiene un rol que ya no se usa en BAM NEXUS. Pide a administración que te asigne uno: Especialista, Project Manager, Cliente o Administrador."
+        },
+        { status: 403 }
+      );
+    }
 
     await saveServerSession({
       userId: user.id,

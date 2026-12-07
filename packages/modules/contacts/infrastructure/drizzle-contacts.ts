@@ -217,7 +217,6 @@ export class DrizzleContactsReader implements ContactsReader {
       createdAt: Date;
       territoryColonyName: string | null;
       responsibleName: string | null;
-      lastVisitStatus: string | null;
     }>(sql`
       SELECT 
         c.id::text AS "contactId",
@@ -231,19 +230,13 @@ export class DrizzleContactsReader implements ContactsReader {
         c.status,
         c.created_at AS "createdAt",
         col.name AS "territoryColonyName",
-        u.display_name AS "responsibleName",
-        v.status AS "lastVisitStatus"
+        u.display_name AS "responsibleName"
       FROM contacts c
       LEFT JOIN electoral_sections es ON es.id = c.section_id
       LEFT JOIN contact_territory ct ON ct.contact_id = c.id AND ct.territory_status = 'confirmed'
       LEFT JOIN contact_assignments ca ON ca.contact_id = c.id
       LEFT JOIN colonies col ON col.id = ct.colony_id
       LEFT JOIN user_profiles u ON u.id = ca.assigned_user_id
-      LEFT JOIN LATERAL (
-        SELECT status FROM visits 
-        WHERE contact_id = c.id 
-        ORDER BY created_at DESC LIMIT 1
-      ) v ON true
       ${whereClause}
       -- El id desempata: en un evento se registran muchos en el mismo instante, y sin desempate el
       -- orden entre páginas no es fijo (una ficha salía en dos páginas y otra en ninguna).
@@ -346,28 +339,6 @@ export class DrizzleContactsReader implements ContactsReader {
     const row = result.rows[0];
     if (!row) return null;
 
-    const visitsResult = await this.db.execute<{
-      visitId: string;
-      scheduledAt: Date;
-      status: string;
-      outcome: string | null;
-      summary: string | null;
-      assignedUserName: string | null;
-    }>(sql`
-      SELECT 
-        v.id::text AS "visitId",
-        v.scheduled_at AS "scheduledAt",
-        v.status,
-        vr.structured_outcome AS "outcome",
-        vr.summary,
-        u.display_name AS "assignedUserName"
-      FROM visits v
-      LEFT JOIN visit_results vr ON vr.visit_id = v.id
-      LEFT JOIN user_profiles u ON u.id = v.assigned_user_id
-      WHERE v.contact_id = ${contactId}
-      ORDER BY v.scheduled_at DESC
-    `);
-
     const directColony = decryptData(row.colony);
     const directMun = decryptData(row.municipality);
 
@@ -397,15 +368,7 @@ export class DrizzleContactsReader implements ContactsReader {
         status: row.assignmentStatus,
         assignedAt: new Date(row.assignedAt!).toISOString(),
         assignedByUserId: row.assignedByUserId
-      } : null,
-      visits: visitsResult.rows.map(v => ({
-        visitId: v.visitId,
-        scheduledAt: new Date(v.scheduledAt).toISOString(),
-        status: v.status,
-        outcome: v.outcome,
-        summary: v.summary,
-        assignedUserName: v.assignedUserName
-      }))
+      } : null
     };
   }
 }

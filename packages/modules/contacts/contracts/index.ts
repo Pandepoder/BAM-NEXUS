@@ -29,7 +29,6 @@ export type ContactListItem = Readonly<{
   createdAt: string;
   territoryColonyName: string | null;
   responsibleName: string | null;
-  lastVisitStatus: string | null;
 }>;
 
 export type ContactDetail = Readonly<{
@@ -59,14 +58,6 @@ export type ContactDetail = Readonly<{
     assignedAt: string;
     assignedByUserId: string | null;
   } | null;
-  visits: Array<{
-    visitId: string;
-    scheduledAt: string;
-    status: string;
-    outcome: string | null;
-    summary: string | null;
-    assignedUserName: string | null;
-  }>;
 }>;
 
 export interface ContactsReader {

@@ -7,7 +7,6 @@ import {
   Download, Phone, Trash2, Loader2, FileSpreadsheet
 } from "lucide-react";
 import { AccionesDeContacto } from "@/components/AccionesDeContacto";
-import { MiDia } from "@/components/MiDia";
 import { darDeBajaCiudadanoAction } from "../actions";
 import { avisar } from "@/lib/avisos";
 import { etiquetaDeArea } from "@/lib/areas-de-participacion";
@@ -161,8 +160,6 @@ export default function DirectorioClient({
         </div>
       </div>
 
-      <MiDia />
-
       {/* FILTROS Y BÚSQUEDA */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
         <form
@@ -256,8 +253,8 @@ export default function DirectorioClient({
             {q || hayFiltros
               ? "Intenta con otro término o quita algún filtro."
               : puedeRegistrar
-              ? "Aquí aparecen las personas que registras tú o tu equipo. Empieza con la primera, o comparte tu QR para que se registren solas."
-              : "Aquí aparecen las personas que te asignan y las que se registran con tu QR. Compártelo con tus contactos."}
+              ? "Aquí aparecen los contactos que registras tú o tu equipo. Empieza con el primero."
+              : "Aquí aparecen los contactos que te asignan."}
           </p>
           {!q && !hayFiltros && puedeRegistrar && (
             <Link

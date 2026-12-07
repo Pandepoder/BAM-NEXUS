@@ -70,7 +70,7 @@ function dependencies(overrides: Partial<{
           : overrides.user ?? {
             userId,
             active: true,
-            roles: ["visit_responsible"],
+            roles: ["especialista"],
             permissions: []
           })
       },
@@ -128,7 +128,7 @@ describe("assignResponsible", () => {
   it("rejects missing permission", async () => {
     const deniedActor = createAuthenticatedActor({
       actorId: actor.actorId,
-      roles: ["capturist"],
+      roles: ["cliente"],
       permissions: [],
       correlationId: "corr-denied",
       authenticationMethod: "password",
@@ -161,13 +161,13 @@ describe("assignResponsible", () => {
     if (!missingUser.ok) expect(missingUser.error.code).toBe("responsible_user_not_found");
 
     const inactiveUser = await assignResponsible(actor, { contactId, assignedUserId: firstUserId }, dependencies({
-      user: { userId: firstUserId, active: false, roles: ["visit_responsible"], permissions: [] }
+      user: { userId: firstUserId, active: false, roles: ["especialista"], permissions: [] }
     }).deps);
     expect(inactiveUser.ok).toBe(false);
     if (!inactiveUser.ok) expect(inactiveUser.error.code).toBe("responsible_user_inactive");
 
     const invalidUser = await assignResponsible(actor, { contactId, assignedUserId: firstUserId }, dependencies({
-      user: { userId: firstUserId, active: true, roles: ["capturist"], permissions: [] }
+      user: { userId: firstUserId, active: true, roles: ["cliente"], permissions: [] }
     }).deps);
     expect(invalidUser.ok).toBe(false);
     if (!invalidUser.ok) expect(invalidUser.error.code).toBe("responsible_user_not_operational");

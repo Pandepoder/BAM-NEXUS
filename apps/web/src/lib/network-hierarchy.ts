@@ -39,7 +39,7 @@ export interface UserNetworkScope {
    * que es «de su municipio» sin ser administración, como las opciones de catálogo (A10).
    */
   userMunicipalityId: string | null;
-  /** Las mismas personas que allowedUserIds: la persona, quienes están bajo su mando y, si es capturista, sus compañeros. */
+  /** Las mismas personas que allowedUserIds: la persona y quienes están bajo su mando. */
   teammateUserIds: string[];
   /**
    * Solo quienes están bajo su mando, y la propia persona: los compañeros de un equipo donde solo es
@@ -50,12 +50,11 @@ export interface UserNetworkScope {
   commandUserIds: string[] | null;
   /** Equipos a los que pertenece más los que están bajo su mando, en cascada. */
   teamIds: string[];
-  /** Solo los equipos bajo su mando: los que lidera (o le asignaron, si es dirección) y las brigadas que cuelgan de ellos. */
+  /** Solo los equipos bajo su mando: los que lidera y los que cuelgan de ellos. */
   commandTeamIds: string[];
   /**
-   * Los equipos desde los que manda: los que lidera, o los que le asignaron si es dirección. Su
-   * territorio es el que responde por toda la estructura que cuelga de ellos (una coordinación
-   * cubre su municipio aunque sus brigadas tengan solo unas secciones).
+   * Los equipos desde los que manda: los que lidera. Responden por toda la estructura que cuelga
+   * de ellos.
    */
   commandRootTeamIds: string[];
   isLeader: boolean;
@@ -66,9 +65,8 @@ export interface UserNetworkScope {
 }
 
 /**
- * Hasta cuántos niveles baja la cascada de mando. La estructura real tiene dos (dirección →
- * coordinación → brigada); el tope solo evita recorrer de más si alguien arma una cadena
- * absurda. Los ciclos (A lidera a B y B lidera a A) se cortan con los equipos ya visitados.
+ * Hasta cuántos niveles baja la cascada de mando. El tope solo evita recorrer de más si alguien
+ * arma una cadena absurda. Los ciclos (A lidera a B y B lidera a A) se cortan con los equipos ya visitados.
  */
 const MAX_NIVELES_DE_MANDO = 8;
 
@@ -81,18 +79,12 @@ const MAX_NIVELES_DE_MANDO = 8;
  *   líder de una brigada de lo suyo—. Ver `condicion*` en contact-visibility, incident-visibility y
  *   alcance-municipal.
  * - Administrador sin municipio (lo que la 0022 dejó en General): solo lo suyo.
- * - Mando: los equipos que la persona lidera y, en cascada, las brigadas que lideran los
- *   integrantes de esos equipos. Así dirección ve su coordinación, a los líderes que la forman
- *   y a los integrantes de las brigadas de esos líderes, pero nada de otra dirección. A
- *   dirección también le cuentan como mando los equipos donde un administrador la puso como
- *   integrante.
- * - Pertenencia: en los equipos donde la persona es integrante sin mandar, solo el capturista ve
- *   lo de sus compañeros (el líder y los demás integrantes), porque captura y convierte prospectos
- *   para su brigada; tampoco él baja a las brigadas de ellos. El líder no ve lo de los otros líderes
- *   de su coordinación, y el brigadista ve solo lo suyo y lo que le asignan, a él o a su brigada
- *   (decisión del dueño del 2026-09-25, tras el simulacro de evento: como el registro por QR queda a
- *   nombre del dueño del enlace, «ver a los compañeros» era ver el evento entero de otro líder, y un
- *   brigadista recién aceptado veía todo el padrón de su líder).
+ * - Project Manager: todas las personas activas que no son administración, y todos los equipos.
+ * - Cliente: solo su cuenta.
+ * - Mando (especialista que lidera un equipo): los equipos que lidera y, en cascada, los que lideran
+ *   los integrantes de esos equipos, pero nada de otra cascada.
+ * - Pertenencia: en los equipos donde la persona es integrante sin mandar, ve lo suyo y lo que le
+ *   asignan, a ella o a su equipo; no lo que registró cada compañero.
  *
  * La cascada sigue la estructura aunque el eslabón esté dado de baja (una brigada no deja de
  * ser de su coordinación porque su líder cause baja); lo que se ve, en cambio, son solo
@@ -263,9 +255,9 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
   const idsLiderados = ledTeams.map((t) => t.id);
   const idsDondeEsIntegrante = memberTeams.map((m) => m.teamId);
 
-  // 3. Mando en cascada. A dirección le cuentan como mando también los equipos donde la
-  //    pusieron como integrante: un administrador la asigna a coordinar ahí.
-  const raices = [...new Set(roleKey === "direction" ? [...idsLiderados, ...idsDondeEsIntegrante] : idsLiderados)];
+  // 3. Mando en cascada desde los equipos que lidera. (La regla de la dirección del sistema anterior, que
+  //    también mandaba desde los equipos donde era integrante, salió con su rol en la Fase 1 de la limpieza.)
+  const raices = [...new Set(idsLiderados)];
   const mando = new Set<string>(raices);
   const personasPorEquipo = new Map<string, string[]>();
   let frontera = [...mando];
@@ -278,8 +270,8 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
     if (nivel === MAX_NIVELES_DE_MANDO) break;
 
     // Los eslabones son los integrantes, no el líder: el líder de un equipo bajo mando es la
-    // propia persona o alguien que ya fue eslabón en el nivel anterior. Si dirección está como
-    // integrante en un equipo ajeno, su líder no queda bajo su mando ni arrastra sus brigadas.
+    // propia persona o alguien que ya fue eslabón en el nivel anterior. Ser integrante de un
+    // equipo ajeno no pone a su líder bajo el propio mando ni arrastra los equipos de ese líder.
     const integrantesDeFrontera = [...new Set([...personas.values()].flatMap((p) => p.integrantes))];
     const eslabones = await sinAdministracion(integrantesDeFrontera.filter((id) => id !== userId));
     if (eslabones.length === 0) break;
@@ -295,15 +287,9 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
   // Quienes están bajo su mando, antes de sumar a los compañeros de los equipos donde solo es integrante.
   const deSuMando = new Set([...mando].flatMap((equipo) => personasPorEquipo.get(equipo) ?? []));
 
-  // 4. Equipos donde solo es integrante: el capturista ve a sus compañeros, sin bajar a sus brigadas.
-  //    El líder y el brigadista no (ver arriba): los equipos siguen en `teamIds`, así que ven lo
-  //    asignado al equipo, pero no lo que registró cada compañero.
-  const soloIntegrante = idsDondeEsIntegrante.filter((id) => !mando.has(id));
-  if (soloIntegrante.length > 0 && roleKey === "capturist") {
-    for (const [equipo, { lider, integrantes }] of await personasDeEquipos(soloIntegrante)) {
-      personasPorEquipo.set(equipo, [lider, ...integrantes]);
-    }
-  }
+  // 4. En los equipos donde solo es integrante no ve lo que registró cada compañero: los equipos siguen
+  //    en `teamIds`, así que ve lo asignado al equipo. (El capturista del sistema anterior sí veía a sus
+  //    compañeros; salió con su rol.)
 
   const allTeamIds = [...new Set([...mando, ...idsDondeEsIntegrante])];
   const candidatos = [...new Set([...personasPorEquipo.values()].flat())].filter((id) => id !== userId);
@@ -312,7 +298,7 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
   const activos = await activosSinAdministracion(candidatos);
   const allowed = [userId, ...activos];
 
-  const isLeader = roleKey === "territorial_coordinator" || roleKey === "direction" || idsLiderados.length > 0;
+  const isLeader = idsLiderados.length > 0;
 
   return {
     userId,

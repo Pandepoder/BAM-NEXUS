@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { getHomePathForRole } from "@tonala/ui";
+import { esRolDelSistema, getHomePathForRole } from "@tonala/ui";
 
 import { eq } from "drizzle-orm";
 
@@ -37,12 +37,16 @@ export async function GET() {
   const sesion = await getServerSession();
   const [cuenta] = sesion.userId
     ? await getDatabaseClient()
-        .select({ status: schema.userProfiles.status })
+        .select({ status: schema.userProfiles.status, rol: schema.roles.key })
         .from(schema.userProfiles)
+        .leftJoin(schema.roles, eq(schema.userProfiles.roleId, schema.roles.id))
         .where(eq(schema.userProfiles.id, sesion.userId))
         .limit(1)
     : [];
 
   await destroyServerSession();
-  redirect(cuenta?.status === "active" ? "/login?motivo=sesion-cerrada" : "/login?motivo=cuenta-inactiva");
+  if (cuenta?.status !== "active") redirect("/login?motivo=cuenta-inactiva");
+  // Activa, pero con un rol del sistema anterior (Fase 1 del plan de limpieza): que pida uno de BAM.
+  if (!esRolDelSistema(cuenta.rol ?? "")) redirect("/login?motivo=rol-retirado");
+  redirect("/login?motivo=sesion-cerrada");
 }

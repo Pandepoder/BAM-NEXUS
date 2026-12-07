@@ -3,33 +3,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 
-import {
-  EVENTO_CELEBRAR,
-  EVENTO_PROGRESO,
-  guardarInsigniasVistas,
-  insigniasVistas,
-  leerRitmo,
-  pedirProgreso,
-  vibrar,
-  type Celebracion
-} from "@/lib/celebraciones";
-import { fraseDe, metaVigente, type EstadoDeInsignia, type Situacion } from "@/lib/logros";
-import type { MiProgreso } from "@/lib/mi-progreso";
+import { EVENTO_CELEBRAR, vibrar, type Celebracion } from "@/lib/celebraciones";
 
 /**
- * La capa de celebración del panel: un aviso abajo, una vibración corta y confeti. Si con lo que se acaba
- * de guardar se cumplió la meta del día o se ganó una insignia, lo anuncia en grande.
+ * La confirmación de que algo se guardó o se envió: un aviso abajo, una vibración corta y un poco de
+ * confeti. El confeti es solo CSS (unos cuantos `<span>`), sin librerías, y con «reducir movimiento» no
+ * sale: queda el aviso.
  *
- * El confeti es solo CSS (unos cuantos `<span>`), sin librerías, y con «reducir movimiento» no sale: queda
- * el aviso. Nada de esto lleva datos de ciudadanos.
+ * Las metas del día y las insignias que anunciaba en grande salieron con «Mi día» (Fase 2 del plan de
+ * limpieza, diciembre de 2026).
  */
 
 type Aviso = { id: number; titulo: string; frase: string };
-type Grande = { emoji: string; titulo: string; detalle: string };
 
 const COLORES = ["#D72828", "#F07F12", "#FBBF48", "#EAE2B7", "#0C3148", "#144666"];
 const AVISO_MS = 4200;
-const GRANDE_MS = 7000;
+
+/** Sin nombres de personas: la pantalla puede verse en público. */
+const FRASE_POR_TIPO: Readonly<Record<Celebracion["tipo"], string>> = {
+  registro: "Ya quedó en el directorio.",
+  cierre: "Quedó cerrada y anotada.",
+  otro: "Quedó registrado."
+};
 
 function piezasDeConfeti(cantidad: number) {
   return Array.from({ length: cantidad }, (_, i) => ({
@@ -44,98 +39,33 @@ function piezasDeConfeti(cantidad: number) {
   }));
 }
 
-const SITUACION_POR_TIPO: Record<Celebracion["tipo"], Situacion> = { registro: "registro", cierre: "cierre", otro: "otro" };
-
-export function CapaDeCelebracion({ usuarioId }: Readonly<{ usuarioId: string }>) {
+export function CapaDeCelebracion() {
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const [grande, setGrande] = useState<Grande | null>(null);
   const [confeti, setConfeti] = useState<ReturnType<typeof piezasDeConfeti>>([]);
-  const ultimaFrase = useRef<string | null>(null);
-  /** Lo último que se supo del día: para anunciar la meta al cruzarla y no en cada registro de después. */
-  const ultimoDia = useRef<{ dia: string; total: number } | null>(null);
   const relojes = useRef<number[]>([]);
-
-  const programar = (fn: () => void, ms: number) => {
-    relojes.current.push(window.setTimeout(fn, ms));
-  };
 
   const lanzarConfeti = useCallback((cantidad: number) => {
     setConfeti(piezasDeConfeti(cantidad));
-    programar(() => setConfeti([]), 2600);
-  }, []);
-
-  // La primera vez en este teléfono se guardan las insignias que ya tenía, para no anunciar de golpe todo
-  // lo ganado antes de que existiera la tarjeta.
-  useEffect(() => {
-    if (insigniasVistas(usuarioId) !== null) return;
-    void pedirProgreso().then((p) => {
-      if (p) guardarInsigniasVistas(usuarioId, p.insignias.filter((i) => i.lograda).map((i) => i.clave));
-    });
-  }, [usuarioId]);
-
-  useEffect(() => {
-    const alProgreso = (evento: Event) => {
-      const p = (evento as CustomEvent<MiProgreso>).detail;
-      if (p) ultimoDia.current = { dia: p.dia, total: p.hoy.total };
-    };
-    window.addEventListener(EVENTO_PROGRESO, alProgreso);
-    return () => window.removeEventListener(EVENTO_PROGRESO, alProgreso);
+    relojes.current.push(window.setTimeout(() => setConfeti([]), 2600));
   }, []);
 
   useEffect(() => {
-    const alCelebrar = async (evento: Event) => {
+    const alCelebrar = (evento: Event) => {
       const datos = (evento as CustomEvent<Celebracion>).detail;
       if (!datos) return;
       vibrar(30);
-      const frase = fraseDe(SITUACION_POR_TIPO[datos.tipo], Math.random(), ultimaFrase.current);
-      ultimaFrase.current = frase;
-      setAviso({ id: Date.now(), titulo: datos.titulo, frase });
+      setAviso({ id: Date.now(), titulo: datos.titulo, frase: FRASE_POR_TIPO[datos.tipo] });
       lanzarConfeti(14);
-
-      const antes = ultimoDia.current;
-      const progreso = await pedirProgreso();
-      if (!progreso) return;
-
-      const vistas = insigniasVistas(usuarioId) ?? new Set<string>();
-      const nuevas: EstadoDeInsignia[] = progreso.insignias.filter((i) => i.lograda && !vistas.has(i.clave));
-      if (nuevas.length > 0) {
-        guardarInsigniasVistas(usuarioId, [...vistas, ...nuevas.map((i) => i.clave)]);
-        const primera = nuevas[0]!;
-        setGrande({
-          emoji: primera.emoji,
-          titulo: `¡Nueva insignia: ${primera.nombre}!`,
-          detalle: nuevas.length > 1 ? `Y ${nuevas.length - 1} más. Míralas en «Mi día».` : primera.como.replace(/\.$/, "") + ": ¡hecho!"
-        });
-        lanzarConfeti(40);
-        vibrar([40, 60, 40]);
-        return;
-      }
-
-      // La meta se anuncia solo al cruzarla, no en cada registro de después. Sin dato previo del mismo
-      // día, se supone que lo recién guardado fue lo único que cambió.
-      const meta = metaVigente(progreso.perfil, leerRitmo(usuarioId), progreso.metaDelLider);
-      const previo = antes && antes.dia === progreso.dia ? antes.total : progreso.hoy.total - 1;
-      if (previo < meta && progreso.hoy.total >= meta) {
-        setGrande({ emoji: "🎉", titulo: "¡Meta del día cumplida!", detalle: `${meta} de ${meta}. Lo que sigue es ganancia.` });
-        lanzarConfeti(40);
-        vibrar([40, 60, 40]);
-      }
     };
     window.addEventListener(EVENTO_CELEBRAR, alCelebrar);
     return () => window.removeEventListener(EVENTO_CELEBRAR, alCelebrar);
-  }, [usuarioId, lanzarConfeti]);
+  }, [lanzarConfeti]);
 
   useEffect(() => {
     if (!aviso) return;
     const t = window.setTimeout(() => setAviso(null), AVISO_MS);
     return () => window.clearTimeout(t);
   }, [aviso]);
-
-  useEffect(() => {
-    if (!grande) return;
-    const t = window.setTimeout(() => setGrande(null), GRANDE_MS);
-    return () => window.clearTimeout(t);
-  }, [grande]);
 
   useEffect(() => () => relojes.current.forEach((t) => window.clearTimeout(t)), []);
 
@@ -161,20 +91,7 @@ export function CapaDeCelebracion({ usuarioId }: Readonly<{ usuarioId: string }>
         </div>
       )}
 
-      {grande && (
-        <div className="celebracion-grande" role="status" aria-live="polite">
-          <div className="celebracion-grande__tarjeta">
-            <span className="celebracion-grande__emoji" aria-hidden="true">{grande.emoji}</span>
-            <strong className="celebracion-grande__titulo">{grande.titulo}</strong>
-            <span className="celebracion-grande__detalle">{grande.detalle}</span>
-            <button type="button" className="celebracion-grande__boton" onClick={() => setGrande(null)}>
-              ¡Seguimos!
-            </button>
-          </div>
-        </div>
-      )}
-
-      {aviso && !grande && (
+      {aviso && (
         <div key={aviso.id} className="aviso-celebracion" role="status" aria-live="polite">
           <CheckCircle2 size={22} className="aviso-celebracion__icono" aria-hidden="true" />
           <span className="aviso-celebracion__texto">

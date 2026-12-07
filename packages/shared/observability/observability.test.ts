@@ -23,7 +23,7 @@ describe("structured observability", () => {
     const logger = new InMemoryLogger();
     const actor = createAuthenticatedActor({
       actorId: "user-1",
-      roles: ["capturist"],
+      roles: ["especialista"],
       permissions: [Permission.ContactsCreate],
       correlationId: "corr-1",
       authenticationMethod: "password",

@@ -70,14 +70,13 @@ describe("local database foundation", () => {
     const first = await seedDatabase(testDatabaseUrl);
     const second = await seedDatabase(testDatabaseUrl);
 
-    // Los roles de la tabla son los de la semilla: los cinco de origen y los tres de CRM-BAM (0031).
+    // Los roles de la tabla son los de la semilla: los cuatro de BAM (Fase 1 del plan de limpieza).
     expect(first.roles).toBe(roleSeeds.length);
-    // Un piso, no un numero exacto: el seed fue creciendo y este 5 se quedo
-    // congelado en el conjunto original, dejando el test en rojo. Lo que este
-    // caso comprueba de verdad es la idempotencia, y de eso responden las
-    // ultimas lineas; el conteo exacto solo obliga a editar el test cada vez
-    // que se suma una cuenta.
-    expect(first.users).toBeGreaterThanOrEqual(5);
+    // Un piso, no un numero exacto: lo que este caso comprueba de verdad es la
+    // idempotencia, y de eso responden las ultimas lineas; el conteo exacto solo
+    // obliga a editar el test cada vez que se suma una cuenta. La semilla deja
+    // una cuenta por rol de BAM.
+    expect(first.users).toBeGreaterThanOrEqual(4);
     expect(first.colonies).toBeGreaterThanOrEqual(32);
 
     // La idempotencia es sobre las filas. userPassword queda fuera a proposito:

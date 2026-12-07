@@ -6,22 +6,18 @@
  * del panel se protege con otra lista, si una entrada del menú no está aquí o si la pantalla
  * de inicio de un rol no se la deja abrir.
  *
- * Roles BAM activos: `admin`, `pm`, `especialista`, `cliente`.
- * Roles heredados conservados para compatibilidad con cuentas existentes en la base de datos:
- * `direction`, `territorial_coordinator`, `capturist`, `visit_responsible`.
+ * Los cuatro roles de BAM: `admin`, `pm`, `especialista` y `cliente`. Los roles del sistema anterior
+ * (`direction`, `territorial_coordinator`, `capturist`, `visit_responsible`) salieron en la Fase 1 del
+ * plan de limpieza (diciembre de 2026): una cuenta que aún tenga uno no abre ninguna pantalla.
  */
 
-export const ROLES_DEL_SISTEMA = [
-  "admin",
-  "pm",
-  "especialista",
-  "cliente",
-  "direction",
-  "territorial_coordinator",
-  "capturist",
-  "visit_responsible"
-] as const;
+export const ROLES_DEL_SISTEMA = ["admin", "pm", "especialista", "cliente"] as const;
 export type RolDelSistema = (typeof ROLES_DEL_SISTEMA)[number];
+
+/** ¿Es uno de los cuatro roles de BAM? Lo usan la invitación y el cambio de rol para no dar uno heredado. */
+export function esRolDelSistema(rol: string): rol is RolDelSistema {
+  return (ROLES_DEL_SISTEMA as readonly string[]).includes(rol);
+}
 
 /**
  * El administrador maestro (etapa 6) no es un rol de la tabla `roles`: es una cuenta de administración
@@ -34,34 +30,29 @@ const MAESTRO = [ROL_MAESTRO] as const;
 
 const TODOS = ROLES_DEL_SISTEMA;
 /** Personal interno de BAM (nunca clientes externos). */
-const INTERNOS = [
-  "admin",
-  "pm",
-  "especialista",
-  "direction",
-  "territorial_coordinator",
-  "capturist",
-  "visit_responsible"
-] as const;
-/** Quien coordina operación y clientes: administración, PM y mandos heredados. */
-const MANDO = ["admin", "pm", "direction", "territorial_coordinator"] as const;
+const INTERNOS = ["admin", "pm", "especialista"] as const;
+/** Quien coordina operación y clientes: administración y PM. */
+const MANDO = ["admin", "pm"] as const;
 /** Bandeja operativa de tickets: mando + especialistas asignados. */
-const GESTION_TICKETS = ["admin", "pm", "especialista", "direction", "territorial_coordinator"] as const;
+const GESTION_TICKETS = ["admin", "pm", "especialista"] as const;
 
 export const ACCESO_A_PANTALLAS = {
   "/resumen": MANDO,
-  "/analytics": ["admin", "pm", "direction"],
+  "/analytics": MANDO,
   "/crm/contacts": INTERNOS,
-  "/crm/nuevo": ["admin", "pm", "direction", "territorial_coordinator", "capturist"],
+  "/crm/nuevo": MANDO,
   "/crm/importar": ["admin"],
   "/equipo": INTERNOS,
   "/admin-equipos": MANDO,
   "/admin-incidencias": GESTION_TICKETS,
   "/reportes": MANDO,
-  "/avisar-incidencia": ["capturist", "visit_responsible"],
   // Portal exclusivo para clientes externos: ven únicamente sus propios pedidos/tickets.
   "/mis-tickets": ["cliente"],
   "/mis-tickets/nuevo": ["cliente"],
+  // Citas con clientes: el cliente pide las suyas; el equipo las confirma (quién decide, en `citas-servicio.ts`).
+  "/mis-citas": ["cliente"],
+  "/mis-citas/nueva": ["cliente"],
+  "/citas": INTERNOS,
   // Detalle de ticket (`/tickets/[id]`): el acceso por registro lo exige `cargarContextoIncidencia`.
   "/tickets": TODOS,
   "/perfil": TODOS,

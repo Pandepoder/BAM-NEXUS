@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { type ActorContext } from "@tonala/shared/auth";
 import { schema } from "@tonala/shared/database";
@@ -16,8 +16,7 @@ import { getDatabaseClient } from "@/lib/db-client";
  *
  * La baja conserva todo el historial: la ficha pasa a `inactive` y deja de contarse en el
  * directorio, el mapa y los tableros, que ya filtran por `status = 'active'`. Queda una fila en
- * `audit_logs` con quién y cuándo. Las visitas que seguían agendadas se cierran como rechazadas,
- * para que no queden en la agenda de nadie.
+ * `audit_logs` con quién y cuándo.
  *
  * Quién puede hacerlo lo decide quien llama (hoy, solo administración).
  *
@@ -43,23 +42,6 @@ export async function darDeBajaCiudadano(contactId: string, actor: ActorContext)
       afterData: { status: "inactive" }
     });
 
-    const agendadas = and(eq(schema.visits.contactId, contactId), eq(schema.visits.status, "scheduled"));
-    const pendientes = await tx.select({ id: schema.visits.id }).from(schema.visits).where(agendadas);
-    if (pendientes.length > 0) {
-      await tx
-        .update(schema.visits)
-        .set({ status: "completed", completedAt: new Date(), completedByUserId: actor.actorId })
-        .where(agendadas);
-      await tx.insert(schema.visitResults).values(
-        pendientes.map((v) => ({
-          visitId: v.id,
-          structuredOutcome: "rejected",
-          summary: "Cancelada automáticamente: el ciudadano se dio de baja del padrón.",
-          completedByUserId: actor.actorId,
-          completedAt: new Date()
-        }))
-      );
-    }
     return true;
   });
 }

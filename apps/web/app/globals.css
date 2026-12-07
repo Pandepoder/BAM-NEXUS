@@ -928,7 +928,7 @@ input[placeholder*="buscar"] {
 }
 
 /* ==========================================================================
-   MI DÍA: celebración al guardar (CapaDeCelebracion.tsx)
+   AVISO DE GUARDADO (CapaDeCelebracion.tsx)
    Capa 1200, la de los avisos flotantes. Abajo, por encima de la barra del
    teléfono (64px + safe-area) y a la izquierda del botón de crear.
    ========================================================================== */
@@ -1001,64 +1001,9 @@ input[placeholder*="buscar"] {
   to { opacity: 1; transform: none; }
 }
 
-.celebracion-grande {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  pointer-events: none;
-}
-.celebracion-grande__tarjeta {
-  pointer-events: auto;
-  width: min(340px, 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 28px 24px 22px;
-  border-radius: 28px;
-  background: #fff;
-  color: var(--blue-950);
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(11, 31, 58, 0.35), 0 0 0 1px rgba(11, 31, 58, 0.06);
-  animation: insignia-entrar .55s cubic-bezier(.2, .9, .3, 1.3) both;
-}
-.celebracion-grande__emoji {
-  font-size: 64px;
-  line-height: 1;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.15));
-  animation: insignia-latido 1.4s ease-in-out .5s 2;
-}
-.celebracion-grande__titulo { font-size: 20px; font-weight: 900; line-height: 1.2; }
-.celebracion-grande__detalle { font-size: 14px; font-weight: 600; color: #475569; }
-.celebracion-grande__boton {
-  margin-top: 8px;
-  min-height: 48px;
-  padding: 0 28px;
-  border: 0;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--bam-petrol), var(--bam-petrol-mid));
-  color: #fff;
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-}
-@keyframes insignia-entrar {
-  from { opacity: 0; transform: scale(.6) rotate(-6deg); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes insignia-latido {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .confeti-capa { display: none; }
-  .aviso-celebracion,
-  .celebracion-grande__tarjeta,
-  .celebracion-grande__emoji { animation: none; }
+  .aviso-celebracion { animation: none; }
 }
 
 /* ==========================================================================
@@ -1264,4 +1209,59 @@ div.mobile-drawer .side-section-title {
 }
 .aviso-panel__reportar:hover {
   background: rgba(255, 255, 255, 0.22);
+}
+
+/* ==========================================================================
+   ETIQUETA DEL TICKET (QrDelTicket.tsx): se ve en la ventana y se imprime
+   sola. Al imprimir, el cuerpo lleva `imprimiendo-etiqueta` y solo queda la
+   copia que vive directo en <body>.
+   ========================================================================== */
+.etiqueta-qr {
+  width: 100%;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  border: 2px solid #0C3148;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #0C3148;
+  text-align: center;
+}
+.etiqueta-qr__cabeza {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.etiqueta-qr__marca { color: #D72828; }
+.etiqueta-qr__depto { color: #0C3148; text-align: right; }
+.etiqueta-qr__codigo { display: block; width: 100%; height: auto; }
+.etiqueta-qr__folio {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.etiqueta-qr__ayuda { font-size: 11px; font-weight: 700; color: #2E4656; }
+
+.etiqueta-impresion { display: none; }
+
+@media print {
+  @page { margin: 12mm; }
+  body.imprimiendo-etiqueta { background: #FFFFFF !important; }
+  body.imprimiendo-etiqueta > :not(.etiqueta-impresion) { display: none !important; }
+  body.imprimiendo-etiqueta > .etiqueta-impresion { display: block !important; }
+  body.imprimiendo-etiqueta .etiqueta-qr {
+    width: 60mm;
+    max-width: none;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

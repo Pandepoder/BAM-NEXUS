@@ -13,5 +13,5 @@ export default async function TicketsIndexPage() {
   const session = await getServerSession();
   if (session.roleKey === "cliente") redirect("/mis-tickets");
   if (puedeAbrir("/admin-incidencias", session.roleKey)) redirect("/admin-incidencias");
-  redirect("/avisar-incidencia");
+  redirect("/perfil");
 }

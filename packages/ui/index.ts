@@ -2,6 +2,7 @@ export { AppShell, type AppShellProps, type ComponenteEnlace } from "./AppShell.
 export { QuickCreateFab } from "./QuickCreateFab.js";
 export {
   ACCESO_A_PANTALLAS,
+  esRolDelSistema,
   puedeAbrir,
   ROL_MAESTRO,
   ROLES_DEL_SISTEMA,

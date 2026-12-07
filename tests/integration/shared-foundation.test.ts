@@ -10,7 +10,7 @@ describe("shared foundation technical integration", () => {
     const logger = new InMemoryLogger();
     const actor = createAuthenticatedActor({
       actorId: "user-technical-1",
-      roles: ["capturist"],
+      roles: ["especialista"],
       permissions: [Permission.ContactsCreate],
       correlationId: "corr-technical-1",
       authenticationMethod: "password",
@@ -34,7 +34,7 @@ describe("shared foundation technical integration", () => {
   it("translates denied permission to safe HTTP response", () => {
     const actor = createAuthenticatedActor({
       actorId: "user-technical-2",
-      roles: ["capturist"],
+      roles: ["especialista"],
       permissions: [],
       correlationId: "corr-technical-2",
       authenticationMethod: "password",

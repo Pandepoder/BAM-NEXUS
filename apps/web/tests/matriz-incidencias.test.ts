@@ -81,15 +81,19 @@ afterAll(async () => {
 });
 
 describe("quién consulta la lista de Incidencias", () => {
-  it("quien coordina, sí; capturista y brigadista, no (403)", async () => {
-    for (const p of ["MA", "AT", "D", "L1"] as const) expect((await consultar(p)).estado, p).toBe(200);
-    for (const p of ["K1", "M1"] as const) expect((await consultar(p)).estado, p).toBe(403);
+  it("todo el personal interno de BAM la abre: también el especialista que no lidera (es su «Bandeja de pedidos»)", async () => {
+    // Antes de la Fase 1 del plan de limpieza, capturista y brigadista recibían 403. Lo que ve cada quien
+    // lo acota su alcance (siguiente prueba), no la entrada a la lista.
+    for (const p of ["MA", "AT", "D", "L1", "K1", "M1"] as const) expect((await consultar(p)).estado, p).toBe(200);
   });
 
   it("cada perfil ve exactamente lo de su alcance", async () => {
     const ids = async (p: Persona) => ((await consultar(p)).cuerpo.filas as Array<{ id: string }>).map((f) => f.id).filter((i) => Object.values(e).includes(i)).sort();
     expect(await ids("L1")).toEqual([e.deL1, e.deM1, e.deL4EnB1].sort());
     expect(await ids("L2")).toEqual([e.deL2]);
+    // Quien no lidera: lo suyo y lo asignado a su brigada; nada de lo que su líder levantó sin asignar.
+    expect(await ids("M1")).toEqual([e.deM1, e.deL4EnB1].sort());
+    expect(await ids("K1")).toEqual([e.deL4EnB1]);
     expect(await ids("D")).toEqual([e.deL1, e.deM1, e.deL2, e.deL4EnB1].sort());
     expect(await ids("DB")).toEqual([e.deL4, e.deL4EnB1].sort());
     expect(await ids("AT")).toEqual([e.deL1, e.deM1, e.deL2, e.deL4, e.deL4EnB1].sort());

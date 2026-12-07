@@ -1,10 +1,8 @@
 /**
  * Definiciones compartidas de la bitácora: resultado, estado visible y reglas de conteo.
  *
- * El formulario ofrecía resultados que las visitas no aceptaban, y para el resto de actividades
- * enviaba siempre "resuelta" sin importar lo elegido. Ahora cliente, servidor y base parten de
- * esta lista, que coincide con las restricciones `visit_results_outcome_check` y
- * `event_reports_outcome_check`.
+ * El formulario enviaba siempre "resuelta" sin importar lo elegido. Ahora cliente, servidor y base
+ * parten de esta lista, que coincide con la restricción `event_reports_outcome_check`.
  *
  * Reprogramar y cancelar NO son resultados: son acciones sobre una actividad pendiente, y cada
  * una tiene su propio efecto (nueva fecha, motivo). Un resultado describe cómo salió lo que sí
@@ -28,13 +26,7 @@ export const RESULTADOS_ACTIVIDAD: Record<string, ResultadoActividad> = {
 
 export const CLAVES_RESULTADO = Object.keys(RESULTADOS_ACTIVIDAD);
 
-/**
- * Lo más que puede medir lo que se escribe al cerrar una visita (`visitSummaryMaxLength` del módulo de
- * visitas; `resultados-rapidos.test.ts` comprueba que coincidan). La conclusión de una actividad admite
- * 4000, pero si la actividad cierra una visita manda la de la visita: el cuadro de texto no deja escribir
- * de más, en vez de rechazarlo al guardar.
- */
-export const LARGO_MAXIMO_RESUMEN_VISITA = 1000;
+/** Lo más que puede medir la conclusión de una actividad: el cuadro de texto no deja escribir de más. */
 export const LARGO_MAXIMO_CONCLUSION = 4000;
 
 export function esResultadoValido(valor: unknown): valor is string {

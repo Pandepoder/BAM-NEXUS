@@ -53,20 +53,18 @@ describe("«Primeros pasos» por rol", () => {
   it("solo a quien tiene el botón «+» se le habla de él, y solo de lo que ofrece", () => {
     for (const rol of ROLES_DEL_SISTEMA) {
       const registra = puedeAbrir("/crm/nuevo", rol);
-      // Por rol: administración, PM, dirección y liderazgo coordinan (el servidor lo afina con sus equipos).
+      // Por rol: administración y PM coordinan (el servidor lo afina con los equipos que alguien lidera).
       const coordina = puedeAbrir("/resumen", rol);
-      const avisa = puedeAbrir("/avisar-incidencia", rol);
       const pideCliente = puedeAbrir("/mis-tickets/nuevo", rol);
-      const tieneBoton = opcionesDelBotonMas(coordina, registra, avisa, puedeAbrir("/reportes", rol), pideCliente).length > 0;
+      const tieneBoton = opcionesDelBotonMas(coordina, registra, puedeAbrir("/reportes", rol), pideCliente).length > 0;
       for (const { texto } of pasosDe(rol) ?? []) {
         if (/botón \+/.test(texto)) expect(tieneBoton, `${rol}: «${texto}»`).toBe(true);
         if (/registra (a un ciudadano|un contacto)|Para registrar a alguien/.test(texto)) expect(registra, `${rol}: «${texto}»`).toBe(true);
         if (/levanta una incidencia/.test(texto)) expect(coordina, `${rol}: «${texto}»`).toBe(true);
-        if (/avisar de una incidencia/i.test(texto)) expect(avisa, `${rol}: «${texto}»`).toBe(true);
+        // Los avisos de campo salieron en la Fase 1 del plan de limpieza: ningún paso los menciona.
+        expect(texto, rol).not.toMatch(/avisar de una incidencia/i);
       }
     }
-    // El brigadista ya tiene botón (D12): avisar de una incidencia, y se le dice.
-    expect(pasosDe("visit_responsible")!.some((p) => /botón \+/.test(p.texto) && /avisar de una incidencia/i.test(p.texto))).toBe(true);
   });
 
   it("al pie, todos ven cómo reportar un problema, con un enlace que les abre", () => {
@@ -77,15 +75,11 @@ describe("«Primeros pasos» por rol", () => {
 
 describe("botón «+»", () => {
   it("Contacto primero; con una sola opción, esa; sin permisos, ningún botón", () => {
-    const etiquetas = (coordina: boolean, registra: boolean, avisa = false) => opcionesDelBotonMas(coordina, registra, avisa).map((o) => o.etiqueta);
+    const etiquetas = (coordina: boolean, registra: boolean) => opcionesDelBotonMas(coordina, registra).map((o) => o.etiqueta);
     expect(etiquetas(true, true)).toEqual(["Contacto", "Pedido o ticket", "Evento o actividad"]);
     expect(etiquetas(false, true)).toEqual(["Contacto"]);
     expect(etiquetas(true, false)).toEqual(["Pedido o ticket", "Evento o actividad"]);
     expect(etiquetas(false, false)).toEqual([]);
-    // Avisar es para quien no coordina: quien coordina tiene la incidencia completa.
-    expect(etiquetas(false, true, true)).toEqual(["Contacto", "Avisar de una incidencia"]);
-    expect(etiquetas(false, false, true)).toEqual(["Avisar de una incidencia"]);
-    expect(etiquetas(true, true, true)).toEqual(["Contacto", "Pedido o ticket", "Evento o actividad"]);
   });
 
   it("cada opción lleva a una pantalla que el rol abre", () => {
@@ -95,7 +89,6 @@ describe("botón «+»", () => {
         for (const opcion of opcionesDelBotonMas(
           coordina,
           puedeAbrir("/crm/nuevo", rol),
-          puedeAbrir("/avisar-incidencia", rol),
           puedeAbrir("/reportes", rol),
           pideCliente
         )) {
@@ -105,12 +98,14 @@ describe("botón «+»", () => {
     }
   });
 
-  it("el capturista conserva el alta a un toque en la barra; el especialista tiene «+» para avisar", () => {
-    const de = (rol: string) =>
-      opcionesDelBotonMas(false, puedeAbrir("/crm/nuevo", rol), puedeAbrir("/avisar-incidencia", rol)).map((o) => o.href);
-    expect(de("capturist")).toEqual(["/crm/nuevo", "/avisar-incidencia"]);
-    const menu = Object.values(primaryNavItems).flat().filter((i) => i.allowedRoles.includes("capturist"));
-    expect(itemsDeBarraMovil("capturist", menu).map((i) => i.href)).toContain("/crm/nuevo");
-    expect(de("visit_responsible")).toEqual(["/avisar-incidencia"]);
+  it("el especialista sin equipo no tiene «+»; si lidera un equipo, solo crea actividades", () => {
+    const de = (coordina: boolean) =>
+      opcionesDelBotonMas(coordina, puedeAbrir("/crm/nuevo", "especialista"), puedeAbrir("/reportes", "especialista")).map((o) => o.href);
+    expect(de(false)).toEqual([]);
+    expect(de(true)).toEqual(["/equipo?crear=evento"]);
+    // El PM conserva el alta de contacto a un toque en su menú.
+    const menu = Object.values(primaryNavItems).flat().filter((i) => i.allowedRoles.includes("pm"));
+    expect(itemsDeBarraMovil("pm", menu).length).toBeGreaterThan(0);
+    expect(menu.map((i) => i.href)).toContain("/crm/nuevo");
   });
 });

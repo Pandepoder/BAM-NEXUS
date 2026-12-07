@@ -10,19 +10,21 @@ import { permissionsForRole } from "@/lib/permissions";
 
 /**
  * La estructura con que se prueban las matrices de «quién ve y quién hace qué» del plan de auditoría de
- * menús (docs/PLAN_AUDITORIA_MENUS.md, §4). Se arma sobre una base desechable (`crearBaseDesechable`):
+ * menús (docs/PLAN_AUDITORIA_MENUS.md, §4). Se arma sobre una base desechable (`crearBaseDesechable`).
+ * Desde la Fase 1 del plan de limpieza (diciembre de 2026) solo hay roles de BAM: quien no es
+ * administración es especialista, y lo que ve sale de los equipos que lidera (cascada).
  *
  *   Tonalá
  *     AT  administración municipal
- *     D   dirección      lidera C  ── L1, L2
- *     L1  líder          lidera B1 ── K1, K2 (capturistas), M1, M2 (brigadistas)
- *     L2  líder          lidera B2 ── M3
- *     DB  OTRA dirección lidera CB ── L4      (dos direcciones en un mismo municipio: el hueco P1)
- *     L4  líder          lidera B4 ── M4
+ *     D   especialista   lidera C  ── L1, L2
+ *     L1  especialista   lidera B1 ── K1, K2, M1, M2
+ *     L2  especialista   lidera B2 ── M3
+ *     DB  especialista   lidera CB ── L4      (dos cascadas paralelas en un mismo municipio: el hueco P1)
+ *     L4  especialista   lidera B4 ── M4
  *   Zapopan
  *     AZ  administración municipal
- *     DZ  dirección      lidera CZ ── L3
- *     L3  líder          lidera B3 ── M5
+ *     DZ  especialista   lidera CZ ── L3
+ *     L3  especialista   lidera B3 ── M5
  *   y el administrador maestro (MA) de la semilla.
  */
 
@@ -31,12 +33,9 @@ const id = (): string => crypto.randomUUID();
 export const PERSONAS = ["AT", "D", "L1", "K1", "K2", "M1", "M2", "L2", "M3", "DB", "L4", "M4", "AZ", "DZ", "L3", "M5"] as const;
 export type Persona = (typeof PERSONAS)[number] | "MA";
 
-const ROL: Record<(typeof PERSONAS)[number], string> = {
-  AT: "admin", D: "direction", L1: "territorial_coordinator", K1: "capturist", K2: "capturist",
-  M1: "visit_responsible", M2: "visit_responsible", L2: "territorial_coordinator", M3: "visit_responsible",
-  DB: "direction", L4: "territorial_coordinator", M4: "visit_responsible",
-  AZ: "admin", DZ: "direction", L3: "territorial_coordinator", M5: "visit_responsible"
-};
+const ROL: Record<(typeof PERSONAS)[number], string> = Object.fromEntries(
+  PERSONAS.map((p) => [p, p === "AT" || p === "AZ" ? "admin" : "especialista"])
+) as Record<(typeof PERSONAS)[number], string>;
 
 const MUNICIPIO: Record<(typeof PERSONAS)[number], string> = {
   AT: "Tonalá", D: "Tonalá", L1: "Tonalá", K1: "Tonalá", K2: "Tonalá", M1: "Tonalá", M2: "Tonalá", L2: "Tonalá", M3: "Tonalá",

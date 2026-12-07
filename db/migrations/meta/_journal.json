@@ -239,6 +239,20 @@
       "when": 1790900100000,
       "tag": "0033_nombres_de_rol_bam",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1790900200000,
+      "tag": "0034_agenda_de_bam",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1790900300000,
+      "tag": "0035_citas_con_clientes",
+      "breakpoints": true
     }
   ]
 }

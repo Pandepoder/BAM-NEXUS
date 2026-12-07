@@ -14,7 +14,6 @@ import type {
 import { ESTADOS_FILTRO, VISTAS_BITACORA } from "@/lib/bitacora-tipos";
 import { contactIdRestriction, contactosVisibles } from "@/lib/contact-visibility";
 import { incidentScopeCondition } from "@/lib/incident-visibility";
-import { genteDelMunicipio } from "@/lib/network-hierarchy";
 import { getDatabaseClient } from "@/lib/db-client";
 import type { UserNetworkScope } from "@/lib/network-hierarchy";
 import { puedeSobreIncidencia } from "@/lib/permisos-incidencias";
@@ -22,8 +21,8 @@ import { puedeSobreIncidencia } from "@/lib/permisos-incidencias";
 /**
  * Consulta de la bitácora. Aquí viven, en un solo sitio, las reglas para CONTAR y para LISTAR:
  *
- *  - Una actividad y la visita que agendó son un solo registro. Las visitas vinculadas a una
- *    actividad (`event_reports.visit_id`) no se listan ni se cuentan aparte.
+ *  - Solo hay actividades (`event_reports`). Las visitas a ciudadanos del sistema anterior salieron
+ *    (Fase 3 del plan de limpieza); su tabla se queda quieta en la base y no se lista.
  *  - Cada actividad se atribuye a UNA persona: su responsable (`assigned_to_user_id`) y, si no
  *    tiene, quien la creó. Antes se sumaba a ambas, y la misma actividad contaba dos veces al
  *    sumar la productividad del equipo.
@@ -59,7 +58,7 @@ export function crearContexto(alcance: UserNetworkScope): ContextoBitacora {
     alcance,
     esAdministracion: alcance.isAdmin,
     veTodo: alcance.isMaster,
-    puedeAsignar: alcance.isAdmin || alcance.isLeader || alcance.roleKey === "territorial_coordinator",
+    puedeAsignar: alcance.isAdmin || alcance.isLeader,
     personas: alcance.isMaster ? null : alcance.teammateUserIds
   };
 }
@@ -158,21 +157,6 @@ function condicionAlcanceEventos(ctx: ContextoBitacora, objetivo: string | undef
   return or(inArray(er.assignedToUserId, ctx.personas), inArray(er.createdByUserId, ctx.personas), ...(porEquipo ? [porEquipo] : []));
 }
 
-function condicionAlcanceVisitas(ctx: ContextoBitacora, objetivo: string | undefined): SQL | undefined {
-  if (objetivo) return eq(schema.visits.assignedUserId, objetivo);
-  if (ctx.veTodo) return undefined;
-  // Un administrador municipal, las visitas de su gente (también de quien ya no está activa); sin
-  // municipio, las suyas. Además, `consultarBitacora` las acota a ciudadanos que ve.
-  if (ctx.esAdministracion) {
-    const municipio = ctx.alcance.adminMunicipalityId;
-    return municipio
-      ? sql`${schema.visits.assignedUserId} IN (${genteDelMunicipio(municipio)})`
-      : eq(schema.visits.assignedUserId, ctx.userId);
-  }
-  if (ctx.personas === null) return undefined;
-  return inArray(schema.visits.assignedUserId, ctx.personas);
-}
-
 function comodin(texto: string): string {
   return `%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
@@ -223,83 +207,25 @@ function condicionesEvento(f: FiltrosBitacora, ahora: Date, vista: VistaBitacora
   return c;
 }
 
-/** Condiciones de las visitas sueltas: las que no pertenecen a ninguna actividad. */
-function condicionesVisita(f: FiltrosBitacora, ahora: Date, vista: VistaBitacora | null, tipoVisitaId: string | null): SQL[] | null {
-  const vt = schema.visits;
-  const c: SQL[] = [sql`NOT EXISTS (SELECT 1 FROM event_reports er WHERE er.visit_id = ${vt.id})`];
-  if (f.id) return [...c, eq(vt.id, f.id)];
-  const v = vista ?? f.vista;
-  const { desde, hasta } = rangoDeFechas({ ...f, vista: v }, ahora);
-  if (desde) c.push(gte(vt.scheduledAt, desde));
-  if (hasta) c.push(lt(vt.scheduledAt, hasta));
-
-  // Lo que una visita no puede ser hace que no aparezca, en vez de aparecer y engañar.
-  if (f.etiquetaId) return null;
-  if (f.tipoId && f.tipoId !== tipoVisitaId) return null;
-  if (f.estado === "en_curso" || f.estado === "cancelada" || f.estado === "archivada") return null;
-
-  const soloVista = !(f.desde || f.hasta);
-  if (soloVista) {
-    if (v === "vencidas") c.push(eq(vt.status, "scheduled"), lt(vt.scheduledAt, ahora));
-    else if (v === "proximas") c.push(eq(vt.status, "scheduled"), gte(vt.scheduledAt, ahora));
-    else if (v === "seguimiento") c.push(sql`EXISTS (SELECT 1 FROM visit_results r WHERE r.visit_id = ${vt.id} AND r.structured_outcome = 'follow_up_required')`);
-    else if (v === "historial") c.push(eq(vt.status, "completed"));
-  }
-  if (f.estado === "programada") c.push(eq(vt.status, "scheduled"), gte(vt.scheduledAt, ahora));
-  if (f.estado === "vencida") c.push(eq(vt.status, "scheduled"), lt(vt.scheduledAt, ahora));
-  if (f.estado === "completada") c.push(eq(vt.status, "completed"));
-  if (f.resultado) c.push(sql`EXISTS (SELECT 1 FROM visit_results r WHERE r.visit_id = ${vt.id} AND r.structured_outcome = ${f.resultado})`);
-  if (f.contactoId) c.push(eq(vt.contactId, f.contactoId));
-  if (f.q) c.push(ilike(schema.contacts.displayName, comodin(f.q)));
-  return c;
-}
-
 export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacora): Promise<PaginaBitacora> {
   const db = getDatabaseClient();
   const ahora = new Date();
   const er = schema.eventReports;
-  const vt = schema.visits;
   const objetivo = personaObjetivo(ctx, f);
   const visibles = contactIdRestriction(await contactosVisibles(ctx.alcance));
   const alcanceEv = condicionAlcanceEventos(ctx, objetivo);
-  const alcanceVi = condicionAlcanceVisitas(ctx, objetivo);
-
-  const [tipoVisita] = await db
-    .select({ id: schema.activityCatalogOptions.id, nombre: schema.activityCatalogOptions.name, color: schema.activityCatalogOptions.color })
-    .from(schema.activityCatalogOptions)
-    .where(and(eq(schema.activityCatalogOptions.kind, "type"), eq(schema.activityCatalogOptions.key, "visita"), eq(schema.activityCatalogOptions.isSystem, true)))
-    .limit(1);
 
   const condEv = (vista: VistaBitacora | null) => and(alcanceEv, ...condicionesEvento(f, ahora, vista));
-  const condVi = (vista: VistaBitacora | null) => {
-    const c = condicionesVisita(f, ahora, vista, tipoVisita?.id ?? null);
-    return c ? and(alcanceVi, visibles, ...c) : null;
-  };
 
   const contarEv = async (vista: VistaBitacora | null) => {
     const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(er).where(condEv(vista));
     return r?.n ?? 0;
   };
-  const contarVi = async (vista: VistaBitacora | null) => {
-    const cond = condVi(vista);
-    if (!cond) return 0;
-    const [r] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(vt)
-      .innerJoin(schema.contacts, eq(vt.contactId, schema.contacts.id))
-      .where(cond);
-    return r?.n ?? 0;
-  };
 
   const rapidas = VISTAS_BITACORA.filter((v) => v.rapida).map((v) => v.clave);
-  const [totalEv, totalVi, ...porVista] = await Promise.all([
-    contarEv(null),
-    contarVi(null),
-    ...rapidas.map(async (v) => (await contarEv(v)) + (await contarVi(v)))
-  ]);
+  const [total, ...porVista] = await Promise.all([contarEv(null), ...rapidas.map((v) => contarEv(v))]);
   const conteos: Partial<Record<VistaBitacora, number>> = {};
   rapidas.forEach((v, i) => { conteos[v] = porVista[i] ?? 0; });
-  const total = totalEv + totalVi;
 
   const descendente = f.vista === "historial";
   const orden = descendente ? desc : asc;
@@ -314,7 +240,7 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
       id: er.id, status: er.status, fecha: er.eventDate, title: er.title, description: er.description,
       category: er.category, municipality: er.municipality, locationText: er.locationText,
       estimatedAttendees: er.estimatedAttendees, latitude: er.latitude, longitude: er.longitude, outcome: er.outcome, outcomeSummary: er.outcomeSummary,
-      cancelReason: er.cancelReason, closedAt: er.closedAt, mediaUrls: er.mediaUrls, visitId: er.visitId,
+      cancelReason: er.cancelReason, closedAt: er.closedAt, mediaUrls: er.mediaUrls,
       followUpOfId: er.followUpOfId, contactId: er.contactId, assignedToUserId: er.assignedToUserId,
       assignedTeamId: er.assignedTeamId, createdByUserId: er.createdByUserId,
       tipoId: schema.activityCatalogOptions.id, tipoNombre: schema.activityCatalogOptions.name,
@@ -336,26 +262,6 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
     .where(condEv(null))
     .orderBy(orden(er.eventDate), orden(er.createdAt))
     .limit(tope);
-
-  const condVisitas = condVi(null);
-  const filasVi = condVisitas
-    ? await db
-        .select({
-          id: vt.id, status: vt.status, fecha: vt.scheduledAt, lugar: vt.visitLocationText,
-          contactId: vt.contactId, contactoNombre: schema.contacts.displayName, assignedUserId: vt.assignedUserId,
-          asignadoNombre: asignado.displayName, creadorNombre: creador.displayName,
-          outcome: schema.visitResults.structuredOutcome, outcomeSummary: schema.visitResults.summary,
-          closedAt: vt.completedAt
-        })
-        .from(vt)
-        .innerJoin(schema.contacts, eq(vt.contactId, schema.contacts.id))
-        .leftJoin(asignado, eq(vt.assignedUserId, asignado.id))
-        .leftJoin(creador, eq(vt.createdByUserId, creador.id))
-        .leftJoin(schema.visitResults, eq(schema.visitResults.visitId, vt.id))
-        .where(condVisitas)
-        .orderBy(orden(vt.scheduledAt))
-        .limit(tope)
-    : [];
 
   const idsEv = filasEv.map((r) => r.id);
   const [etiquetasFilas, seguimientos] = idsEv.length
@@ -381,7 +287,6 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
     const seccion = r.sectionNum ? `Sección #${r.sectionNum}${r.municipality ? ` (${r.municipality})` : ""}` : r.municipality || "Sin ubicación";
     return {
       id: r.id,
-      origen: "actividad",
       status: r.status,
       estado: estadoVisible(r.status, r.fecha, ahora),
       scheduledAt: fecha.toISOString(),
@@ -411,7 +316,6 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
       sectionNum: r.sectionNum,
       municipality: r.municipality,
       mediaUrls: Array.isArray(r.mediaUrls) ? (r.mediaUrls as ArchivoMedia[]) : [],
-      visitId: r.visitId,
       followUpOfId: r.followUpOfId,
       tieneSeguimiento: conSeguimiento.has(r.id),
       puedeActuar: puedeSobreIncidencia(
@@ -425,44 +329,7 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
     };
   });
 
-  const itemsVi: ActividadItem[] = filasVi.map((v) => ({
-    id: v.id,
-    origen: "visita",
-    status: v.status,
-    estado: estadoVisible(v.status, v.fecha, ahora),
-    scheduledAt: v.fecha.toISOString(),
-    title: `${tipoVisita?.nombre ?? "Visita domiciliaria"}: ${v.contactoNombre}`,
-    description: "",
-    location: v.lugar || "Domicilio en campo",
-    locationText: v.lugar,
-    estimatedAttendees: null,
-    latitude: null,
-    longitude: null,
-    contactId: v.contactId,
-    contactName: v.contactoNombre,
-    tipo: tipoVisita ? { id: tipoVisita.id, nombre: tipoVisita.nombre, clave: "visita", color: tipoVisita.color } : null,
-    categoria: "servicios",
-    etiquetas: [],
-    outcome: v.outcome,
-    outcomeSummary: v.outcomeSummary,
-    cancelReason: null,
-    closedAt: v.closedAt ? v.closedAt.toISOString() : null,
-    closedByName: null,
-    assignedUserId: v.assignedUserId,
-    assignedUserName: v.asignadoNombre || "Sin asignar",
-    createdByName: v.creadorNombre,
-    sectionId: null,
-    sectionNum: null,
-    municipality: null,
-    mediaUrls: [],
-    visitId: v.id,
-    followUpOfId: null,
-    tieneSeguimiento: false,
-    puedeActuar: ctx.esAdministracion || v.assignedUserId === ctx.userId || ctx.alcance.teammateUserIds.includes(v.assignedUserId),
-    puedeBorrar: false
-  }));
-
-  const ordenados = [...itemsEv, ...itemsVi].sort((a, b) => {
+  const ordenados = itemsEv.sort((a, b) => {
     const d = new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
     return descendente ? -d : d;
   });
@@ -474,8 +341,7 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
 /**
  * Cifras de productividad por persona, calculadas en la base de datos (no cargando cada
  * actividad). Reglas: cada actividad se atribuye a su responsable, o a quien la creó si no
- * tiene; las visitas vinculadas a una actividad no cuentan aparte; el periodo es el de los
- * filtros (`desde`/`hasta`) o todo el historial si no hay ninguno.
+ * tiene; el periodo es el de los filtros (`desde`/`hasta`) o todo el historial si no hay ninguno.
  */
 export async function resumenBitacora(
   ctx: ContextoBitacora,
@@ -486,13 +352,12 @@ export async function resumenBitacora(
   const db = getDatabaseClient();
   const ahora = new Date();
   const er = schema.eventReports;
-  const vt = schema.visits;
   const ids = usuarios.map((u) => u.id);
 
   const periodo = f.desde || f.hasta ? rangoDeFechas(f, ahora) : { desde: null, hasta: null };
   const responsable = sql<string>`COALESCE(${er.assignedToUserId}, ${er.createdByUserId})`;
 
-  const [eventos, visitas, contactos] = ids.length
+  const [eventos, contactos] = ids.length
     ? await Promise.all([
         db
           .select({
@@ -512,22 +377,6 @@ export async function resumenBitacora(
           ))
           .groupBy(responsable, sql`COALESCE(${schema.activityCatalogOptions.name}, 'Sin tipo')`, er.status, sql`(${er.status} IN ('pendiente','active') AND ${er.eventDate} < now())`),
         db
-          .select({
-            uid: vt.assignedUserId,
-            estado: vt.status,
-            vencida: sql<boolean>`(${vt.status} = 'scheduled' AND ${vt.scheduledAt} < now())`,
-            n: sql<number>`count(*)::int`,
-            ultima: sql<Date | null>`max(${vt.scheduledAt})`
-          })
-          .from(vt)
-          .where(and(
-            inArray(vt.assignedUserId, ids),
-            sql`NOT EXISTS (SELECT 1 FROM event_reports x WHERE x.visit_id = ${vt.id})`,
-            periodo.desde ? gte(vt.scheduledAt, periodo.desde) : undefined,
-            periodo.hasta ? lt(vt.scheduledAt, periodo.hasta) : undefined
-          ))
-          .groupBy(vt.assignedUserId, vt.status, sql`(${vt.status} = 'scheduled' AND ${vt.scheduledAt} < now())`),
-        db
           .select({ uid: schema.contacts.createdByUserId, n: sql<number>`count(*)::int` })
           .from(schema.contacts)
           .where(and(
@@ -537,7 +386,7 @@ export async function resumenBitacora(
           ))
           .groupBy(schema.contacts.createdByUserId)
       ])
-    : [[], [], []];
+    : [[], []];
 
   type Acum = { total: number; completadas: number; pendientes: number; vencidas: number; tipos: Map<string, number>; ultima: Date | null };
   const acum = new Map<string, Acum>();
@@ -561,15 +410,6 @@ export async function resumenBitacora(
     a.tipos.set(e.tipo, (a.tipos.get(e.tipo) ?? 0) + e.n);
     registrarUltima(a, e.ultima);
   }
-  for (const v of visitas) {
-    const a = de(v.uid);
-    a.total += v.n;
-    if (v.estado === "completed") a.completadas += v.n;
-    else a.pendientes += v.n;
-    if (v.vencida) a.vencidas += v.n;
-    a.tipos.set("Visita domiciliaria", (a.tipos.get("Visita domiciliaria") ?? 0) + v.n);
-    registrarUltima(a, v.ultima);
-  }
   const contactosPor = new Map(contactos.map((c) => [c.uid, c.n]));
 
   const lideres: EstadisticaLider[] = usuarios
@@ -583,7 +423,7 @@ export async function resumenBitacora(
         userId: u.id,
         displayName: u.displayName,
         email: u.email,
-        roleKey: u.roleKey || "visit_responsible",
+        roleKey: u.roleKey || "especialista",
         // El nombre del rol sale de la base, como en el resto de la aplicación. Aquí había una copia
         // escrita a mano que se habría quedado diciendo «Coordinador Territorial» tras renombrarlo.
         roleName: u.roleName || "Operador",
@@ -608,7 +448,7 @@ export async function resumenBitacora(
   };
 }
 
-/** Una actividad (o visita suelta) por id, con las mismas reglas de visibilidad que el listado. */
+/** Una actividad por id, con las mismas reglas de visibilidad que el listado. */
 export async function actividadPorId(ctx: ContextoBitacora, id: string): Promise<ActividadItem | null> {
   const f: FiltrosBitacora = { ...leerFiltros({}), vista: "todas", scope: "equipo", id };
   const r = await consultarBitacora(ctx, f);

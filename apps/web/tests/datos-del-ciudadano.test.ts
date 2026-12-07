@@ -42,7 +42,6 @@ const notas = await import("../app/api/crm/contacts/[id]/notes/route");
 const asignacion = await import("../app/api/crm/contacts/[id]/assignment/route");
 const incidencias = await import("../app/api/incidencias/route");
 const incidencia = await import("../app/api/incidencias/[id]/route");
-const enBloque = await import("../app/api/incidencias/bulk/route");
 const { getDatabaseClient } = await import("@/lib/db-client");
 
 const id = () => crypto.randomUUID();
@@ -64,10 +63,14 @@ function como(userId: string, rol: string) {
     requestStartedAt: new Date()
   });
 }
-const lider = () => como(u.L, "territorial_coordinator");
-const brigadista = () => como(u.B, "visit_responsible");
-const capturista = () => como(u.K, "capturist");
-const otroLider = () => como(u.L2, "territorial_coordinator");
+// Roles de BAM (Fase 1 del plan de limpieza): las altas, las correcciones, el territorio y la asignación
+// son de PM y administración; el especialista consulta lo que le toca. L y K son PM (ven lo de todo el
+// equipo de BAM, no lo que registra administración); L2 es la administración de Zapopan (corrige, pero
+// solo ve su municipio); B y B2 son especialistas.
+const lider = () => como(u.L, "pm");
+const brigadista = () => como(u.B, "especialista");
+const capturista = () => como(u.K, "pm");
+const otroLider = () => como(u.L2, "admin");
 const maestro = () => como(u.M, "admin");
 
 const json = (url: string, method: string, cuerpo?: unknown) =>
@@ -100,28 +103,27 @@ async function fila(contactId: string) {
 beforeAll(async () => {
   base = await crearBaseDesechable("datos_ciudadano");
   const roles = Object.fromEntries((await db().select({ id: schema.roles.id, key: schema.roles.key }).from(schema.roles)).map((r) => [r.key, r.id]));
-  const persona = (userId: string, rol: string, nombre: string, slug: string | null = null) => ({
+  const persona = (userId: string, rol: string, nombre: string, slug: string | null = null, municipality = "Tonalá") => ({
     id: userId, email: `${nombre}@prueba.local`, displayName: nombre, roleId: roles[rol]!, status: "active",
-    personalSlug: slug, municipality: "Tonalá"
+    personalSlug: slug, municipality
   });
   await db().insert(schema.userProfiles).values([
-    persona(u.L, "territorial_coordinator", "zz-lider", SLUG),
-    persona(u.B, "visit_responsible", "zz-brigadista"),
-    persona(u.K, "capturist", "zz-capturista"),
-    persona(u.L2, "territorial_coordinator", "zz-otro-lider"),
-    persona(u.B2, "visit_responsible", "zz-otro-brigadista")
+    persona(u.L, "pm", "zz-pm", SLUG),
+    persona(u.B, "especialista", "zz-especialista"),
+    persona(u.K, "pm", "zz-otro-pm"),
+    persona(u.L2, "admin", "zz-admin-zapopan", null, "Zapopan"),
+    persona(u.B2, "especialista", "zz-otro-especialista")
   ]);
   const [m] = await db().select({ id: schema.userProfiles.id }).from(schema.userProfiles).where(eq(schema.userProfiles.isMasterAdmin, true));
   if (!m) throw new Error("La semilla debía dejar un administrador maestro");
   u.M = m.id;
   await db().insert(schema.teams).values([
     { id: equipo.T, name: "zz-brigada", leaderId: u.L, municipality: "Tonalá" },
-    { id: equipo.T2, name: "zz-otra-brigada", leaderId: u.L2, municipality: "Tonalá" }
+    { id: equipo.T2, name: "zz-otra-brigada", leaderId: u.B2, municipality: "Tonalá" }
   ]);
   await db().insert(schema.teamMembers).values([
     { teamId: equipo.T, userId: u.B },
-    { teamId: equipo.T, userId: u.K },
-    { teamId: equipo.T2, userId: u.B2 }
+    { teamId: equipo.T, userId: u.K }
   ]);
   await db().insert(schema.electoralSections).values([
     { id: seccion.tonala, sectionNum: 990101, municipality: "Tonalá" },
@@ -165,7 +167,7 @@ describe("corregir los datos personales de un ciudadano", () => {
     expect(new Date(cuerpo.birthDate).getUTCMonth()).toBe(2);
   });
 
-  it("el capturista de la brigada corrige el teléfono: nueva huella, nueva versión, y la auditoría sin el número", async () => {
+  it("otro PM corrige el teléfono: nueva huella, nueva versión, y la auditoría sin el número", async () => {
     capturista();
     const r = await editar(c1, { version: 1, phone: "33 1111 0002", email: "rosa.perez@ejemplo.mx" });
     expect(r.status).toBe(200);
@@ -198,7 +200,7 @@ describe("corregir los datos personales de un ciudadano", () => {
     expect((await fila(c1)).email).toBe("rosa.perez@ejemplo.mx");
   });
 
-  it("el brigadista no corrige datos personales (sí el domicilio, por otra ruta)", async () => {
+  it("el especialista no corrige datos personales", async () => {
     brigadista();
     const r = await editar(c1, { version: 2, email: "brigada@ejemplo.mx" });
     expect(r.status).toBe(403);
@@ -251,7 +253,7 @@ describe("corregir los datos personales de un ciudadano", () => {
     expect((await fila(c1)).phoneHash).toBe(huellaDeTelefono("3311110003"));
   });
 
-  it("si la otra ficha no es de su estructura, avisa sin decir de quién es", async () => {
+  it("si la otra ficha no la ve (la registró administración), avisa sin decir de quién es", async () => {
     capturista();
     const aviso = await editar(c1, { version: 6, phone: "3311110004" });
     expect(aviso.status).toBe(409);
@@ -332,18 +334,19 @@ describe("territorio, notas y asignación desde la ficha", () => {
     expect((await nota({ noteText: "Vive frente al parque" })).status).toBe(200);
   });
 
-  it("el líder asigna solo a gente bajo su mando", async () => {
-    lider();
+  it("el PM asigna a un especialista; el especialista no asigna", async () => {
     const asignar = (a: string) => asignacion.POST(json(`/api/crm/contacts/${c}/assignment`, "POST", { assignedUserId: a }), conId(c));
+    brigadista();
     expect((await asignar(u.B2)).status).toBe(403);
+    lider();
     expect((await asignar(u.B)).status).toBeLessThan(300);
   });
 
-  it("el brigadista ve la ficha que le asignaron: corrige el domicilio, no los datos personales", async () => {
+  it("el especialista ve la ficha que le asignaron, sin corregir datos ni territorio", async () => {
     brigadista();
     const { status, cuerpo } = await verFicha(c);
     expect(status).toBe(200);
-    expect(cuerpo).toMatchObject({ canEditData: false, canEditTerritory: true });
+    expect(cuerpo).toMatchObject({ canEditData: false, canEditTerritory: false, canAssign: false });
   });
 });
 
@@ -351,7 +354,7 @@ describe("incidencias: lo que se escribe se valida al levantarlas y al editarlas
   let i1 = "";
   const levantar = async (cuerpo: Record<string, unknown>) => {
     const r = await incidencias.POST(json("/api/incidencias", "POST", {
-      title: "zz-Bache", description: "Hondo", category: "bache", latitude: 20.6, longitude: -103.2, clientRequestId: id(), ...cuerpo
+      title: "zz-Bache", description: "Hondo", category: "programacion", latitude: 20.6, longitude: -103.2, clientRequestId: id(), ...cuerpo
     }));
     return { status: r.status, cuerpo: (await r.json()) as Record<string, any> };
   };
@@ -388,7 +391,7 @@ describe("incidencias: lo que se escribe se valida al levantarlas y al editarlas
     expect(ajeno.cuerpo.error).toContain("es de Tonalá");
     expect((await cambiar({ municipality: "Municipio Inventado" })).cuerpo.campo).toBe("municipality");
     const g = await guardada();
-    expect([g.category, g.title, g.municipality]).toEqual(["bache", "zz-Bache", "Tonalá"]);
+    expect([g.category, g.title, g.municipality]).toEqual(["programacion", "zz-Bache", "Tonalá"]);
   });
 
   it("cambiar solo la sección lleva el municipio de la sección", async () => {
@@ -401,19 +404,8 @@ describe("incidencias: lo que se escribe se valida al levantarlas y al editarlas
   it("lo que llega igual a lo guardado no se revalida: un municipio antiguo no impide cambiar el estado", async () => {
     await db().update(schema.eventReports).set({ municipality: "Tonalá centro (captura vieja)", sectionId: null }).where(eq(schema.eventReports.id, i1));
     lider();
-    const r = await cambiar({ status: "in_progress", title: "zz-Bache", municipality: "Tonalá centro (captura vieja)", category: "bache" });
+    const r = await cambiar({ status: "in_progress", title: "zz-Bache", municipality: "Tonalá centro (captura vieja)", category: "programacion" });
     expect(r.status).toBe(200);
     expect((await guardada()).status).toBe("in_progress");
-  });
-
-  it("en bloque solo queda «archivar resueltas»: borrar en bloque ya no existe", async () => {
-    maestro();
-    const bloque = (cuerpo: unknown) => enBloque.POST(json("/api/incidencias/bulk", "POST", cuerpo));
-    for (const action of ["delete", "resolve", "reopen", "assign"]) {
-      expect((await bloque({ action, ids: [i1], assignedToUserId: u.B })).status).toBe(400);
-    }
-    expect(await guardada()).toBeTruthy();
-    expect((await guardada()).status).toBe("in_progress");
-    expect((await bloque({ action: "purge_resolved", municipality: "all" })).status).toBe(200);
   });
 });

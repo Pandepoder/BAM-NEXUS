@@ -2,7 +2,7 @@ import { schema } from "@tonala/shared/database";
 import { and, asc, count, eq, ilike, inArray, isNull, max, or, sql, type SQL } from "drizzle-orm";
 
 import { claveDesdeNombre, normalizarNombre } from "@/lib/actividades";
-import { esCategoriaValida } from "@/lib/categorias-incidencia";
+import { esCategoriaDeAlta } from "@/lib/categorias-incidencia";
 import { getDatabaseClient } from "@/lib/db-client";
 import type { UserNetworkScope } from "@/lib/network-hierarchy";
 
@@ -22,7 +22,21 @@ import type { UserNetworkScope } from "@/lib/network-hierarchy";
  *  - Archivar no borra: las actividades anteriores siguen mostrando la opción.
  */
 
-export type TipoOpcion = "type" | "tag" | "profile";
+/**
+ * Tipos de actividad y etiquetas. Los perfiles de prospecto (`profile`, 0018) se archivaron en la 0034
+ * (Fase 2 del plan de limpieza): ninguna pantalla los usaba. Sus filas siguen en la base, pero aquí no se
+ * listan, no se abren y no se fusionan.
+ */
+export type TipoOpcion = "type" | "tag";
+export const TIPOS_DE_OPCION: readonly TipoOpcion[] = ["type", "tag"];
+
+export function esTipoOpcion(valor: unknown): valor is TipoOpcion {
+  return valor === "type" || valor === "tag";
+}
+
+/** Una nueva opción y un cambio de departamento solo usan los 5 de BAM u «Otro» (`esCategoriaDeAlta`). */
+const CATEGORIA_POR_OMISION = "otro";
+const MOTIVO_CATEGORIA = "El departamento no es válido: elige uno de los 5 de BAM u «Otro».";
 
 export type OpcionCatalogo = {
   id: string;
@@ -36,7 +50,6 @@ export type OpcionCatalogo = {
   incidentCategory: string;
   scope: "organization" | "network";
   isSystem: boolean;
-  createsVisit: boolean;
   createdByUserId: string | null;
   /** Llave de municipio (0022). Las de organización son de su municipio; las de General, de todos. */
   municipalityId: string;
@@ -57,7 +70,6 @@ const COLUMNAS = {
   incidentCategory: schema.activityCatalogOptions.incidentCategory,
   scope: schema.activityCatalogOptions.scope,
   isSystem: schema.activityCatalogOptions.isSystem,
-  createsVisit: schema.activityCatalogOptions.createsVisit,
   createdByUserId: schema.activityCatalogOptions.createdByUserId,
   municipalityId: schema.activityCatalogOptions.municipalityId,
   archivedAt: schema.activityCatalogOptions.archivedAt
@@ -75,7 +87,6 @@ type Fila = {
   incidentCategory: string;
   scope: string;
   isSystem: boolean;
-  createsVisit: boolean;
   createdByUserId: string | null;
   municipalityId: string;
   archivedAt: Date | null;
@@ -94,7 +105,6 @@ function aOpcion(f: Fila, usos?: number): OpcionCatalogo {
     incidentCategory: f.incidentCategory,
     scope: f.scope as "organization" | "network",
     isSystem: f.isSystem,
-    createsVisit: f.createsVisit,
     createdByUserId: f.createdByUserId,
     municipalityId: f.municipalityId,
     archived: f.archivedAt !== null,
@@ -162,7 +172,13 @@ export async function listarOpciones(
           : undefined
       )
     )
-    .orderBy(asc(schema.activityCatalogOptions.sortOrder), asc(schema.activityCatalogOptions.name))
+    // Las archivadas, al final: si no, «Administrar opciones» las intercala con las vigentes y las flechas
+    // de orden las cambian de lugar con ellas.
+    .orderBy(
+      asc(sql`${schema.activityCatalogOptions.archivedAt} IS NOT NULL`),
+      asc(schema.activityCatalogOptions.sortOrder),
+      asc(schema.activityCatalogOptions.name)
+    )
     .limit(Math.min(Math.max(opciones.limite ?? 100, 1), 200));
 
   if (!opciones.conUsos || filas.length === 0) return filas.map((f) => aOpcion(f));
@@ -175,13 +191,6 @@ export async function listarOpciones(
       .from(schema.eventReports)
       .where(inArray(schema.eventReports.activityTypeId, ids))
       .groupBy(schema.eventReports.activityTypeId);
-    for (const x of r) if (x.id) usos.set(x.id, Number(x.n));
-  } else if (opciones.kind === "profile") {
-    const r = await db
-      .select({ id: schema.rapidActivityProspects.profileOptionId, n: count() })
-      .from(schema.rapidActivityProspects)
-      .where(inArray(schema.rapidActivityProspects.profileOptionId, ids))
-      .groupBy(schema.rapidActivityProspects.profileOptionId);
     for (const x of r) if (x.id) usos.set(x.id, Number(x.n));
   } else {
     const r = await db
@@ -202,7 +211,13 @@ export async function obtenerOpcionVisible(
   const [fila] = await db
     .select(COLUMNAS)
     .from(schema.activityCatalogOptions)
-    .where(and(eq(schema.activityCatalogOptions.id, id), condicionVisibilidad(alcance)))
+    .where(
+      and(
+        eq(schema.activityCatalogOptions.id, id),
+        inArray(schema.activityCatalogOptions.kind, [...TIPOS_DE_OPCION]),
+        condicionVisibilidad(alcance)
+      )
+    )
     .limit(1);
   return fila ? aOpcion(fila) : null;
 }
@@ -263,9 +278,9 @@ export async function crearOpcion(
   // resto, para su red.
   const scope = creaDeOrganizacion(alcance) && (entrada.scope ?? "organization") === "organization" ? "organization" : "network";
 
-  const categoria = entrada.kind === "type" ? entrada.incidentCategory ?? "brigada" : "brigada";
-  if (!esCategoriaValida(categoria)) {
-    return { estado: "invalida", motivo: "La categoría para el mapa no es válida." };
+  const categoria = entrada.kind === "type" ? entrada.incidentCategory ?? CATEGORIA_POR_OMISION : CATEGORIA_POR_OMISION;
+  if (!esCategoriaDeAlta(categoria)) {
+    return { estado: "invalida", motivo: MOTIVO_CATEGORIA };
   }
 
   const normalizado = normalizarNombre(nombre);
@@ -402,8 +417,8 @@ export async function editarOpcion(
     set.sortOrder = cambios.sortOrder;
   }
   if (cambios.incidentCategory !== undefined) {
-    if (actual.kind !== "type" || !esCategoriaValida(cambios.incidentCategory)) {
-      return { ok: false, codigo: "invalida", motivo: "La categoría para el mapa no es válida." };
+    if (actual.kind !== "type" || !esCategoriaDeAlta(cambios.incidentCategory)) {
+      return { ok: false, codigo: "invalida", motivo: MOTIVO_CATEGORIA };
     }
     set.incidentCategory = cambios.incidentCategory;
   }
@@ -487,7 +502,13 @@ export async function fusionarOpciones(
     const filas = await tx
       .select(COLUMNAS)
       .from(schema.activityCatalogOptions)
-      .where(and(inArray(schema.activityCatalogOptions.id, [origenId, destinoId]), condicionVisibilidad(alcance)));
+      .where(
+        and(
+          inArray(schema.activityCatalogOptions.id, [origenId, destinoId]),
+          inArray(schema.activityCatalogOptions.kind, [...TIPOS_DE_OPCION]),
+          condicionVisibilidad(alcance)
+        )
+      );
     const origen = filas.find((f) => f.id === origenId);
     const destino = filas.find((f) => f.id === destinoId);
     if (!origen || !destino) return { ok: false as const, motivo: "Una de las opciones no existe." };
@@ -509,18 +530,6 @@ export async function fusionarOpciones(
           .update(schema.eventReports)
           .set({ activityTypeId: destinoId, updatedAt: new Date() })
           .where(eq(schema.eventReports.activityTypeId, origenId));
-      }
-    } else if (origen.kind === "profile") {
-      const [fila] = await tx
-        .select({ n: count() })
-        .from(schema.rapidActivityProspects)
-        .where(eq(schema.rapidActivityProspects.profileOptionId, origenId));
-      afectadas = Number(fila?.n ?? 0);
-      if (aplicar) {
-        await tx
-          .update(schema.rapidActivityProspects)
-          .set({ profileOptionId: destinoId, updatedAt: new Date() })
-          .where(eq(schema.rapidActivityProspects.profileOptionId, origenId));
       }
     } else {
       const [fila] = await tx

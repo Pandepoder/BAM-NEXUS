@@ -16,16 +16,18 @@ import { cargarContextoIncidencia, puedeSobreIncidencia } from "@/lib/permisos-i
 /**
  * Cascada de mando contra la base real.
  *
- * Regla del dueño del sistema: solo administración ve todo; dirección ve sus equipos y a los
- * integrantes de las brigadas que cuelgan de ellos, nunca lo de otra dirección; y nadie ve
- * integrantes de brigadas que no estén bajo su mando.
+ * Regla del dueño del sistema: solo administración ve todo; quien lidera un equipo ve ese equipo y,
+ * en cascada, a los integrantes de los equipos que cuelgan de él, nunca lo de otra cascada; y nadie
+ * ve integrantes de equipos que no estén bajo su mando. Desde la Fase 1 del plan de limpieza
+ * (diciembre de 2026) todos, salvo administración, son especialistas: lo que ve cada quien sale solo
+ * de los equipos que lidera.
  *
- *   D  (direction)  lidera C (Tonalá) ── integrantes L1, L2, ADM (admin)
- *   L1 (coordinador) lidera B1 (Tonalá)  ── integrantes M1 (brigadista) y K1 (capturista)
- *   L2 (coordinador) lidera B2 (sin territorio) ── integrante M2
- *   ADM (admin)     lidera BA ── integrante MA
- *   D2 (direction)  lidera C2 ── integrante L3; L3 lidera B3 ── integrante M3
- *   D3 (direction)  es integrante de X, que lidera LX; LX también lidera X2 ── integrante MX
+ *   D   lidera C (Tonalá) ── integrantes L1, L2, ADM (admin)
+ *   L1  lidera B1 (Tonalá)  ── integrantes M1 y K1
+ *   L2  lidera B2 (sin territorio) ── integrante M2
+ *   ADM (admin) lidera BA ── integrante MA
+ *   D2  lidera C2 ── integrante L3; L3 lidera B3 ── integrante M3
+ *   D3  es integrante de X, que lidera LX; LX también lidera X2 ── integrante MX
  *   CA lidera CY1 con CB; CB lidera CY2 con CA (ciclo)
  */
 
@@ -66,23 +68,23 @@ beforeAll(async () => {
     status
   });
   await db.insert(schema.userProfiles).values([
-    persona(u.D, "direction"),
-    persona(u.L1, "territorial_coordinator"),
-    persona(u.L2, "territorial_coordinator"),
-    persona(u.M1, "visit_responsible"),
-    persona(u.M2, "visit_responsible"),
-    persona(u.K1, "capturist"),
+    persona(u.D, "especialista"),
+    persona(u.L1, "especialista"),
+    persona(u.L2, "especialista"),
+    persona(u.M1, "especialista"),
+    persona(u.M2, "especialista"),
+    persona(u.K1, "especialista"),
     // Etapa 6: un administrador activo tiene municipio (o es el maestro).
     { ...persona(u.ADM, "admin"), municipality: "Tonalá" },
-    persona(u.MA, "visit_responsible"),
-    persona(u.D2, "direction"),
-    persona(u.L3, "territorial_coordinator"),
-    persona(u.M3, "visit_responsible"),
-    persona(u.D3, "direction"),
-    persona(u.LX, "territorial_coordinator"),
-    persona(u.MX, "visit_responsible"),
-    persona(u.CA, "territorial_coordinator"),
-    persona(u.CB, "territorial_coordinator")
+    persona(u.MA, "especialista"),
+    persona(u.D2, "especialista"),
+    persona(u.L3, "especialista"),
+    persona(u.M3, "especialista"),
+    persona(u.D3, "especialista"),
+    persona(u.LX, "especialista"),
+    persona(u.MX, "especialista"),
+    persona(u.CA, "especialista"),
+    persona(u.CB, "especialista")
   ]);
 
   const equipo = (teamId: string, leaderId: string, municipality: string | null = null) => ({
@@ -164,13 +166,13 @@ afterAll(async () => {
 });
 
 describe("cascada de mando", () => {
-  it("dirección ve su coordinación y a los integrantes de las brigadas que cuelgan de ella", async () => {
+  it("quien lidera la coordinación la ve, y a los integrantes de las brigadas que cuelgan de ella", async () => {
     const a = await alcance(u.D);
     expect(new Set(a.commandTeamIds)).toEqual(new Set([t.C, t.B1, t.B2]));
     for (const persona of [u.D, u.L1, u.L2, u.M1, u.M2]) expect(a.allowedUserIds).toContain(persona);
   });
 
-  it("dirección no ve nada de otra dirección ni a administración ni sus brigadas", async () => {
+  it("quien lidera la coordinación no ve nada de otra coordinación ni a administración ni sus brigadas", async () => {
     const a = await alcance(u.D);
     for (const persona of [u.D2, u.L3, u.M3, u.ADM, u.MA]) expect(a.allowedUserIds).not.toContain(persona);
     expect(a.commandTeamIds).not.toContain(t.BA);
@@ -194,17 +196,18 @@ describe("cascada de mando", () => {
     expect(a.teamIds).toEqual([t.B1]);
   });
 
-  it("un capturista sí ve lo de sus compañeros de brigada (captura y convierte para ella), sin bajar a otras", async () => {
+  it("compartir brigada no da alcance sobre los compañeros (el capturista que los veía salió en la Fase 1)", async () => {
     const a = await alcance(u.K1);
-    expect(new Set(a.allowedUserIds)).toEqual(new Set([u.K1, u.L1, u.M1]));
+    expect(a.allowedUserIds).toEqual([u.K1]);
     expect(a.commandUserIds).toEqual([u.K1]);
   });
 
-  it("dirección como integrante de un equipo ajeno no se lleva al líder ni sus otras brigadas", async () => {
+  it("ser integrante de un equipo ajeno no da mando sobre él, ni sobre su líder ni sus otras brigadas", async () => {
     const a = await alcance(u.D3);
-    expect(a.commandTeamIds).toEqual([t.X]);
-    expect(a.allowedUserIds).toContain(u.LX);
+    expect(a.commandTeamIds).toEqual([]);
+    expect(a.allowedUserIds).not.toContain(u.LX);
     expect(a.allowedUserIds).not.toContain(u.MX);
+    expect(a.teamIds).toContain(t.X);
   });
 
   it("un ciclo de liderazgos no se queda dando vueltas", async () => {
@@ -238,7 +241,7 @@ describe("contactos e incidencias con la cascada", () => {
     expect(visibles.has(contacto.m3)).toBe(false);
   });
 
-  it("dirección ve las incidencias de sus brigadas y ninguna de otra dirección ni sin asignar ajena", async () => {
+  it("quien lidera la coordinación ve las incidencias de sus brigadas y ninguna de otra coordinación ni sin asignar ajena", async () => {
     const d = await incidenciasVisibles(u.D);
     expect(d.has(incidencia.deM2)).toBe(true);
     expect(d.has(incidencia.asignadaAB1)).toBe(true);
@@ -277,13 +280,13 @@ describe("ver no es trabajar", () => {
     expect(await puedeCambiar(u.L1, incidencia.deL2)).toBe(false);
   });
 
-  it("el capturista ve lo que levantó su líder, pero no lo trabaja", async () => {
-    expect((await incidenciasVisibles(u.K1)).has(incidencia.deL1)).toBe(true);
+  it("quien está en la brigada no ve ni trabaja lo que su líder levantó sin asignar", async () => {
+    expect((await incidenciasVisibles(u.K1)).has(incidencia.deL1)).toBe(false);
     expect(await puedeCambiar(u.K1, incidencia.deL1)).toBe(false);
     expect(await puedeCambiar(u.L1, incidencia.deL1)).toBe(true);
   });
 
-  it("tampoco le cambia la suya a su propia dirección", async () => {
+  it("tampoco le cambia la suya a quien lidera su coordinación", async () => {
     expect(await puedeCambiar(u.L1, incidencia.deD)).toBe(false);
   });
 

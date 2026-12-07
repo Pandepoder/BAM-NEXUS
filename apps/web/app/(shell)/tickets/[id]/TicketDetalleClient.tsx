@@ -7,9 +7,11 @@ import {
   ArrowLeft,
   Building2,
   Calendar,
+  CalendarClock,
   CheckCircle2,
   Clock,
   Eye,
+  LifeBuoy,
   Loader2,
   Lock,
   MessageSquare,
@@ -22,6 +24,7 @@ import {
 
 import { MediaGallery } from "@/components/MediaGallery";
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
+import { QrDelTicket } from "@/components/QrDelTicket";
 import { avisar } from "@/lib/avisos";
 import {
   CATEGORIAS_INCIDENCIA,
@@ -227,7 +230,7 @@ export function TicketDetalleClient({
 
   return (
     <div className="workspace-page max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={volverHref}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimson"
@@ -235,11 +238,14 @@ export function TicketDetalleClient({
           <ArrowLeft size={16} aria-hidden="true" />
           {permisos.esCliente ? "Volver a Mis tickets" : "Volver a la bandeja de tickets"}
         </Link>
-        {ticket.folio ? (
-          <span className="px-3 py-1 rounded-lg bg-bam-petrol text-white font-mono text-xs font-extrabold">
-            {ticket.folio}
-          </span>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {ticket.folio ? (
+            <span className="px-3 py-1 rounded-lg bg-bam-petrol text-white font-mono text-xs font-extrabold">
+              {ticket.folio}
+            </span>
+          ) : null}
+          <QrDelTicket ticketId={ticket.id} folio={ticket.folio} departamento={cat.label} />
+        </div>
       </div>
 
       {/* Encabezado principal del ticket */}
@@ -377,6 +383,48 @@ export function TicketDetalleClient({
               </button>
             </div>
           )}
+        </section>
+      ) : null}
+
+      {/* Mientras el pedido sigue abierto, el cliente puede pedir una reunión sobre él (`/mis-citas/nueva`). */}
+      {permisos.esCliente && !est.cerrada ? (
+        <section className="rounded-3xl border border-bam-line bg-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex items-start gap-3 flex-1">
+            <span className="w-10 h-10 rounded-xl bg-bam-paper text-bam-petrol flex items-center justify-center shrink-0">
+              <CalendarClock size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-bam-petrol">¿Prefieres verlo en vivo?</h2>
+              <p className="text-sm text-slate-700 mt-0.5">Pide una videollamada, llamada o reunión con BAM sobre este pedido.</p>
+            </div>
+          </div>
+          <Link
+            href={`/mis-citas/nueva?ticket=${ticket.id}`}
+            className="min-h-[44px] px-5 rounded-xl border border-bam-petrol text-bam-petrol hover:bg-bam-paper text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0"
+          >
+            Agendar una reunión sobre este pedido
+          </Link>
+        </section>
+      ) : null}
+
+      {/* Quien llega por el QR de un pedido ya cerrado («volvió a fallar»): uno nuevo que dice de cuál sale. */}
+      {permisos.esCliente && est.cerrada ? (
+        <section className="rounded-3xl border border-bam-line bg-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex items-start gap-3 flex-1">
+            <span className="w-10 h-10 rounded-xl bg-bam-paper text-bam-petrol flex items-center justify-center shrink-0">
+              <LifeBuoy size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-bam-petrol">¿Volvió a fallar o necesitas algo más sobre esto?</h2>
+              <p className="text-sm text-slate-700 mt-0.5">Abre un pedido nuevo: BAM verá de cuál viene.</p>
+            </div>
+          </div>
+          <Link
+            href={`/mis-tickets/nuevo?relacionado=${ticket.id}`}
+            className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0"
+          >
+            Pedir soporte otra vez
+          </Link>
         </section>
       ) : null}
 

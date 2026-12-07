@@ -68,3 +68,5 @@ export function loadAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
 export function loadPublicEnv(source: NodeJS.ProcessEnv = process.env): PublicEnv {
   return publicEnvSchema.parse(source);
 }
+
+export { loadMailEnv, type ConfiguracionDeCorreo } from "./correo.js";

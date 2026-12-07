@@ -75,7 +75,8 @@ export const MODULOS_DEL_NEXO: readonly ModuloDelNexo[] = [
     pantallas: [
       { href: "/admin-incidencias", key: "admin-incidencias", label: "Bandeja de pedidos", corto: "Bandeja" },
       { href: "/mis-tickets", key: "mis-tickets", label: "Mis pedidos", corto: "Pedidos" },
-      { href: "/mis-tickets/nuevo", key: "mis-tickets-nuevo", label: "Nuevo pedido", corto: "Nuevo" }
+      { href: "/mis-tickets/nuevo", key: "mis-tickets-nuevo", label: "Nuevo pedido", corto: "Nuevo" },
+      { href: "/mis-citas", key: "mis-citas", label: "Mis citas", corto: "Mis citas" }
     ]
   },
   {
@@ -93,12 +94,13 @@ export const MODULOS_DEL_NEXO: readonly ModuloDelNexo[] = [
   {
     clave: "equipo",
     nombre: "Equipo",
-    descripcion: "Agenda de actividades y los equipos de cada departamento.",
+    descripcion: "Agenda de actividades, citas con clientes y los equipos de cada departamento.",
     grupo: "operacion",
     acento: ACENTOS.rojo,
     enInicio: true,
     pantallas: [
       { href: "/equipo", key: "equipo", label: "Agenda", corto: "Agenda" },
+      { href: "/citas", key: "citas", label: "Citas con clientes", corto: "Citas" },
       { href: "/admin-equipos", key: "admin-equipos", label: "Equipos", corto: "Equipos" }
     ]
   },

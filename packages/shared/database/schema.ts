@@ -123,8 +123,9 @@ export const userProfiles = pgTable(
      */
     isMasterAdmin: boolean("is_master_admin").notNull().default(false),
     /**
-     * Meta del día que le puso quien manda sobre la persona (0026): acciones al día, de 1 a 200. Sin
-     * ella, la persona elige su ritmo en su teléfono sobre la meta de su rol. Ver `lib/meta-del-lider.ts`.
+     * Meta del día que le puso quien manda sobre la persona (0026): acciones al día, de 1 a 200. Sin uso
+     * desde la Fase 2 del plan de limpieza, que quitó «Mi día» y sus metas; la columna se queda porque en
+     * este plan no se borran columnas (Fase 0).
      */
     dailyGoal: smallint("daily_goal"),
     dailyGoalSetByUserId: uuid("daily_goal_set_by_user_id"),
@@ -569,7 +570,7 @@ export const visits = pgTable(
     index("visits_colony_idx").on(table.colonyId),
     index("visits_assigned_user_idx").on(table.assignedUserId),
     index("visits_created_by_user_idx").on(table.createdByUserId),
-    // «Mi día», el total de la brigada y las medallas del Resumen cuentan los cierres por persona (0026).
+    // Cierres por persona (0026). Los leía «Mi día», que salió en la Fase 2 del plan de limpieza.
     index("visits_completed_by_user_idx").on(table.completedByUserId).where(sql`${table.completedByUserId} IS NOT NULL`)
   ]
 );
@@ -699,7 +700,7 @@ export const eventReports = pgTable(
     // cada sección; sin índice eso es un recorrido secuencial por sección.
     index("event_reports_section_idx").on(table.sectionId),
     index("event_reports_assigned_user_idx").on(table.assignedToUserId),
-    // Los cierres de cada persona («Mi día», brigada y medallas del Resumen; 0026).
+    // Cierres por persona (0026). Los leía «Mi día», que salió en la Fase 2 del plan de limpieza.
     index("event_reports_closed_by_user_idx").on(table.closedByUserId).where(sql`${table.closedByUserId} IS NOT NULL`),
     index("event_reports_assigned_team_idx").on(table.assignedTeamId),
     index("event_reports_status_idx").on(table.status),
@@ -707,6 +708,52 @@ export const eventReports = pgTable(
     index("event_reports_event_date_idx").on(table.eventDate),
     // Qué registro usa un archivo subido, sin recorrer la tabla en cada foto (`/api/uploads`).
     index("event_reports_media_urls_idx").using("gin", sql`${table.mediaUrls} jsonb_path_ops`)
+  ]
+);
+
+/**
+ * Citas con clientes (0035): el cliente pide una reunión y BAM la confirma o la rechaza. Las reglas están
+ * en `apps/web/src/lib/citas-servicio.ts`; los nombres y la hora de México, en `apps/web/src/lib/citas.ts`.
+ */
+export const clientAppointments = pgTable(
+  "client_appointments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientUserId: uuid("client_user_id").notNull().references(() => userProfiles.id),
+    ticketId: uuid("ticket_id").references(() => eventReports.id, { onDelete: "set null" }),
+    /** `videollamada`, `presencial` o `llamada`. */
+    modality: text("modality").notNull(),
+    reason: text("reason").notNull(),
+    requestedStart: timestamp("requested_start", { withTimezone: true }).notNull(),
+    alternativeStart: timestamp("alternative_start", { withTimezone: true }),
+    durationMinutes: integer("duration_minutes").notNull().default(30),
+    /** `solicitada`, `confirmada`, `cancelada` o `rechazada`. */
+    status: text("status").notNull().default("solicitada"),
+    scheduledStart: timestamp("scheduled_start", { withTimezone: true }),
+    /** El enlace de la videollamada, el lugar o cómo se hace la llamada. */
+    meetingPlace: text("meeting_place"),
+    attendedByUserId: uuid("attended_by_user_id").references(() => userProfiles.id),
+    bamNote: text("bam_note"),
+    decidedByUserId: uuid("decided_by_user_id").references(() => userProfiles.id),
+    cancelReason: text("cancel_reason"),
+    cancelledByUserId: uuid("cancelled_by_user_id").references(() => userProfiles.id),
+    clientRequestId: uuid("client_request_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (table) => [
+    check("client_appointments_modality_check", sql`${table.modality} IN ('videollamada', 'presencial', 'llamada')`),
+    check("client_appointments_status_check", sql`${table.status} IN ('solicitada', 'confirmada', 'cancelada', 'rechazada')`),
+    check("client_appointments_duration_check", sql`${table.durationMinutes} IN (30, 60, 90)`),
+    check(
+      "client_appointments_confirmada_check",
+      sql`${table.status} <> 'confirmada' OR (${table.scheduledStart} IS NOT NULL AND ${table.attendedByUserId} IS NOT NULL)`
+    ),
+    index("client_appointments_client_idx").on(table.clientUserId),
+    index("client_appointments_status_idx").on(table.status),
+    index("client_appointments_attended_by_idx").on(table.attendedByUserId).where(sql`${table.attendedByUserId} IS NOT NULL`),
+    index("client_appointments_ticket_idx").on(table.ticketId).where(sql`${table.ticketId} IS NOT NULL`),
+    uniqueIndex("client_appointments_client_request_idx").on(table.clientRequestId).where(sql`${table.clientRequestId} IS NOT NULL`)
   ]
 );
 

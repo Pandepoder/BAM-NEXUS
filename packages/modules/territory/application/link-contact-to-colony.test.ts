@@ -127,7 +127,7 @@ describe("linkContactToColony", () => {
   it("rejects missing permission", async () => {
     const deniedActor = createAuthenticatedActor({
       actorId: actor.actorId,
-      roles: ["capturist"],
+      roles: ["especialista"],
       permissions: [],
       correlationId: "corr-denied",
       authenticationMethod: "password",

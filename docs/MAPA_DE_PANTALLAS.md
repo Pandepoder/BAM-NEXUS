@@ -13,6 +13,30 @@ las de unidad en `apps/web/src/lib/` o `tests/unit/`; `mapa/html.test.ts` vive j
 
 > Estado: completo al 2026-10-18, una ficha por pantalla del panel. Las que dicen «ficha de referencia»
 > describen la pantalla como está; no se rediseñaron en el plan de auditoría de menús.
+>
+> **Fase 1 del plan de limpieza (2026-12-06):** solo hay cuatro roles, `admin`, `pm`, `especialista` y
+> `cliente`; dirección, líder, capturista y brigadista ya no existen en el código. Las fichas de Incidencias,
+> Directorio, Registrar y Levantar incidencia ya lo dicen. Las de pantallas que ya no están en
+> `ACCESO_A_PANTALLAS` (Escucha Social, Estructura Electoral, Logística, Mapa, Administración por municipio,
+> Sin municipio confirmado) describen el sistema anterior: el mapa se rehace al cerrar el plan de limpieza.
+>
+> **Fase 2 del plan de limpieza (2026-12-06):** la Agenda ofrece tipos de actividad de BAM (migración 0034) y ya no
+> tiene «Mi día», metas ni insignias; tampoco el Directorio. Salieron `GET /api/yo/progreso` y
+> `PUT /api/equipo/personas/[id]/meta`. Las fichas de Agenda y Resumen ya lo dicen.
+>
+> **QR del ticket (2026-12-06):** el QR del sistema anterior (registro de ciudadanos y brigadas) ya no existía; ahora
+> cada ticket tiene el suyo, una etiqueta para pegar en el equipo o la hoja de entrega. Ver la ficha del ticket.
+>
+> **Citas con clientes (2026-12-06):** el cliente pide una videollamada, llamada o reunión en persona; BAM la confirma
+> con fecha, responsable y enlace o lugar (migración 0035). Si hay SMTP configurado, cada cambio se avisa por correo.
+> Ver la ficha de Citas.
+>
+> **Fase 3 del plan de limpieza (2026-12-06):** salieron las visitas a ciudadanos del sistema anterior (pantallas,
+> APIs, módulo y su paso por la Agenda y la ficha del ciudadano; las tablas siguen en la base hasta la Fase 4), el
+> código muerto (`/api/resumen`, `/api/admin/promover`, `/api/auth/invitacion`, `/api/equipo/mis-contactos`,
+> `/api/incidencias/bulk` y los módulos `inbox`, `logistics` y `routes`) y, del perfil, los ciudadanos y las colonias
+> y secciones: ahora enseña la carga de pedidos de la persona. Las fichas de Perfil, Agenda, Ficha del ciudadano y
+> Resumen ya lo dicen.
 
 ## Pantallas retiradas
 
@@ -20,13 +44,13 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 | Dirección vieja | Lleva a | Desde |
 |---|---|---|
-| `/equipo/mis-contactos` | `/crm/contacts?asignados=mios` | M14 |
-| `/equipo/mis-visitas` | `/equipo?responsable=<quien entra>` | M14 |
-| `/crm/my-visits` | `/equipo/mis-visitas` | — |
 | `/inbox` | `/` (el inicio de cada rol) | — |
 | `/admin-inbox` («Todos los reportes») | `/admin-incidencias?vista=todas` | D2, 2026-10 |
 | `/historial-incidencias` | `/admin-incidencias?vista=cerradas` | D2, 2026-10 |
 | `/settings` («Ajustes») | `/perfil?pestana=seguridad` (nombre y contraseña); sin sesión, antes al login | D1, 2026-10 |
+
+`/avisar-incidencia` («Avisar de una incidencia») se borró en la Fase 1 del plan de limpieza; `/equipo/mis-contactos`,
+`/equipo/mis-visitas` y `/crm/my-visits`, en la Fase 3. Responden 404.
 
 ## Documentos históricos
 
@@ -43,8 +67,8 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 - **Para qué:** aceptar lo que llega de campo, asignarlo y seguir su avance; buscar y revisar lo cerrado.
 - **Casos de uso:** I1 a I8 (`PLAN_AUDITORIA_MENUS.md` §6.1).
-- **Quién entra:** `admin`, `direction`, `territorial_coordinator`. Capturista y brigadista no: avisan desde
-  `/avisar-incidencia`.
+- **Quién entra:** `admin`, `pm` y `especialista` (`GESTION_TICKETS`); para el especialista es su «Bandeja de
+  pedidos». El cliente sigue los suyos en `/mis-tickets`.
 - **Quién ve qué:** `condicionDeIncidencias` (`lib/incidencias-consulta.ts`): `incidentScopeCondition`
   (`lib/incident-visibility.ts`) sin actividades de la Agenda. Es la única: su gemela en SQL escrito a mano
   (`sqlCondicionIncidencias`), que nadie llamaba, se borró. Quién la trabaja: `incidenciasQuePuedeTrabajar` (= `puedeSobreIncidencia` en el
@@ -65,24 +89,86 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
   Pruebas del chip: `incidencias-consulta` (lo que trae y su número por perfil, también contra la otra brigada de
   la misma dirección).
 - **El número del menú:** `contarPorAceptar`, el mismo que el chip «Por aceptar» (`(shell)/layout.tsx`).
-- **Pruebas:** `incidencias-consulta`, `incidencias-filtros`, `matriz-incidencias`, `avisos-de-campo`,
+- **«Por aceptar»:** entran así los pedidos del cliente y los del especialista que lidera un equipo; administración
+  y PM los abren ya aceptados. Quien no coordina (el cliente) solo retira el suyo: queda rechazado con «Lo retiró
+  quien avisó.» (`esAvisoDeQuienNoCoordina`, `motivoSiAvisoPorAceptar` en `permisos-incidencias.ts`).
+- **Pruebas:** `incidencias-consulta`, `incidencias-filtros`, `matriz-incidencias`, `pedidos-por-aceptar`,
   `incidencias-brigadas`.
-- **Decisiones:** D2 (una sola pantalla), D9 (avisos de campo).
+- **Decisiones:** D2 (una sola pantalla). D9 (avisos de campo) se retiró en la Fase 1 del plan de limpieza.
 
-### Avisar de una incidencia · `/avisar-incidencia`
+### Ficha del ticket · `/tickets/[id]` y Nuevo pedido · `/mis-tickets/nuevo`
 
-- **Para qué:** que capturista y brigadista avisen de un bache, una fuga o una luminaria, y vean en qué va.
-- **Casos de uso:** I5, I7.
-- **Quién entra:** `capturist`, `visit_responsible` (el «+» se lo ofrece a quien no coordina: `boton-mas.ts`).
-- **Qué pasa con el aviso:** `POST /api/map/reports` lo guarda «por aceptar», sin equipo ni responsable aunque
-  los mande (`puedeLevantarComoAviso`). Lo ven y lo aceptan quienes mandan sobre quien avisó. Quien avisó solo
-  lo retira (queda rechazado con «Lo retiró quien avisó.»); no lo acepta, no lo reabre y no lo borra, ni por el
-  mapa ni por la Agenda (`esAvisoDeQuienNoCoordina`, `motivoSiAvisoPorAceptar` en `permisos-incidencias.ts`).
-- **Archivos:** `avisar-incidencia/page.tsx`, `AvisarIncidenciaClient.tsx`, `lib/avisos-de-campo.ts` (sin
-  base: tipos, título, estado para quien avisó), `lib/avisos-de-campo-servicio.ts` («Mis avisos»).
-- **Sin señal:** cola `incidencia` de `cola-de-envios.ts`, con `clientRequestId`.
-- **Pruebas:** `avisos-de-campo.test.ts` (12), `atajos-por-rol.test.ts`.
-- **Decisiones:** D9, D12.
+- **Para qué:** seguir un ticket (estado, quién lo atiende, entregables y conversación) y trabajarlo; el cliente
+  aprueba la entrega o pide cambios. «Nuevo pedido» es el alta del cliente.
+- **Quién entra:** a la ficha, todos (`/tickets`), pero el acceso es por registro: `cargarContextoIncidencia`
+  (`permisos-incidencias.ts`) y fuera del alcance «no existe». Nuevo pedido: solo `cliente`.
+- **Quién ve qué:** el cliente no ve notas internas ni el correo del cliente; la gestión (estado, asignación,
+  entregables) es del equipo de BAM que puede trabajar el ticket (`lib/tickets-detalle.ts`).
+- **QR del ticket:** el botón «QR del ticket» abre la etiqueta (`components/QrDelTicket.tsx`): folio, departamento
+  y un QR con el enlace a la ficha, armado en el navegador con `qrcode` (`lib/qr-del-ticket.ts`). «Imprimir
+  etiqueta» imprime solo la etiqueta, de 6 cm (`globals.css`, «ETIQUETA DEL TICKET»). La etiqueta no lleva
+  nombres ni el título. Al escanearlo sin sesión, el middleware manda a `/login?from=/tickets/<id>` y después
+  regresa a la ficha.
+- **«¿Volvió a fallar?»:** en un pedido cerrado, el cliente ve «Pedir soporte otra vez» →
+  `/mis-tickets/nuevo?relacionado=<id>`. El pedido nuevo sale con el departamento del anterior y su descripción
+  termina con «Sale del pedido BAM-…: «título».», a la vista antes de enviar. `pedidoRelacionado` lee el anterior
+  con el mismo alcance que la ficha: con un id ajeno no hay referencia.
+- **Archivos:** `tickets/[id]/page.tsx`, `TicketDetalleClient.tsx`, `mis-tickets/nuevo/page.tsx`,
+  `NuevoPedidoClient.tsx`; `lib/tickets-detalle.ts`, `lib/qr-del-ticket.ts`, `components/QrDelTicket.tsx`.
+- **APIs:** `GET`/`PATCH /api/incidencias/[id]`, `POST /api/incidencias/[id]/comentarios`, `POST /api/incidencias`.
+- **«¿Prefieres verlo en vivo?»:** en un pedido abierto, el cliente ve «Agendar una reunión sobre este pedido» →
+  `/mis-citas/nueva?ticket=<id>`, con el pedido ya elegido (ver la ficha de Citas).
+- **Pruebas:** `qr-del-ticket` (unidad: el enlace y el dibujo, módulo por módulo contra la librería; integración:
+  quién abre la ficha y el pedido relacionado), `pedidos-por-aceptar`.
+
+### Citas · `/mis-citas`, `/mis-citas/nueva` (cliente) y `/citas` (BAM)
+
+- **Para qué:** el cliente pide una reunión con BAM —videollamada, llamada o en persona— con una fecha y hora
+  preferidas, otra opción si quiere, la duración (30, 60 o 90 min), de qué quiere hablar y, si es sobre uno, el
+  pedido. BAM la confirma con fecha, responsable y enlace o lugar; le cambia el horario; o le dice que no se puede,
+  con el motivo. Cualquiera de los dos la cancela mientras no haya pasado.
+- **Quién entra:** «Mis citas» y «Pedir una cita», solo `cliente` (menú Pedidos y la barra del teléfono). «Citas con
+  clientes», `admin`, `pm` y `especialista` (`INTERNOS`, menú Equipo).
+- **Quién ve qué y quién decide:** `lib/citas-servicio.ts`. El cliente ve las suyas; administración y PM, todas; el
+  especialista, las que atiende y las de los pedidos que ve. Fuera de eso una cita «no existe» (404). Deciden
+  administración y PM; el especialista, las que atiende y las de los pedidos que puede trabajar
+  (`puedeSobreIncidencia`), y solo se pone a sí mismo como responsable. El especialista que atiende una cita no ve
+  por eso el pedido: folio y título solo si lo ve. El correo y el teléfono del cliente los ve BAM, no el cliente.
+- **Reglas:** horario a futuro con media hora de aviso y dentro de 6 meses; hasta 5 citas abiertas por cliente
+  (`MAXIMO_CITAS_ABIERTAS`); una videollamada se confirma solo con un enlace `https://` y una en persona con el
+  lugar; una por confirmar se rechaza (no se cancela) y una confirmada se cancela (BAM, con motivo). Doble toque
+  con la misma clave (`clientRequestId`), una sola cita. Todo en hora del centro de México (UTC−6, sin horario de
+  verano): `isoDeHoraMexico` y `partesEnMexico` en `lib/citas.ts`.
+- **Videollamada:** no hay cuenta de Google, Zoom ni Teams conectada: BAM crea la reunión y pega el enlace.
+  «Agregar a mi calendario» arma un `.ics` en el navegador (`archivoIcs`), con la hora en UTC, el enlace y el
+  responsable; no pasa por ningún servicio.
+- **El número del menú:** `contarCitasPorConfirmar`, las por confirmar que le tocan a cada quien (`(shell)/layout.tsx`).
+- **Archivos:** `mis-citas/page.tsx`, `MisCitasClient.tsx`, `mis-citas/nueva/page.tsx`, `NuevaCitaClient.tsx`,
+  `citas/page.tsx`, `CitasClient.tsx`, `components/citas/PiezasDeCita.tsx`; `lib/citas.ts` (nombres, límites, hora
+  y `.ics`), `lib/citas-servicio.ts`, `lib/citas-correos.ts` y `lib/correo.ts` (avisos); tabla `client_appointments`
+  (migración `0035_citas_con_clientes.sql`).
+- **APIs:** `GET`/`POST /api/citas`; `PATCH /api/citas/[id]` con `accion` `confirmar`, `rechazar` o `cancelar`.
+- **Auditoría:** `citas.request`, `citas.confirm`, `citas.reschedule`, `citas.reject`, `citas.cancel`.
+- **Avisos por correo (opcionales):** con `SMTP_HOST` en el entorno, cada cambio manda un correo por persona
+  (`lib/citas-correos.ts` decide a quién y qué dice; `lib/correo.ts` lo manda por SMTP con `nodemailer`):
+  - **Pide el cliente:** a él, un acuse; a administración, PM, quien trabaja el pedido y quien lidera su equipo,
+    «Nueva cita por confirmar».
+  - **BAM confirma o cambia:** al cliente y a quien la atiende, con el `.ics` adjunto; si cambia el responsable,
+    también a quien la atendía.
+  - **BAM dice que no se puede:** al cliente, con el motivo y el enlace para pedir otra fecha.
+  - **Cancela el cliente:** a quien la atiende o, si nadie la había confirmado, al equipo. **Cancela BAM:** al cliente
+    y a quien la atiende.
+  - Nadie recibe aviso de lo que hizo él mismo (salvo el acuse del cliente) ni a una cuenta dada de baja. Folio y
+    título del pedido, solo a quien lo ve.
+  - Se manda en segundo plano después de guardar: si el correo falla, la cita ya quedó. Hasta 3 intentos; no hay
+    cola en la base, así que un reinicio a la mitad pierde ese correo (`correo.fallo` en el registro, con el código
+    del error y sin direcciones). Sin `SMTP_HOST` no se manda nada y nada falla (`correo.apagado` al arrancar).
+  - No hay aviso por WhatsApp ni recordatorio antes de la cita.
+- **Pruebas:** `citas` (unidad: la hora de México, los límites, el enlace y el `.ics`), `citas-correos` (unidad: a
+  quién le llega cada cambio y lo que dice, escapado), `correo` en `packages/config` (la configuración SMTP),
+  `citas-con-clientes` (integración: las CHECK de la tabla, quién pide, ve y decide, el límite de 5 y la auditoría) y
+  `citas-correos` (integración: destinatarios reales con roles y pedido, y que un correo que falla no deshace la
+  cita).
 
 ### Escucha Social · `/escucha-social`
 
@@ -185,35 +271,44 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 ### Perfil · `/perfil` y `/perfil/[id]`
 
-- **Para qué:** quién es una persona, en qué equipos está, qué ciudadanos registró, qué actividades hizo y en qué
-  colonias y secciones trabaja. El propio, además, cambia su nombre, foto, domicilio y contraseña.
+- **Para qué:** quién es una persona, en qué equipos está, su carga de pedidos y su Agenda (Fase 3 del plan de
+  limpieza: los ciudadanos que registró y sus colonias y secciones salieron). El propio, además, cambia su nombre,
+  foto, domicilio y contraseña.
 - **Casos de uso:** P1 y P2 (`PLAN_AUDITORIA_MENUS.md` §6.5).
 - **Quién abre qué (§4.6):** `puedeVerPerfil` (`lib/perfil.ts`), la misma regla para el perfil y para
   «Registrados por…» del Directorio: el propio; el maestro, cualquiera (queda en la auditoría); la administración, la
   gente de su municipio; el resto, su estructura (`teammateUserIds`). Si no: 404.
-- **Liviano (fase 6):** 20 ciudadanos y el total (`CIUDADANOS_EN_EL_PERFIL`), con «Ver los N en el Directorio»
-  (`/crm/contacts?registro=<id>`); 30 actividades (`ACTIVIDADES_EN_EL_PERFIL`) con el tipo real de la Agenda, «Visita»
-  o «Incidencia», y «ver todas en la Agenda» (`/equipo?vista=todas&scope=equipo&responsable=<id>`); colonias (por el territorio del
-  ciudadano) y secciones contadas en la base sobre todos sus ciudadanos. Los totales de actividades y el cumplimiento
-  se cuentan en la base, no sobre las 30 de la lista. Del líder de prueba: 1.3 MB → 129 KB.
-- **Privacidad:** los ciudadanos y las actividades se recortan a lo que quien mira puede ver (`contactosVisibles`,
-  `incidentScopeCondition`); entrar al perfil de alguien no amplía lo que se ve. El domicilio, solo la propia persona y
-  la administración que la gobierna. La lista ya no lleva domicilio ni profesión de cada ciudadano (están en su ficha).
-- **Pestañas (fase 7):** `?pestana=contactos|agenda|territorio|seguridad` abre esa pestaña y la pone a la vista
-  (`lib/perfil-pestanas.ts`). «Seguridad» (nombre y contraseña) solo existe en el perfil propio; en el de otra persona,
-  o con una pestaña que no hay, abre la primera. Ahí lleva lo que fue Ajustes (`/settings`).
+- **Pedidos (Fase 3):** de alguien de BAM, los que tiene asignados; de un cliente, los que pidió. Cifras: abiertos,
+  de prioridad alta o urgente y cerrados; abiertos por estado (en el orden de `ESTADOS_ABIERTOS`, con sus colores);
+  y los 20 abiertos más urgentes (`PEDIDOS_EN_EL_PERFIL`; a igual prioridad, los más antiguos), cada uno con su folio,
+  estado, prioridad, de quién es (o quién lo atiende) y enlace a `/tickets/<id>`. «Ver en la Bandeja de pedidos»
+  (`/admin-incidencias?responsable=<id>`, o `?cliente=<id>` para administración y PM) o, en el propio perfil de un
+  cliente, «Mis pedidos»: solo si quien mira puede abrir esa pantalla.
+- **Agenda:** 30 actividades (`ACTIVIDADES_EN_EL_PERFIL`) asignadas a la persona o creadas por ella, con el tipo de la
+  Agenda y el lugar, y «ver todas en la Agenda» (`/equipo?vista=todas&scope=equipo&responsable=<id>`, solo para
+  `INTERNOS`). Los totales y el cumplimiento se cuentan en la base, no sobre las 30 de la lista; las canceladas no
+  cuentan para el cumplimiento. Un cliente no tiene Agenda.
+- **Privacidad:** los pedidos y las actividades se recortan a lo que quien mira puede ver (`incidentScopeCondition`):
+  entrar al perfil de alguien no amplía lo que se ve; un cliente nunca ve pedidos de otro. El domicilio, solo la propia
+  persona y la administración que la gobierna.
+- **Pestañas (fase 7):** `?pestana=pedidos|agenda|seguridad` abre esa pestaña y la pone a la vista
+  (`lib/perfil-pestanas.ts`). «Seguridad» (nombre y contraseña) solo existe en el perfil propio y «Agenda», no en el
+  de un cliente; con una pestaña que no hay (también las viejas `contactos` y `territorio`), abre «Pedidos». Ahí lleva
+  lo que fue Ajustes (`/settings`).
 - **Archivos:** `perfil/page.tsx` (el propio), `perfil/[id]/page.tsx`, `LeaderProfileClient.tsx`, `lib/perfil.ts`,
   `lib/perfil-pestanas.ts`, `lib/equipos-de-persona.ts`.
-- **Pruebas:** `perfil-liviano.test.ts`, `perfil-equipo.test.ts`, `perfil-pestanas.test.ts` (con la redirección de
-  `/settings`).
+- **Pruebas:** `perfil-liviano.test.ts` (la carga de pedidos de alguien de BAM y de un cliente, lo que ve cada quien,
+  la Agenda y sus totales, quién abre qué perfil, «Registrados por…»), `perfil-equipo.test.ts`,
+  `perfil-pestanas.test.ts` (con la redirección de `/settings`).
 
 ### Directorio · `/crm/contacts`
 
 - **Para qué:** buscar y abrir a los ciudadanos que se pueden ver; chips «Sin ubicación» y «Asignados a mí», filtro
   de PAN y «Registrados por…». Exportar a CSV.
-- **Quién entra:** todos. **Qué ve:** `contactosVisibles` (`contact-visibility.ts`): el líder, su brigada; la
-  dirección, su cascada; la administración, su municipio; el capturista, lo suyo y lo de sus compañeros; el
-  brigadista, lo suyo y lo que le asignan.
+- **Quién entra:** administración, PM y especialista (`INTERNOS`). **Qué ve:** `contactosVisibles`
+  (`contact-visibility.ts`): quien lidera un equipo, su cascada; la administración, su municipio; el PM, lo de
+  todo el equipo de BAM (no lo que registra administración); el especialista sin equipo, lo suyo y lo que le
+  asignan.
 - **Privacidad:** la lista lleva nombre y colonia; lo demás, en la ficha. El texto del buscador viaja en el cuerpo de
   `POST /api/directorio/consulta` y nunca en la dirección (O2, 2026-10); la dirección lleva solo los filtros
   (`registro`, `asignados`, `pan`, `ubicacion`, `page`). Un enlace viejo con `?q=` todavía busca, y la pantalla quita
@@ -232,15 +327,15 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 ### Ficha del ciudadano · `/crm/contacts/[id]`
 
-- **Para qué:** sus datos, Llamar, WhatsApp y Cómo llegar, domicilio, sección y colonia, visitas, notas, a quién
-  está asignado y «Lo que ha pedido» (Escucha Social, D10).
+- **Para qué:** sus datos, Llamar, WhatsApp y Cómo llegar, domicilio, sección y colonia, notas, a quién está asignado
+  y «Lo que ha pedido» (Escucha Social, D10). Las visitas salieron en la Fase 3 del plan de limpieza.
 - **Quién entra:** quien ve al ciudadano (`veCiudadano`); si no, 404. Lo que abre el maestro queda en la auditoría
   (`registrarConsultaDelMaestro`).
 - **Quién hace qué:** corregir datos y domicilio, quien ya lo ve; sección y colonia, la regla de
   `POST /api/crm/contacts/[id]/territory`.
 - **Archivos:** `crm/contacts/[id]/page.tsx`, `DatosPersonales.tsx`, `EditarDomicilio.tsx`,
   `components/AccionesDeContacto.tsx`, `components/LoQueHaPedido.tsx`.
-- **APIs:** `/api/crm/contacts/[id]` y sus `territory`, `notes`, `assignment`, `visits`.
+- **APIs:** `/api/crm/contacts/[id]` y sus `territory`, `notes`, `assignment`.
 - **Pruebas:** `datos-del-ciudadano`, `domicilios`, `acciones-de-contacto` (unidad), `escucha-social`.
 - Ficha de referencia.
 
@@ -248,7 +343,7 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 - **Para qué:** el alta en pocos toques: «usar mi ubicación» llena el domicilio, la sección se filtra por
   municipio, el teléfono repetido se avisa al escribirlo. Se guarda sin señal.
-- **Quién entra:** administración, dirección, líder y capturista. El brigadista no registra.
+- **Quién entra:** administración y PM (`MANDO`). El especialista no registra.
 - **Archivos:** `crm/nuevo/page.tsx`, `NuevoContactoForm.tsx`, `components/ColonySelector.tsx`,
   `components/LocationPicker.tsx`.
 - **APIs:** `POST /api/crm/contacts` (con `clientRequestId`), `POST /api/crm/contacts/telefono-repetido` (el teléfono
@@ -301,16 +396,24 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 ### Agenda · `/equipo`
 
 - **Para qué:** las actividades (vistas Hoy, Vencidas, Próximas, Con seguimiento, Historial, Esta semana, Este
-  mes, Todas), los prospectos, el resumen del equipo y los recordatorios.
-- **Quién entra:** todos. **Qué ve:** «Mi agenda» o «Todo mi equipo» (`scope=equipo`) y una persona
-  (`responsable=<id>`, solo de su alcance). La regla de avisos «por aceptar» (D9) también vale aquí.
+  mes, Todas), el resumen del equipo y los recordatorios.
+- **Tipos de actividad (Fase 2 del plan de limpieza):** de fábrica, Reunión con cliente, Entrega, Revisión interna,
+  Grabación o sesión de fotos, Soporte en sitio y Llamada (migración 0034). Los 8 del sistema anterior quedaron
+  archivados: no se ofrecen, pero las actividades viejas siguen mostrando su tipo. «Administrar opciones» tiene
+  dos pestañas, Tipos de actividad y Etiquetas; cada tipo lleva un departamento de BAM u «Otro» (uno nuevo nace en
+  «Otro»). Los perfiles de prospecto salieron.
+- **Quién entra:** el personal interno (`INTERNOS`: admin, PM y especialista). **Qué ve:** «Mi agenda» o «Todo mi
+  equipo» (`scope=equipo`) y una persona (`responsable=<id>`, solo de su alcance).
 - **Archivos:** `equipo/page.tsx`, `AgendaClient.tsx`, `equipo/componentes/*`; `lib/bitacora-consulta.ts`,
-  `lib/actividades*.ts`, `lib/prospectos.ts`, `lib/recordatorios.ts`, `lib/catalogo-actividades.ts`.
-- **APIs:** `/api/equipo/tareas`, `/api/equipo/opciones`, `/api/prospectos`, `/api/equipo/buscar/*`.
+  `lib/actividades*.ts`, `lib/recordatorios.ts`, `lib/catalogo-actividades.ts`.
+- **APIs:** `/api/equipo/tareas`, `/api/equipo/opciones`, `/api/equipo/buscar/*`.
+- **Visitas:** las visitas a ciudadanos del sistema anterior ya no salen ni se agendan, cierran, reprograman o
+  cancelan desde la Agenda (Fase 3 del plan de limpieza); completar una actividad es siempre
+  `PATCH /api/equipo/tareas/[id]`.
 - **Pruebas:** `bitacora-consulta` (cada vista y sus números, «Mi agenda» y «Todo mi equipo», `responsable=` solo
-  dentro del alcance, la visita ligada una sola vez, el buscador, quién ve la actividad de quién),
-  `rutas-experiencia-sencilla` (cierres repetidos), `avisos-de-campo`, `incidencias-brigadas`, `metas-y-equipo`,
-  `cola-de-envios`.
+  dentro del alcance, el buscador, quién ve la actividad de quién),
+  `catalogo-de-bam` (los tipos de BAM, lo archivado, la migración dos veces, el departamento, los perfiles),
+  `rutas-experiencia-sencilla` (cierres repetidos), `pedidos-por-aceptar`, `incidencias-brigadas`, `cola-de-envios`.
 - Ficha de referencia.
 
 ### Equipos · `/admin-equipos` y `/admin-equipos/[id]`
@@ -339,27 +442,27 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 - **Archivos:** `mapa/page.tsx`, `capas.ts`, `html.ts`, `CentroDeMando.tsx`, `PanelDelMapa.tsx`,
   `ModalesDeIncidencia.tsx`.
 - **Pruebas:** `mapa/html.test.ts`, `matriz-incidencias`, `matriz-escucha`, `incidencias-brigadas`,
-  `avisos-de-campo`.
+  `pedidos-por-aceptar`.
 - Ficha de referencia.
 
 ### Levantar incidencia · `/reportes`
 
 - **Para qué:** quien coordina levanta una incidencia completa: categoría, sección por número, equipo y persona.
   Se llega desde Incidencias, el Resumen y el «+».
-- **Quién entra:** administración, dirección y líder. Capturista y brigadista usan «Avisar de una incidencia».
+- **Quién entra:** administración y PM (`MANDO`).
 - **Archivos:** `reportes/page.tsx`, `ReportesClient.tsx`, `components/SeccionBuscable.tsx`.
 - **APIs:** `POST /api/map/reports` (sin señal, tipo `incidencia`).
-- **Pruebas:** `incidencias-brigadas`, `matriz-incidencias`, `avisos-de-campo`.
+- **Pruebas:** `incidencias-brigadas`, `matriz-incidencias`, `pedidos-por-aceptar`.
 
 ### Resumen · `/resumen`
 
-- **Para qué:** el inicio de quien coordina: los contadores de hoy, «Mi día», el tablero de su gente (personas, PAN,
-  agenda, medalla y los siete puntos de la semana), el pulso y «Poner meta».
-- **Quién entra:** administración, dirección y líder (es su pantalla de inicio). **Qué ve:** el líder, su brigada
-  activa; la dirección, su cascada; la administración municipal, su municipio; el maestro, a todos.
-- **Archivos:** `resumen/page.tsx`, `ResumenClient.tsx`; `lib/resumen-kpis.ts`, `lib/resumen-tablero.ts`,
-  `lib/logros.ts`.
-- **Pruebas:** `resumen-hoy`, `metas-y-equipo`, `alcance-mando`, `logros` (unidad).
+- **Para qué:** el inicio de administración y PM (rediseño BAM NEXUS): pedidos de un vistazo, «Tu siguiente
+  movimiento», el pulso del equipo y los módulos del nexo. Sin «Mi día», tablero de medallas ni «Poner meta»
+  (salieron con la Fase 2 del plan de limpieza).
+- **Quién entra:** administración y PM (`MANDO`; es su pantalla de inicio).
+- **Archivos:** `resumen/page.tsx`, `InicioNexo.tsx`; `lib/inicio-nexo.ts`, `lib/fechas-nexo.ts`. `/api/resumen` y
+  `lib/resumen-kpis.ts`, que ninguna pantalla usaba, salieron en la Fase 3 del plan de limpieza.
+- **Pruebas:** `alcance-mando`.
 - Ficha de referencia.
 
 ### Análisis Demográfico · `/analytics`

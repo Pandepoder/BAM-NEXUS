@@ -54,7 +54,7 @@ const ids = {
 const reportesCreados: string[] = [];
 let adminId = "";
 
-function actor(userId: string, roles: string[] = ["visit_responsible"]): ActorPrueba {
+function actor(userId: string, roles: string[] = ["especialista"]): ActorPrueba {
   return { actorId: userId, roles };
 }
 
@@ -78,7 +78,7 @@ async function crearIncidencia(
     peticion({
       title: `Bache de prueba ${sufijo}`,
       description: "Creada por la suite de integracion",
-      category: "bache",
+      category: "programacion",
       ...EN_TONALA,
       ...extra
     })
@@ -99,7 +99,7 @@ beforeAll(async () => {
   const [rolBrigadista] = await db
     .select({ id: schema.roles.id })
     .from(schema.roles)
-    .where(eq(schema.roles.key, "visit_responsible"))
+    .where(eq(schema.roles.key, "especialista"))
     .limit(1);
 
   // Administración que lo ve todo es el administrador maestro (etapa 6): un administrador municipal ve
@@ -160,26 +160,22 @@ afterAll(async () => {
 });
 
 describe("Alta de incidencias", () => {
-  it("un brigadista no levanta una incidencia completa: su alta entra como aviso «por aceptar», sin asignar", async () => {
-    // Antes respondía 403 «Repórtasela a tu líder». Con «Avisar de una incidencia» (D9 del plan de
-    // auditoría de menús) el brigadista avisa, y el aviso lo acepta quien manda sobre él. Lo que mande de
-    // equipo o responsable se ignora.
+  it("el especialista que no lidera un equipo no abre pedidos: se retiró «Avisar de una incidencia»", async () => {
+    // Fase 1 del plan de limpieza (diciembre de 2026): el aviso de campo del brigadista ya no existe.
+    // El mensaje dice qué hacer, no solo que no se puede.
     const { estado, cuerpo } = await crearIncidencia(actor(ids.brigadistaA), { assignedTeamId: ids.brigadaB, assignedToUserId: ids.liderB });
 
-    expect(estado).toBe(201);
-    expect(cuerpo.status).toBe("pendiente");
-    expect(cuerpo.assignedTeamId).toBeNull();
-    expect(cuerpo.assignedToUserId).toBeNull();
+    expect(estado).toBe(403);
+    expect(cuerpo.code).toBe("forbidden_no_es_lider");
+    expect(cuerpo.message).toMatch(/PM/);
+    expect(cuerpo.id).toBeUndefined();
   });
 
-  it("quien no coordina ni tiene un rol que avisa sigue sin poder levantarlas", async () => {
+  it("un rol que no es de BAM tampoco", async () => {
     const { estado, cuerpo } = await crearIncidencia(actor(ids.brigadistaA, ["rol-sin-permisos"]));
 
     expect(estado).toBe(403);
     expect(cuerpo.code).toBe("forbidden_no_es_lider");
-    // El mensaje dice que hacer, no solo que no se puede: quien se topa con
-    // esto esta en la calle y necesita saber a quien reportarle.
-    expect(cuerpo.message).toMatch(/líder/i);
   });
 
   it("el lider de una brigada si puede, y la incidencia queda pendiente de admision", async () => {

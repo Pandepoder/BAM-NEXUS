@@ -40,13 +40,16 @@ afterAll(async () => {
 });
 
 describe("los equipos del perfil", () => {
-  it("un capturista ve su brigada real, sin enlace porque no abre «Equipos»", async () => {
+  it("un especialista ve su brigada real, sin enlace porque no abre «Equipos»", async () => {
     expect(await equiposDe("K1", "K1")).toEqual(["B1"]);
   });
 
-  it("un líder dirige su brigada y es integrante de la coordinación; quien manda los abre", async () => {
-    expect(await equiposDe("L1", "L1")).toEqual(["B1 (dirige) →", "C →"]);
-    expect(await equiposDe("L1", "D")).toEqual(["B1 (dirige) →", "C →"]);
+  it("un líder dirige su brigada y es integrante de la coordinación; el enlace solo para quien abre «Equipos»", async () => {
+    // «Equipos» es de administración y PM (Fase 1 del plan de limpieza): el especialista que lidera ve
+    // los nombres, sin enlace; la administración de su municipio sí los abre.
+    expect(await equiposDe("L1", "L1")).toEqual(["B1 (dirige)", "C"]);
+    expect(await equiposDe("L1", "D")).toEqual(["B1 (dirige)", "C"]);
+    expect(await equiposDe("L1", "AT")).toEqual(["B1 (dirige) →", "C →"]);
   });
 
   it("otra dirección ve los nombres pero no tiene enlace a equipos que no son suyos", async () => {

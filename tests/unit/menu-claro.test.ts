@@ -73,8 +73,8 @@ describe("menú claro por rol", () => {
       expect(secciones.flatMap((s) => s.items).map((i) => i.href).sort(), rol).toEqual(menuDe(rol, maestro).map((i) => i.href).sort());
       expect(secciones[secciones.length - 1]!.clave, rol).toBe("configuracion");
     }
-    expect(seccionesDe("visit_responsible").map((s) => [s.titulo, s.items.map((i) => i.label)])).toEqual([
-      ["Operación", ["Directorio", "Agenda"]],
+    expect(seccionesDe("especialista").map((s) => [s.titulo, s.items.map((i) => i.label)])).toEqual([
+      ["Operación", ["Bandeja de pedidos", "Directorio", "Agenda", "Citas con clientes"]],
       ["Mi cuenta", ["Mi perfil", "Reportar un problema"]]
     ]);
   });
@@ -88,20 +88,18 @@ describe("menú claro por rol", () => {
   });
 
   it("la barra del teléfono: solo pantallas que el rol abre, caben y respetan el foco de cada rol", () => {
-    const rolesLegados = new Set(["admin", "direction", "territorial_coordinator", "capturist", "visit_responsible"]);
     for (const rol of ROLES_DEL_SISTEMA) {
       const barra = itemsDeBarraMovil(rol, menuDe(rol));
       expect(barra.length, rol).toBeLessThanOrEqual(LUGARES_EN_BARRA_MOVIL);
-      if (rolesLegados.has(rol)) {
+      if (rol === "admin") {
         expect(barra.slice(0, 2).map((i) => i.key), rol).toEqual(["equipo", "crm"]);
       }
       for (const i of barra) expect(puedeAbrir(i.href, rol), `${rol} ${i.href}`).toBe(true);
       expect(barra.some((i) => i.key === "perfil"), rol).toBe(false);
     }
-    expect(itemsDeBarraMovil("cliente", menuDe("cliente")).map((i) => i.key)).toEqual(["mis-tickets", "mis-tickets-nuevo", "reportar-problema"]);
+    expect(itemsDeBarraMovil("cliente", menuDe("cliente")).map((i) => i.key)).toEqual(["mis-tickets", "mis-tickets-nuevo", "mis-citas", "reportar-problema"]);
     expect(itemsDeBarraMovil("pm", menuDe("pm")).slice(0, 2).map((i) => i.key)).toEqual(["admin-incidencias", "resumen"]);
     expect(itemsDeBarraMovil("especialista", menuDe("especialista"))[0]?.key).toBe("admin-incidencias");
-    expect(itemsDeBarraMovil("capturist", menuDe("capturist")).map((i) => i.key)).toContain("crm-nuevo");
-    expect(itemsDeBarraMovil("territorial_coordinator", menuDe("territorial_coordinator")).map((i) => i.key)).toContain("admin-incidencias");
+    expect(itemsDeBarraMovil("admin", menuDe("admin")).map((i) => i.key)).toContain("admin-incidencias");
   });
 });

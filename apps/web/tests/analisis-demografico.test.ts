@@ -29,9 +29,9 @@ beforeAll(async () => {
   const db = getDatabaseClient();
   const roles = Object.fromEntries((await db.select({ id: schema.roles.id, key: schema.roles.key }).from(schema.roles)).map((r) => [r.key, r.id]));
   await db.insert(schema.userProfiles).values([
-    { id: u.L, email: "zz-lider-an@prueba.local", displayName: "zz-lider", roleId: roles.territorial_coordinator!, status: "active", municipality: "Tonalá" },
-    { id: u.B, email: "zz-brig-an@prueba.local", displayName: "zz-brigadista", roleId: roles.visit_responsible!, status: "active", municipality: "Tonalá" },
-    { id: u.O, email: "zz-otro-an@prueba.local", displayName: "zz-otro", roleId: roles.territorial_coordinator!, status: "active", municipality: "Zapopan" }
+    { id: u.L, email: "zz-lider-an@prueba.local", displayName: "zz-lider", roleId: roles.especialista!, status: "active", municipality: "Tonalá" },
+    { id: u.B, email: "zz-brig-an@prueba.local", displayName: "zz-brigadista", roleId: roles.especialista!, status: "active", municipality: "Tonalá" },
+    { id: u.O, email: "zz-otro-an@prueba.local", displayName: "zz-otro", roleId: roles.especialista!, status: "active", municipality: "Zapopan" }
   ]);
   await db.insert(schema.teams).values([
     { id: equipo.T, name: "zz-Brigada Centro", leaderId: u.L, municipality: "Tonalá" },

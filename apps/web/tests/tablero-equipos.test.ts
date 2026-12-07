@@ -71,12 +71,12 @@ beforeAll(async () => {
   });
   await db().insert(schema.userProfiles).values([
     persona(u.A, "admin-tonala", "admin", "Tonalá"),
-    persona(u.L, "lider", "territorial_coordinator", "Tonalá"),
-    persona(u.L2, "lider-2", "territorial_coordinator", "Tonalá"),
-    persona(u.LZ, "lider-zapopan", "territorial_coordinator", "Zapopan"),
-    persona(u.B, "invitada-por-l", "visit_responsible", "Tonalá", u.L),
-    persona(u.X, "no-invitada", "visit_responsible", "Tonalá"),
-    persona(u.Z, "de-zapopan", "visit_responsible", "Zapopan")
+    persona(u.L, "lider", "especialista", "Tonalá"),
+    persona(u.L2, "lider-2", "especialista", "Tonalá"),
+    persona(u.LZ, "lider-zapopan", "especialista", "Zapopan"),
+    persona(u.B, "invitada-por-l", "especialista", "Tonalá", u.L),
+    persona(u.X, "no-invitada", "especialista", "Tonalá"),
+    persona(u.Z, "de-zapopan", "especialista", "Zapopan")
   ]);
   await db().insert(schema.teams).values([
     { id: equipo.T, name: "zz-Brigada T", leaderId: u.L, municipality: "Tonalá" },
@@ -140,7 +140,7 @@ describe("tablero de equipos", () => {
 
 describe("API de integrantes", () => {
   it("el líder suma y quita a quien invitó; a nadie más", async () => {
-    como(u.L, "territorial_coordinator");
+    como(u.L, "especialista");
     expect(await sumar(equipo.T, u.X)).toBe(403);
     expect(await sumar(equipo.T, u.B)).toBe(200);
     expect(await sumar(equipo.T, u.B)).toBe(400); // ya es integrante

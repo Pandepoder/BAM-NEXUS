@@ -4,6 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { type ActorContext } from "@tonala/shared/auth";
 import { schema } from "@tonala/shared/database";
+import { esRolDelSistema } from "@tonala/ui";
 
 import { cuentaGobernada, idDeGeneral, municipioParaUnAdministrador, type CuentaGobernada } from "@/lib/alcance-municipal";
 import { aceptarSolicitud, rechazarSolicitud } from "@/lib/admision";
@@ -96,9 +97,12 @@ async function rolPorId(roleId: string): Promise<{ id: string; key: string; name
   return rol ?? null;
 }
 
-/** ¿Puede este alcance dar este rol? Administración, solo el maestro. */
+/**
+ * ¿Puede este alcance dar este rol? Solo los cuatro de BAM: los heredados del sistema anterior siguen en la
+ * tabla `roles` (migraciones solo aditivas), pero ya no se dan. Administración, solo el maestro.
+ */
 function puedeDarRol(alcance: UserNetworkScope, rolKey: string): boolean {
-  if (!alcance.isAdmin) return false;
+  if (!alcance.isAdmin || !esRolDelSistema(rolKey)) return false;
   if (rolKey === "admin") return alcance.isMaster;
   return alcance.isMaster || alcance.adminMunicipalityId !== null;
 }

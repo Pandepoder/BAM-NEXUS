@@ -3,15 +3,11 @@ import { NextResponse } from "next/server";
 import { schema } from "@tonala/shared/database";
 
 import { actorFromSession, unauthorized } from "@/lib/api-helpers";
-import { crearOpcion, listarOpciones, type TipoOpcion } from "@/lib/catalogo-actividades";
+import { crearOpcion, esTipoOpcion, listarOpciones } from "@/lib/catalogo-actividades";
 import { getDatabaseClient } from "@/lib/db-client";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
 
 export const dynamic = "force-dynamic";
-
-function tipoValido(valor: unknown): valor is TipoOpcion {
-  return valor === "type" || valor === "tag" || valor === "profile";
-}
 
 /**
  * Busca opciones del catálogo (tipos de actividad o etiquetas). Devuelve solo las que la
@@ -23,8 +19,8 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const kind = url.searchParams.get("kind") ?? "type";
-  if (!tipoValido(kind)) {
-    return NextResponse.json({ error: "El tipo de opción debe ser «type», «tag» o «profile»." }, { status: 400 });
+  if (!esTipoOpcion(kind)) {
+    return NextResponse.json({ error: "El tipo de opción debe ser «type» o «tag»." }, { status: 400 });
   }
 
   const alcance = await resolveUserNetworkScope(actor.actorId);
@@ -58,7 +54,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "El cuerpo de la petición no es JSON válido." }, { status: 400 });
   }
-  if (!tipoValido(cuerpo.kind) || typeof cuerpo.name !== "string") {
+  if (!esTipoOpcion(cuerpo.kind) || typeof cuerpo.name !== "string") {
     return NextResponse.json({ error: "Indica el tipo de opción y su nombre." }, { status: 400 });
   }
 

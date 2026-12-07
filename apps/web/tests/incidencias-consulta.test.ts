@@ -183,10 +183,11 @@ describe("privacidad: los nombres se recortan en el servidor", () => {
     expect(fila.atiendeEquipo).toBe("zz equipo de L1");
   });
 
-  it("dentro del alcance sí llega el nombre, y el aviso de un brigadista se marca como aviso de campo", async () => {
+  it("dentro del alcance sí llega el nombre de quien abrió el pedido y de quien lo atiende", async () => {
     const r = await consultar("L1");
     expect(r.filas.find((f) => f.id === e.viejaB1)).toMatchObject({ reporto: "zz L1", atiendePersona: "zz M1" });
-    expect(r.filas.find((f) => f.id === e.pendienteB1)).toMatchObject({ reporto: "zz M1", esAvisoDeCampo: true });
+    expect(r.filas.find((f) => f.id === e.pendienteB1)).toMatchObject({ reporto: "zz M1" });
+    expect(r.filas.find((f) => f.id === e.pendienteB1)).not.toHaveProperty("esAvisoDeCampo");
   });
 
   it("la dirección de al lado ve la incidencia que levantó su líder, pero no el nombre del equipo que la atiende", async () => {

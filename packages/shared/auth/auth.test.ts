@@ -10,7 +10,7 @@ import {
 
 const actor = createAuthenticatedActor({
   actorId: "user-1",
-  roles: ["territorial_coordinator"],
+  roles: ["pm"],
   permissions: [Permission.ContactsCreate],
   correlationId: "corr-1",
   authenticationMethod: "password",
@@ -33,7 +33,7 @@ describe("actor context and authorization", () => {
   });
 
   it("denies actors without the required permission", () => {
-    const result = requirePermission(actor, Permission.VisitsComplete);
+    const result = requirePermission(actor, Permission.AssignmentsCreate);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {

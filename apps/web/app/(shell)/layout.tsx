@@ -12,6 +12,7 @@ import { RUTA_SESION_INACTIVA } from "@/lib/authorization";
 import { getServerSession } from "@/lib/session-server";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
 import { contarProblemasNuevos, contarRespuestasNuevas } from "@/lib/problemas-servicio";
+import { contarCitasPorConfirmar } from "@/lib/citas-servicio";
 import { contarPorAceptar } from "@/lib/incidencias-consulta";
 import { puedeAbrir, rolesDeAcceso } from "@tonala/ui";
 
@@ -76,6 +77,9 @@ export default async function ShellLayout({ children }: Readonly<{ children: Rea
   // Quien abre Incidencias: lo que le espera «por aceptar» (también los avisos de su gente, D9).
   const abreIncidencias = Boolean(alcance && rolesDeAcceso(alcance.roleKey, alcance.isMaster).some((r) => puedeAbrir("/admin-incidencias", r)));
   const porAceptar = alcance && abreIncidencias ? await contarPorAceptar(alcance).catch(() => 0) : 0;
+  // Quien abre Citas: las que piden los clientes y le toca confirmar.
+  const abreCitas = Boolean(alcance && rolesDeAcceso(alcance.roleKey, alcance.isMaster).some((r) => puedeAbrir("/citas", r)));
+  const citasPorConfirmar = alcance && abreCitas ? await contarCitasPorConfirmar(alcance).catch(() => 0) : 0;
 
   return (
     <ShellWrapper
@@ -90,6 +94,7 @@ export default async function ShellLayout({ children }: Readonly<{ children: Rea
       problemasNuevos={problemasNuevos}
       respuestasNuevas={respuestasNuevas}
       porAceptar={porAceptar}
+      citasPorConfirmar={citasPorConfirmar}
     >
       {children}
     </ShellWrapper>

@@ -7,7 +7,7 @@ import type { UserNetworkScope } from "@/lib/network-hierarchy";
  * pruebas. Sin base de datos: la parte que guarda y lee está en `problemas-servicio.ts`.
  *
  * Quien reporta elige DÓNDE pasó entre las pantallas que su rol abre (las de su menú) y unas cuantas
- * funciones que no son una pantalla (lo que se guarda sin señal, «Mi día»…). Así no puede señalar —ni
+ * funciones que no son una pantalla (lo que se guarda sin señal, recordatorios…). Así no puede señalar —ni
  * enterarse de que existe— algo que no le toca, y quien revisa sabe exactamente qué menú falló.
  */
 
@@ -90,10 +90,8 @@ export const FUNCIONES_PARA_REPORTAR: ReadonlyArray<{ clave: string; etiqueta: s
   { clave: "funcion:ficha-ciudadano", etiqueta: "La ficha de un ciudadano", requiere: "/crm/contacts" },
   { clave: "funcion:resultado", etiqueta: "Registrar el resultado de una visita o actividad", requiere: "/equipo" },
   { clave: "funcion:sin-senal", etiqueta: "Lo que se guarda sin señal" },
-  { clave: "funcion:mi-dia", etiqueta: "«Mi día», metas e insignias" },
-  { clave: "funcion:qr", etiqueta: "Mi QR o enlace para registrar" },
+  { clave: "funcion:qr", etiqueta: "El QR o la etiqueta de un ticket" },
   { clave: "funcion:recordatorios", etiqueta: "Recordatorios y avisos" },
-  { clave: "funcion:avisar-incidencia", etiqueta: "Avisar de una incidencia", requiere: "/avisar-incidencia" },
   { clave: "funcion:entrar", etiqueta: "Entrar al sistema o mi contraseña" },
   { clave: "funcion:otro", etiqueta: "Otra cosa" }
 ];
@@ -116,8 +114,7 @@ export function lugaresParaReportar(rol: string, esMaestro = false): LugarParaRe
 const RUTAS_HIJAS: Readonly<Record<string, string>> = {
   "/reportes": "/admin-incidencias",
   "/historial-incidencias": "/admin-incidencias",
-  "/admin-inbox": "/admin-incidencias",
-  "/avisar-incidencia": "funcion:avisar-incidencia"
+  "/admin-inbox": "/admin-incidencias"
 };
 
 /**

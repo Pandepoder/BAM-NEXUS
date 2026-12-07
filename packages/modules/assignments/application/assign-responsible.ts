@@ -13,7 +13,7 @@ export type AssignResponsibleInput = Readonly<{
   assignedUserId: string;
 }>;
 
-const operationalRoles = new Set<string>([Role.Admin, Role.TerritorialCoordinator, Role.VisitResponsible]);
+const operationalRoles = new Set<string>([Role.Admin, Role.Pm, Role.Especialista]);
 const operationalPermissions = new Set(["visits:schedule", "visits:complete", "assignments:create"]);
 
 export async function assignResponsible(

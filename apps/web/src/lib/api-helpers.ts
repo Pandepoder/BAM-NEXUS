@@ -8,6 +8,7 @@ import {
   type ActorContext
 } from "@tonala/shared/auth";
 import { toSafeHttpError, type TonalaOsError } from "@tonala/shared/errors";
+import { esRolDelSistema } from "@tonala/ui";
 import { type Result } from "@tonala/shared/kernel";
 
 import { getServerSession } from "@/lib/session-server";
@@ -38,6 +39,10 @@ async function leerActorDeLaSesion(): Promise<ActorContext | null> {
   // abrir esta sesión (0023): deja de valer, igual que una cuenta dada de baja. Así restablecer la
   // contraseña de una cuenta robada echa también a quien la estaba usando.
   if (session.sessionVersion !== user.sessionVersion) return null;
+  // Un rol del sistema anterior (salieron en la Fase 1 del plan de limpieza) ya no abre nada: la sesión
+  // deja de valer y /api/auth/salir lo explica. Sin esto, su pantalla de inicio (/perfil) lo regresaba a
+  // sí misma sin fin, y las API le seguían respondiendo.
+  if (!esRolDelSistema(user.roleKey)) return null;
 
   return createAuthenticatedActor({
     actorId: session.userId,

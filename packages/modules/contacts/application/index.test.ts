@@ -15,7 +15,7 @@ import {
 
 const actor = createAuthenticatedActor({
   actorId: "00000000-0000-0000-0000-000000000001",
-  roles: ["capturist"],
+  roles: ["especialista"],
   permissions: [Permission.ContactsCreate],
   correlationId: "corr-contacts-test",
   authenticationMethod: "password",
@@ -90,7 +90,7 @@ describe("registerMinimalContact", () => {
   it("rejects missing permission", async () => {
     const deniedActor = createAuthenticatedActor({
       actorId: "00000000-0000-0000-0000-000000000001",
-      roles: ["capturist"],
+      roles: ["especialista"],
       permissions: [],
       correlationId: "corr-denied",
       authenticationMethod: "password",

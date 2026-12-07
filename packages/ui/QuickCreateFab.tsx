@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { AlertTriangle, CalendarPlus, FilePlus2, Megaphone, Plus, UserPlus, X } from "lucide-react";
+import { AlertTriangle, CalendarPlus, FilePlus2, Plus, UserPlus, X } from "lucide-react";
 
 import { opcionesDelBotonMas, type OpcionDelBotonMas } from "./boton-mas.js";
 
@@ -14,20 +14,17 @@ const ICONOS: Record<OpcionDelBotonMas["icono"], typeof AlertTriangle> = {
   ciudadano: UserPlus,
   incidencia: AlertTriangle,
   evento: CalendarPlus,
-  aviso: Megaphone,
   pedido: FilePlus2
 };
 
 export function QuickCreateFab({
   puedeCoordinar,
   puedeRegistrar = false,
-  puedeAvisar = false,
   puedeReportar = puedeCoordinar,
   puedePedirComoCliente = false
 }: Readonly<{
   puedeCoordinar: boolean;
   puedeRegistrar?: boolean;
-  puedeAvisar?: boolean;
   puedeReportar?: boolean;
   puedePedirComoCliente?: boolean;
 }>) {
@@ -37,7 +34,6 @@ export function QuickCreateFab({
   const opciones = opcionesDelBotonMas(
     puedeCoordinar,
     puedeRegistrar,
-    puedeAvisar,
     puedeReportar,
     puedePedirComoCliente
   ).map((o) => ({ ...o, icono: ICONOS[o.icono] }));

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { schema } from "@tonala/shared/database";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { actorFromSession, unauthorized } from "@/lib/api-helpers";
 import {
@@ -139,8 +139,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const contexto = crearContexto(await resolveUserNetworkScope(actor.actorId));
   const actividad = await actividadPorId(contexto, id);
   if (!actividad) return NextResponse.json({ error: "La actividad no existe.", code: "no_encontrada" }, { status: 404 });
-  // Una visita suelta no tiene historial propio: solo se muestra tal cual.
-  if (actividad.origen === "visita") return NextResponse.json({ actividad, historial: [], etiquetas: [], seguimientos: [] });
 
   const h = await historialDeActividad(actor, id);
   if (!h.ok) return NextResponse.json({ error: h.message, code: h.code }, { status: h.status });
@@ -178,20 +176,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: MOTIVO_BORRAR }, { status: 403 });
     }
 
-    const db = getDatabaseClient();
-    await db.transaction(async (tx) => {
-      const [fila] = await tx
-        .select({ visitId: schema.eventReports.visitId })
-        .from(schema.eventReports)
-        .where(eq(schema.eventReports.id, id));
-      // El historial y las etiquetas se van en cascada; el seguimiento que apuntaba a esta
-      // actividad se queda sin vínculo. La visita que agendó, si sigue pendiente, no tiene ya
-      // motivo para existir: se retira junto con la actividad.
-      await tx.delete(schema.eventReports).where(eq(schema.eventReports.id, id));
-      if (fila?.visitId) {
-        await tx.delete(schema.visits).where(and(eq(schema.visits.id, fila.visitId), eq(schema.visits.status, "scheduled")));
-      }
-    });
+    // El historial y las etiquetas se van en cascada; el seguimiento que apuntaba a esta actividad se
+    // queda sin vínculo.
+    await getDatabaseClient().delete(schema.eventReports).where(eq(schema.eventReports.id, id));
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     registrarError("Error deleting task", error);

@@ -20,6 +20,7 @@ import {
   Bug,
   ClipboardList,
   FilePlus2,
+  CalendarClock,
   X
 } from "lucide-react";
 import { puedeAbrir, rolesDeAcceso } from "./capacidades.js";
@@ -81,6 +82,8 @@ const getIconForNavKey = (key: string, size = 18) => {
     case "reportes": return <Megaphone size={size} />;
     case "mis-tickets": return <ClipboardList size={size} />;
     case "mis-tickets-nuevo": return <FilePlus2 size={size} />;
+    case "mis-citas": return <CalendarClock size={size} />;
+    case "citas": return <CalendarClock size={size} />;
     case "perfil": return <User size={size} />;
     case "auditoria": return <History size={size} />;
     case "reportar-problema": return <LifeBuoy size={size} />;
@@ -370,14 +373,13 @@ export function AppShell({
         </button>
       </nav>
 
-      {/* Registrar ciudadano, crear incidencia o evento desde cualquier pantalla. En los formularios de una
-          sola pantalla («Reportar un problema», «Avisar de una incidencia») no: ahí el botón de abajo es
-          «Enviar», y el «+» lo tapaba. */}
-      {activeNavKey !== "reportar-problema" && activeNavKey !== "avisar-incidencia" && activeNavKey !== "mis-tickets-nuevo" && (
+      {/* Registrar contacto, crear pedido o evento desde cualquier pantalla. En los formularios de una
+          sola pantalla («Reportar un problema», «Nuevo pedido») no: ahí el botón de abajo es «Enviar», y
+          el «+» lo tapaba. */}
+      {activeNavKey !== "reportar-problema" && activeNavKey !== "mis-tickets-nuevo" && (
         <QuickCreateFab
           puedeCoordinar={puedeCoordinar}
           puedeRegistrar={puedeAbrir("/crm/nuevo", userRoleKey)}
-          puedeAvisar={puedeAbrir("/avisar-incidencia", userRoleKey)}
           puedeReportar={puedeAbrir("/reportes", userRoleKey)}
           puedePedirComoCliente={puedeAbrir("/mis-tickets/nuevo", userRoleKey)}
         />

@@ -19,9 +19,9 @@ import LeaderProfileClient from "./LeaderProfileClient";
 export const dynamic = "force-dynamic";
 
 /**
- * El perfil de una persona (plan de auditoría de menús, fase 6): quién es, sus equipos reales, sus últimos 20
- * ciudadanos y el total (el resto, en el Directorio con `?registro=`), sus últimas 30 actividades con el tipo real
- * de la Agenda, y en qué colonias y secciones trabaja. Ver `lib/perfil.ts`.
+ * El perfil de una persona: quién es, sus equipos reales, su carga de pedidos (abiertos por estado; los de un
+ * cliente, los que pidió) y sus últimas 30 actividades de la Agenda. Los ciudadanos y las colonias y secciones
+ * salieron en la Fase 3 del plan de limpieza. Ver `lib/perfil.ts`.
  */
 export default async function LeaderProfilePage({
   params,
@@ -58,7 +58,7 @@ export default async function LeaderProfilePage({
   if (!targetUser) return notFound();
 
   // La propia persona, el maestro, la administración de su municipio o alguien de su estructura: si no, el perfil
-  // no existe (sus ciudadanos y actividades se filtrarían entre brigadas sin relación).
+  // no existe (sus pedidos y actividades se filtrarían entre personas sin relación).
   const viewerScope = await resolveUserNetworkScope(session.userId);
   if (!(await puedeVerPerfil(viewerScope, targetUserId))) return notFound();
 
@@ -70,7 +70,11 @@ export default async function LeaderProfilePage({
 
   // Sus equipos reales: los que dirige y de los que es integrante (auditoría de menús, A3). Lo demás, recortado a
   // lo que quien mira puede ver: entrar al perfil de alguien no amplía lo que se ve.
-  const [equipos, datos] = await Promise.all([equiposDePersona(targetUserId, viewerScope), datosDelPerfil(viewerScope, targetUserId)]);
+  const esCliente = targetUser.roleKey === "cliente";
+  const [equipos, datos] = await Promise.all([
+    equiposDePersona(targetUserId, viewerScope),
+    datosDelPerfil(viewerScope, { id: targetUserId, esCliente })
+  ]);
 
   return (
     <LeaderProfileClient
@@ -80,19 +84,17 @@ export default async function LeaderProfilePage({
         email: targetUser.email,
         status: targetUser.status,
         createdAt: (targetUser.createdAt instanceof Date ? targetUser.createdAt : new Date(targetUser.createdAt)).toISOString(),
-        roleKey: targetUser.roleKey || "capturist",
-        roleName: targetUser.roleName || "Operador Territorial",
+        roleKey: targetUser.roleKey || "especialista",
+        roleName: targetUser.roleName || "Especialista",
         photoUrl: targetUser.photoUrl
       }}
       equipos={equipos}
-      contacts={datos.ciudadanos}
-      totalContactos={datos.totalCiudadanos}
+      esCliente={esCliente}
+      pedidos={datos.pedidos}
       activities={datos.actividades}
       resumenActividades={datos.resumenActividades}
-      topColonies={datos.colonias}
-      topSections={datos.secciones}
       isCurrentUser={session.userId === targetUserId}
-      pestanaInicial={pestanaInicial((await searchParams)?.pestana, session.userId === targetUserId)}
+      pestanaInicial={pestanaInicial((await searchParams)?.pestana, session.userId === targetUserId, !esCliente)}
       currentUserRole={session.roleKey || ""}
     />
   );

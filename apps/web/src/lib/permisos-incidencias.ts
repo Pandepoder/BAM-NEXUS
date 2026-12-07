@@ -156,7 +156,8 @@ export function esAvisoDeQuienNoCoordina(
   const asignadaAEl = incidencia.assignedToUserId === actorId || Boolean(incidencia.assignedTeamId && equiposDelActor.includes(incidencia.assignedTeamId));
   return !(asignadaAEl && incidencia.status !== "pendiente");
 }
-export { MOTIVO_RETIRADO } from "@/lib/avisos-de-campo";
+/** El motivo que queda cuando quien abrió un pedido pendiente lo retira. */
+export const MOTIVO_RETIRADO = "Lo retiró quien avisó.";
 
 /**
  * Reglas de cambio de estado para clientes externos:

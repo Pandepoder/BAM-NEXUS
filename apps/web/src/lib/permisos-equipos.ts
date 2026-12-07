@@ -30,11 +30,13 @@ import { type UserNetworkScope } from "@/lib/network-hierarchy";
  * que sigue sin municipio no gestiona ninguno.
  */
 
-export const ROLES_QUE_GESTIONAN_EQUIPOS: readonly string[] = ["admin", "direction", "territorial_coordinator"];
-
+/**
+ * Hoy solo administración gestiona equipos. Los mandos del sistema anterior (dirección y líder) que
+ * gestionaban los suyos salieron en la Fase 1 del plan de limpieza; si el PM debe gestionar equipos
+ * (como dice el modelo de roles de CLAUDE.md), es una decisión pendiente del dueño.
+ */
 export function gestionaEquipos(scope: UserNetworkScope): boolean {
-  if (scope.isAdmin) return scope.isMaster || scope.adminMunicipalityId !== null;
-  return ROLES_QUE_GESTIONAN_EQUIPOS.includes(scope.roleKey);
+  return scope.isAdmin && (scope.isMaster || scope.adminMunicipalityId !== null);
 }
 
 export function puedeEditarEquipo(scope: UserNetworkScope, teamId: string): boolean {

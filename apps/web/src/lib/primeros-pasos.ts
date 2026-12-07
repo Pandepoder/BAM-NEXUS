@@ -5,8 +5,6 @@
 
 export type Paso = { texto: string; enlace?: { href: string; etiqueta: string } };
 
-const BARRA = "La barra de abajo te lleva a lo que más usas; «Más» abre el menú completo.";
-
 export const PASOS: Readonly<Record<string, readonly Paso[]>> = {
   cliente: [
     { texto: "En «Mis pedidos» ves únicamente tus pedidos con BAM, su folio, prioridad y avance en tiempo real." },
@@ -25,30 +23,6 @@ export const PASOS: Readonly<Record<string, readonly Paso[]>> = {
     { texto: "En la Bandeja de pedidos recibes lo que piden los clientes, asignas departamento o especialista y defines prioridad y fecha compromiso.", enlace: { href: "/admin-incidencias", etiqueta: "Abrir la bandeja" } },
     { texto: "El botón + de abajo a la derecha registra un contacto, levanta una incidencia (un pedido o aviso) o crea una actividad desde cualquier pantalla." },
     { texto: "En Equipos organizas los departamentos BAM y sus especialistas.", enlace: { href: "/admin-equipos", etiqueta: "Ir a Equipos" } }
-  ],
-  visit_responsible: [
-    { texto: "En la Agenda llega lo que tu líder te asigna. Toca una tarjeta para ver qué hacer y, al terminar, registra cómo te fue. La barra de abajo te lleva a lo que más usas; «Más» abre el menú completo." },
-    { texto: "En el Directorio están tus contactos asignados, con botones para llamar o mandar correo.", enlace: { href: "/crm/contacts?asignados=mios", etiqueta: "Ver mis asignados" } },
-    { texto: "En «Mi perfil» mantén al día tu foto y contraseña para trabajar con tu equipo." },
-    { texto: "¿Detectaste una incidencia? Toca el botón + de abajo a la derecha para avisar de una incidencia: le llega a tu líder para revisión.", enlace: { href: "/avisar-incidencia", etiqueta: "Avisar de una incidencia" } }
-  ],
-  capturist: [
-    { texto: "Para registrar a alguien toca «Registrar» en la barra de abajo (solo lo marcado con * es obligatorio). Con el botón + de abajo a la derecha también puedes avisar de una incidencia (le llega a tu líder).", enlace: { href: "/avisar-incidencia", etiqueta: "Avisar de una incidencia" } },
-    { texto: "En el Directorio buscas por nombre o teléfono." },
-    { texto: "¿Sin señal? No pasa nada: el registro se guarda y se envía solo cuando vuelve la conexión." },
-    { texto: "«Mi día» te dice cuánto llevas hoy y qué insignia está cerca. Tócala para verlas todas." }
-  ],
-  territorial_coordinator: [
-    { texto: "El Inicio te dice cómo va tu equipo hoy: pedidos abiertos, vencimientos y carga de cada quien." },
-    { texto: "En la Agenda, «Nueva actividad» organiza actividades y las asigna a tu gente.", enlace: { href: "/equipo", etiqueta: "Ir a la Agenda" } },
-    { texto: "El botón + de abajo a la derecha registra un contacto, levanta una incidencia (un pedido o aviso) o crea una actividad, desde cualquier pantalla." },
-    { texto: "En Equipos organizas tus equipos y sus integrantes.", enlace: { href: "/admin-equipos", etiqueta: "Ir a Equipos" } }
-  ],
-  direction: [
-    { texto: "El Inicio te dice cómo van tus equipos hoy; el Análisis, tus indicadores en números." },
-    { texto: "En Equipos ves tus equipos y a sus integrantes, y puedes reacomodarlos.", enlace: { href: "/admin-equipos", etiqueta: "Ir a Equipos" } },
-    { texto: "El botón + de abajo a la derecha registra un contacto, levanta una incidencia (un pedido o aviso) o crea una actividad, desde cualquier pantalla." },
-    { texto: BARRA }
   ],
   admin: [
     { texto: "El Inicio te da el pulso del día; el Análisis, tus indicadores en números." },

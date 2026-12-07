@@ -14,9 +14,6 @@ export const Permission = {
   ContactsRead: "contacts:read",
   TerritoryLink: "territory:link",
   AssignmentsCreate: "assignments:create",
-  VisitsRead: "visits:read",
-  VisitsSchedule: "visits:schedule",
-  VisitsComplete: "visits:complete",
   DashboardRead: "dashboard:read"
 } as const;
 
@@ -31,10 +28,9 @@ export type Permission = (typeof Permission)[keyof typeof Permission];
  */
 export const Role = {
   Admin: "admin",
-  Direction: "direction",
-  TerritorialCoordinator: "territorial_coordinator",
-  Capturist: "capturist",
-  VisitResponsible: "visit_responsible",
+  Pm: "pm",
+  Especialista: "especialista",
+  Cliente: "cliente",
   /**
    * No es un rol de la tabla `roles`: es la marca del administrador maestro (`is_master_admin`, 0023),
    * que va en `actor.roles` después de su rol, `admin`. Gobierna los 125 municipios.

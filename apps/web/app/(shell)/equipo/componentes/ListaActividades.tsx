@@ -208,7 +208,7 @@ export function ListaActividades({
         {pagina.items.map((a) => {
           const paso = proximoPaso(a);
           return (
-            <li key={`${a.origen}-${a.id}`}>
+            <li key={a.id}>
               <button type="button" onClick={() => onAbrir(a)} className="w-full text-left bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all p-4 cursor-pointer">
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   <EtiquetaEstado estado={a.estado} />

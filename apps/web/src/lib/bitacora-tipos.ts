@@ -7,12 +7,8 @@ import type { EstadoVisible } from "@/lib/actividades";
 
 export type ArchivoMedia = { url: string; type?: string; name?: string; [clave: string]: unknown };
 
-export type OrigenActividad = "actividad" | "visita";
-
 export type ActividadItem = {
   id: string;
-  /** "visita": una visita agendada desde la ficha del contacto que no pertenece a ninguna actividad. */
-  origen: OrigenActividad;
   status: string;
   estado: EstadoVisible;
   scheduledAt: string;
@@ -41,7 +37,6 @@ export type ActividadItem = {
   sectionNum: number | null;
   municipality: string | null;
   mediaUrls: ArchivoMedia[];
-  visitId: string | null;
   followUpOfId: string | null;
   /** Hay un seguimiento derivado de esta actividad. */
   tieneSeguimiento: boolean;
@@ -130,6 +125,4 @@ export type OpcionSelector = {
   id: string;
   nombre: string;
   detalle?: string | null;
-  /** Solo para tipos de actividad: si agendan también una visita del contacto. */
-  creaVisita?: boolean;
 };

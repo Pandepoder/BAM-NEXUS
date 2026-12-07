@@ -58,6 +58,12 @@ export const ACCIONES: Record<string, string> = {
   "agenda.catalog.archive": "Opción de catálogo archivada",
   "agenda.catalog.restore": "Opción de catálogo restaurada",
   "agenda.catalog.merge": "Opciones de catálogo fusionadas",
+  // Citas con clientes (diciembre de 2026, migración 0035).
+  "citas.request": "Cita pedida por un cliente",
+  "citas.confirm": "Cita confirmada",
+  "citas.reschedule": "Cita cambiada de horario",
+  "citas.reject": "Cita rechazada",
+  "citas.cancel": "Cita cancelada",
   // Plan de auditoría de menús, fase 3 (Escucha Social).
   "social.status_change": "Cambio de estado de una petición",
   "social.turn": "Petición turnada a una dependencia",
@@ -79,7 +85,7 @@ export const GRUPOS_DE_ACCIONES = [
   { clave: "consultas", etiqueta: "Consultas del maestro", prefijos: ["master.view"] },
   { clave: "exportaciones", etiqueta: "Exportaciones", prefijos: ["contacts.export"] },
   { clave: "padron", etiqueta: "Contactos", prefijos: ["contacts."] },
-  { clave: "incidencias", etiqueta: "Tickets y agenda", prefijos: ["incidents.", "tickets.", "agenda."] },
+  { clave: "incidencias", etiqueta: "Tickets, agenda y citas", prefijos: ["incidents.", "tickets.", "agenda.", "citas."] },
   { clave: "escucha", etiqueta: "Escucha Social", prefijos: ["social."] },
   { clave: "estructura", etiqueta: "Estructura Electoral", prefijos: ["electoral."] },
   { clave: "logistica", etiqueta: "Logística", prefijos: ["inventory."] }

@@ -41,9 +41,11 @@ export type ShellWrapperProps = Readonly<{
   respuestasNuevas?: number | undefined;
   /** Incidencias «por aceptar» que la persona puede aceptar: el número junto a «Incidencias». */
   porAceptar?: number | undefined;
+  /** Citas de clientes por confirmar que le tocan a la persona: el número junto a «Citas con clientes». */
+  citasPorConfirmar?: number | undefined;
 }>;
 
-export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, userRoleLabel, userRoleKey, esMaestro = false, puedeCoordinar, municipality, appName, problemasNuevos = 0, respuestasNuevas = 0, porAceptar = 0 }: ShellWrapperProps) {
+export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, userRoleLabel, userRoleKey, esMaestro = false, puedeCoordinar, municipality, appName, problemasNuevos = 0, respuestasNuevas = 0, porAceptar = 0, citasPorConfirmar = 0 }: ShellWrapperProps) {
   const pathname = usePathname();
 
   // Para que «Reportar un problema», abierto desde el menú, ya diga en qué pantalla estaba (§9 del plan).
@@ -73,7 +75,9 @@ export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, 
   const pendientesDeAgenda = userRoleKey === "cliente" ? 0 : recordatorios ? recordatorios.totalVencidas + recordatorios.totalProximas : 0;
 
   let activeNavKey = userRoleKey === "cliente" ? "mis-tickets" : "resumen";
-  if (pathname === "/mis-tickets/nuevo") {
+  if (pathname.startsWith("/mis-citas")) {
+    activeNavKey = "mis-citas";
+  } else if (pathname === "/mis-tickets/nuevo") {
     activeNavKey = "mis-tickets-nuevo";
   } else if (pathname.startsWith("/mis-tickets")) {
     activeNavKey = "mis-tickets";
@@ -106,7 +110,7 @@ export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, 
       puedeCoordinar={puedeCoordinar}
       municipality={municipality}
       {...(appName ? { appName } : {})}
-      insignias={{ equipo: pendientesDeAgenda, "admin-incidencias": porAceptar, "problemas-reportados": problemasNuevos, "reportar-problema": respuestasNuevas }}
+      insignias={{ equipo: pendientesDeAgenda, "admin-incidencias": porAceptar, "problemas-reportados": problemasNuevos, "reportar-problema": respuestasNuevas, citas: citasPorConfirmar }}
       // Navegar desde el menú sin recargar la página entera (C14): más rápido con mala señal, y los avisos
       // y la celebración siguen en pantalla al cambiar de sección.
       Enlace={Link}
@@ -117,8 +121,8 @@ export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, 
         {/* Lo básico de cada rol, en su pantalla de inicio, hasta que lo cierra. */}
         <PrimerosPasos usuarioId={userId} rol={userRoleKey} nombre={userDisplayName} />
         {children}
-        {/* Aviso, vibración y confeti al guardar; anuncia la meta del día y las insignias nuevas. */}
-        <CapaDeCelebracion usuarioId={userId} />
+        {/* Aviso, vibración y confeti al guardar o enviar algo. */}
+        <CapaDeCelebracion />
         {/* Los avisos que antes eran alert(): abajo, con color, y se pueden cerrar. */}
         <CapaDeAvisos />
       </UsuarioActualProvider>

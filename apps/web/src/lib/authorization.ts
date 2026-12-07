@@ -130,24 +130,13 @@ export function assertActorPermission(
 export { Permission, permissionChecker };
 
 /**
- * Levantar una incidencia queda en manos de quien coordina la brigada, no de
- * cada integrante: administración, dirección, los coordinadores territoriales y
- * quien lidere un equipo. Un brigadista la reporta a su líder, que es quien la
- * registra y responde de ella.
+ * Abrir un pedido (o una actividad) a nombre de BAM queda en manos de quien coordina: administración,
+ * PM y quien lidere un equipo. Los clientes abren los suyos por su portal. Los avisos de campo del
+ * sistema anterior (`/avisar-incidencia`) salieron en la Fase 1 del plan de limpieza.
  *
- * El mensaje explica el motivo y qué hacer, en vez del "Acceso denegado" a secas
- * que devolvía la comprobación genérica: quien se topa con esto en campo
- * necesita saber si le falta un permiso o si está haciendo algo que no le toca.
+ * El mensaje explica el motivo y qué hacer, en vez del "Acceso denegado" a secas que devolvía la
+ * comprobación genérica.
  */
-/**
- * Quién puede avisar de una incidencia sin coordinar (plan de auditoría de menús, D9): capturista y
- * brigadista. Su aviso entra «por aceptar», sin equipo ni responsable (ver `POST /api/map/reports` y
- * `motivoSiAvisoPorAceptar`). La pantalla `/avisar-incidencia` sale de la misma lista.
- */
-export function puedeLevantarComoAviso(roles: readonly string[]): boolean {
-  return roles.some((r) => (rolesDePantalla("/avisar-incidencia") as readonly string[]).includes(r));
-}
-
 export async function requireLiderParaIncidencias(
   // La misma regla guarda el alta de actividades (`/api/equipo/tareas`); el mensaje decía
   // «levantar incidencias» también ahí, a quien intentaba registrar una actividad.
@@ -164,10 +153,10 @@ export async function requireLiderParaIncidencias(
       code: "forbidden_no_es_lider",
       message:
         que === "actividades"
-          ? "Solo quien lidera la brigada puede registrar actividades. " +
-            "Pídesela a tu líder para que quede registrada a nombre del equipo."
-          : "Solo el líder de la brigada puede levantar incidencias. " +
-            "Repórtasela a tu líder para que quede registrada a nombre del equipo."
+          ? "Solo administración, PM o quien lidera un equipo puede registrar actividades. " +
+            "Pídesela a quien lidera tu equipo para que quede registrada a nombre del equipo."
+          : "Solo administración, PM o quien lidera un equipo puede abrir pedidos. " +
+            "Pídeselo a tu PM para que quede registrado a nombre del equipo."
     },
     { status: 403 }
   );

@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 type Pestana = "agenda" | "resumen";
 
-export default async function EquipoMiDiaPage({
+export default async function AgendaPage({
   searchParams
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

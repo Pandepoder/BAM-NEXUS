@@ -40,15 +40,6 @@ import {
   DrizzleUserDirectoryReader
 } from "@tonala/modules/assignments/infrastructure";
 import { assignResponsible } from "@tonala/modules/assignments/application";
-import {
-  CryptoIdGenerator as VisitsIdGenerator,
-  DrizzleAuditWriter as VisitsAuditWriter,
-  DrizzleOutboxWriter as VisitsOutboxWriter,
-  DrizzleTransactionManager as VisitsTransactionManager,
-  DrizzleVisitRepository,
-  DrizzleVisitResultRepository
-} from "@tonala/modules/visits/infrastructure";
-import { completeVisit, scheduleVisit } from "@tonala/modules/visits/application";
 
 function databaseUrlForDb(connectionString: string, databaseName: string): string {
   const url = new URL(connectionString);
@@ -73,7 +64,7 @@ const testDatabaseUrl = databaseUrlForDb(env.private.DATABASE_URL, testDatabaseN
 
 let pool: DatabasePool;
 let adminUserId: string;
-let visitResponsibleUserId: string;
+let responsibleUserId: string;
 let colonyId: string;
 
 function db() {
@@ -84,9 +75,7 @@ function actor(permissions: Permission[] = [
   Permission.ContactsCreate,
   Permission.ContactsRead,
   Permission.TerritoryLink,
-  Permission.AssignmentsCreate,
-  Permission.VisitsSchedule,
-  Permission.VisitsComplete
+  Permission.AssignmentsCreate
 ], actorId = adminUserId) {
   return createAuthenticatedActor({
     actorId,
@@ -116,13 +105,13 @@ beforeAll(async () => {
     "SELECT id::text AS id, email FROM user_profiles ORDER BY email"
   );
   adminUserId = users.rows.find((row) => row.email === "admin@pruebas.local")?.id ?? "";
-  const visitResponsible = await pool.query<{ id: string }>(`
+  const responsable = await pool.query<{ id: string }>(`
     INSERT INTO user_profiles (email, display_name, role_id)
-    SELECT 'visit.responsible.projection@tonala-os.local', 'Visit Responsible Projection', roles.id
-    FROM roles WHERE roles.key = 'visit_responsible'
+    SELECT 'responsible.projection@tonala-os.local', 'Responsible Projection', roles.id
+    FROM roles WHERE roles.key = 'especialista'
     RETURNING id::text AS id
   `);
-  visitResponsibleUserId = visitResponsible.rows[0]?.id ?? "";
+  responsibleUserId = responsable.rows[0]?.id ?? "";
   const colony = await pool.query<{ id: string }>("SELECT id::text AS id FROM colonies ORDER BY name LIMIT 1");
   colonyId = colony.rows[0]?.id ?? "";
 });
@@ -140,7 +129,7 @@ afterAll(async () => {
 });
 
 describe("projection engine outbox E2E", () => {
-  it("projects the five-event walking skeleton flow and stays idempotent on the next worker pass", async () => {
+  it("projects the three-event walking skeleton flow and stays idempotent on the next worker pass", async () => {
     await pool.query("TRUNCATE walking_skeleton_projection_v1, projection_event_receipts, projection_rebuild_receipts, projection_states, processed_event_log, outbox_consumer_receipts, transactional_outbox RESTART IDENTITY CASCADE");
 
     const contact = await registerMinimalContact(actor(), { displayName: "Projection Outbox E2E" }, contactDeps());
@@ -149,22 +138,10 @@ describe("projection engine outbox E2E", () => {
     expect((await linkContactToColony(actor(), { contactId: contact.value.contactId, colonyId }, territoryDeps())).ok).toBe(true);
     expect((await assignResponsible(actor(), {
       contactId: contact.value.contactId,
-      assignedUserId: visitResponsibleUserId
+      assignedUserId: responsibleUserId
     }, assignmentDeps())).ok).toBe(true);
-    const visit = await scheduleVisit(actor(), {
-      contactId: contact.value.contactId,
-      scheduledAt: "2026-07-30T12:00:00.000Z",
-      visitLocationText: "Projection outbox test"
-    }, visitDeps());
-    expect(visit.ok).toBe(true);
-    if (!visit.ok) return;
-    expect((await completeVisit(actor([Permission.VisitsComplete], visitResponsibleUserId), {
-      visitId: visit.value.visitId,
-      structuredOutcome: "successful",
-      summary: "Done"
-    }, visitDeps())).ok).toBe(true);
 
-    expect(await countRows("transactional_outbox", "status = 'pending'")).toBe(5);
+    expect(await countRows("transactional_outbox", "status = 'pending'")).toBe(3);
 
     const composition = createOutboxWorkerComposition({ db: db(), workerId: "worker-projection-e2e" });
     registerProjectionEngineConsumer({
@@ -178,21 +155,21 @@ describe("projection engine outbox E2E", () => {
       batchSize: 10,
       abandonedTimeoutSeconds: 300
     });
-    expect(first).toMatchObject({ claimed: 5, processed: 5, retried: 0, deadLettered: 0 });
+    expect(first).toMatchObject({ claimed: 3, processed: 3, retried: 0, deadLettered: 0 });
 
     const snapshot = await new DrizzleWalkingSkeletonProjectionReader(db()).getSnapshot();
     expect(snapshot).toMatchObject({
       contactRegisteredCount: 1,
       contactLinkedCount: 1,
       responsibleAssignedCount: 1,
-      visitScheduledCount: 1,
-      visitCompletedCount: 1,
-      version: 6
+      visitScheduledCount: 0,
+      visitCompletedCount: 0,
+      version: 4
     });
-    expect(await countRows("projection_event_receipts", "projection_name = 'walking_skeleton'")).toBe(5);
-    expect(await countRows("outbox_consumer_receipts", "consumer_name = 'projection_engine.v1'")).toBe(5);
-    expect(await countRows("outbox_consumer_receipts", "consumer_name = 'walking_skeleton_event_recorder'")).toBe(5);
-    expect(await countRows("transactional_outbox", "status = 'processed'")).toBe(5);
+    expect(await countRows("projection_event_receipts", "projection_name = 'walking_skeleton'")).toBe(3);
+    expect(await countRows("outbox_consumer_receipts", "consumer_name = 'projection_engine.v1'")).toBe(3);
+    expect(await countRows("outbox_consumer_receipts", "consumer_name = 'walking_skeleton_event_recorder'")).toBe(3);
+    expect(await countRows("transactional_outbox", "status = 'processed'")).toBe(3);
 
     const second = await composition.worker.runOnce({
       workerId: composition.workerId,
@@ -200,7 +177,7 @@ describe("projection engine outbox E2E", () => {
       abandonedTimeoutSeconds: 300
     });
     expect(second.claimed).toBe(0);
-    expect((await new DrizzleWalkingSkeletonProjectionReader(db()).getSnapshot())?.version).toBe(6);
+    expect((await new DrizzleWalkingSkeletonProjectionReader(db()).getSnapshot())?.version).toBe(4);
   });
 });
 
@@ -246,24 +223,6 @@ function assignmentDeps() {
     outboxWriter: new AssignmentsOutboxWriter(),
     clock: { now: () => new Date("2026-07-30T03:00:00.000Z") },
     idGenerator: new AssignmentsIdGenerator(),
-    logger: new InMemoryLogger(),
-    permissionChecker: new PermissionChecker()
-  };
-}
-
-function visitDeps() {
-  const database = db();
-  return {
-    contactsReader: new DrizzleContactsReader(database),
-    territoryReader: new DrizzleTerritoryReader(database),
-    assignmentsReader: new DrizzleContactAssignmentRepository(database),
-    visitRepository: new DrizzleVisitRepository(database),
-    visitResultRepository: new DrizzleVisitResultRepository(),
-    transactionManager: new VisitsTransactionManager(database),
-    auditWriter: new VisitsAuditWriter(),
-    outboxWriter: new VisitsOutboxWriter(),
-    clock: { now: () => new Date("2026-07-30T04:00:00.000Z") },
-    idGenerator: new VisitsIdGenerator(),
     logger: new InMemoryLogger(),
     permissionChecker: new PermissionChecker()
   };

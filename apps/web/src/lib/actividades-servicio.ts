@@ -1,17 +1,12 @@
-import { completeVisit, scheduleVisit } from "@tonala/modules/visits/application";
 import type { ActorContext } from "@tonala/shared/auth";
-import { DevelopmentLogger } from "@tonala/shared/observability";
 import { schema } from "@tonala/shared/database";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { esResultadoValido, LARGO_MAXIMO_CONCLUSION, RESULTADOS_ACTIVIDAD } from "@/lib/actividades";
 import { motivoSiAdjuntosAjenos, urlsDeAdjuntos } from "@/lib/archivos";
-import { permissionChecker } from "@/lib/api-helpers";
 import { condicionVisibilidad, type OpcionCatalogo } from "@/lib/catalogo-actividades";
-import { createVisitsMutationsDependencies } from "@/lib/crm-deps";
 import { getDatabaseClient } from "@/lib/db-client";
 import { resolveUserNetworkScope, type UserNetworkScope } from "@/lib/network-hierarchy";
-import { processOutboxInline } from "@/lib/outbox";
 import { puedeVerContacto } from "@/lib/permisos-contacto";
 import {
   cargarContextoIncidencia,
@@ -25,12 +20,10 @@ import {
 
 /**
  * Operaciones sobre una actividad de la bitácora. Las rutas solo validan la forma de la petición
- * y llaman aquí: los permisos, el historial y los efectos sobre la visita vinculada viven en un
- * único sitio.
+ * y llaman aquí: los permisos y el historial viven en un único sitio.
  *
- * Una actividad y la visita que agenda son UN registro: `event_reports.visit_id` las une, y la
- * lista de visitas no repite las que pertenecen a una actividad. Completar, reprogramar o
- * cancelar la actividad actúa también sobre su visita.
+ * Las visitas a ciudadanos del sistema anterior salieron (Fase 3 del plan de limpieza): ningún tipo de
+ * actividad las agenda ya, y la columna `event_reports.visit_id` se queda quieta en la base.
  */
 
 export type ActorActividad = ActorContext;
@@ -142,7 +135,6 @@ async function resolverTipo(
     municipalityId: f.municipalityId,
     scope: f.scope as "organization" | "network",
     isSystem: f.isSystem,
-    createsVisit: f.createsVisit,
     createdByUserId: f.createdByUserId,
     archived: false
   };
@@ -359,50 +351,7 @@ export async function crearActividad(actor: ActorActividad, entrada: EntradaActi
   }
   if (!creada) throw new Error("No se pudo crear la actividad.");
 
-  const avisos: string[] = [];
-
-  // Visita del contacto: solo si el tipo lo pide, la actividad es a futuro y hay contacto. La
-  // colonia sale del territorio confirmado del contacto (caso de uso `scheduleVisit`), no de
-  // "la primera colonia que haya". Si no se puede agendar, la actividad queda guardada y se dice
-  // por qué en lugar de fallar en silencio.
-  if (tipo.createsVisit && entrada.contactId && entrada.modo === "programar") {
-    const visita = await agendarVisitaDeActividad(actor, creada.id, entrada.contactId, fecha, entrada.locationText);
-    if (visita.ok) creada = { ...creada, visitId: visita.visitId };
-    else avisos.push(`La actividad se guardó, pero no se agendó la visita del contacto: ${visita.motivo}`);
-  }
-
-  return { ok: true, actividad: creada, duplicada: false, avisos };
-}
-
-async function agendarVisitaDeActividad(
-  actor: ActorActividad,
-  actividadId: string,
-  contactId: string,
-  fecha: Date,
-  lugar?: string
-): Promise<{ ok: true; visitId: string } | { ok: false; motivo: string }> {
-  const db = getDatabaseClient();
-  try {
-    const deps = await createVisitsMutationsDependencies(db);
-    const resultado = await scheduleVisit(
-      actor,
-      { contactId, scheduledAt: fecha.toISOString(), visitLocationText: lugar?.trim() || "Por confirmar" },
-      { ...deps, logger: new DevelopmentLogger(), permissionChecker }
-    );
-    if (!resultado.ok) {
-      return { ok: false, motivo: (resultado.error as { publicMessage?: string }).publicMessage ?? "no se pudo agendar." };
-    }
-    const visitId = resultado.value.visitId as string;
-    await db
-      .update(schema.eventReports)
-      .set({ visitId, updatedAt: new Date() })
-      .where(eq(schema.eventReports.id, actividadId));
-    await processOutboxInline(db);
-    return { ok: true, visitId };
-  } catch (error) {
-    console.error("Error agendando la visita de una actividad:", error);
-    return { ok: false, motivo: "error interno." };
-  }
+  return { ok: true, actividad: creada, duplicada: false, avisos: [] };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -474,34 +423,6 @@ export async function completarActividad(actor: ActorActividad, id: string, entr
   const db = getDatabaseClient();
   const avisos: string[] = [];
 
-  // La visita vinculada se cierra con su propio caso de uso (permisos, versión, evento) ANTES de
-  // tocar la actividad: si la visita no se puede cerrar, la actividad sigue pendiente y no
-  // quedan las dos contradiciéndose.
-  if (fila.visitId && fila.contactId) {
-    const alcance = await resolveUserNetworkScope(actor.actorId);
-    const deps = await createVisitsMutationsDependencies(db);
-    const r = await completeVisit(
-      actor,
-      {
-        visitId: fila.visitId,
-        contactId: fila.contactId,
-        scopedUserIds: alcance.allowedUserIds ?? [],
-        structuredOutcome: entrada.outcome,
-        summary: conclusion
-      },
-      { ...deps, logger: new DevelopmentLogger(), permissionChecker }
-    );
-    if (!r.ok) {
-      const codigo = (r.error as { code?: string }).code;
-      // Visita ya cerrada por otra vía (ficha del contacto): la actividad se pone al día.
-      if (codigo !== "visit_already_completed") {
-        return fallo(409, "visita_no_cerrada", `No se pudo cerrar la visita vinculada: ${(r.error as { publicMessage?: string }).publicMessage ?? "error"}`);
-      }
-      avisos.push("La visita vinculada ya estaba cerrada.");
-    }
-    await processOutboxInline(db);
-  }
-
   const ahora = new Date();
   const actividad = await db.transaction(async (tx) => {
     // Condición sobre el estado: dos personas completando a la vez no cierran dos veces.
@@ -553,15 +474,6 @@ export async function reprogramarActividad(
       .set({ eventDate: nueva, updatedAt: new Date() })
       .where(eq(schema.eventReports.id, id))
       .returning();
-    if (fila.visitId) {
-      const [v] = await tx.select({ version: schema.visits.version }).from(schema.visits).where(eq(schema.visits.id, fila.visitId));
-      if (v) {
-        await tx
-          .update(schema.visits)
-          .set({ scheduledAt: nueva, version: v.version + 1, updatedAt: new Date() })
-          .where(and(eq(schema.visits.id, fila.visitId), eq(schema.visits.status, "scheduled")));
-      }
-    }
     await registrarHistorial(tx, id, actor.actorId, "rescheduled", entrada.reason, {
       de: fila.eventDate?.toISOString() ?? null,
       a: nueva.toISOString()
@@ -592,25 +504,13 @@ export async function cancelarActividad(actor: ActorActividad, id: string, motiv
         cancelReason: razon,
         closedAt: ahora,
         closedByUserId: actor.actorId,
-        // La visita que agendó una actividad cancelada deja de existir como pendiente. Las
-        // visitas no tienen estado "cancelada"; una agendada y sin resultado no tiene nada que
-        // conservar, y el desvinculado queda anotado en el historial.
-        visitId: null,
         updatedAt: ahora
       })
       .where(and(eq(schema.eventReports.id, id), inArray(schema.eventReports.status, ["pendiente", "active", "in_progress"])))
       .returning();
     if (!n) return null;
-    let visitaRetirada: string | null = null;
-    if (fila.visitId) {
-      const borradas = await tx
-        .delete(schema.visits)
-        .where(and(eq(schema.visits.id, fila.visitId), eq(schema.visits.status, "scheduled")))
-        .returning({ id: schema.visits.id });
-      visitaRetirada = borradas[0]?.id ?? null;
-    }
-    await registrarHistorial(tx, id, actor.actorId, "cancelled", razon, { visitaRetirada });
-    await auditar(tx, actor, "agenda.task.cancel", id, { status: fila.status }, { status: "cancelada", visitaRetirada });
+    await registrarHistorial(tx, id, actor.actorId, "cancelled", razon);
+    await auditar(tx, actor, "agenda.task.cancel", id, { status: fila.status }, { status: "cancelada" });
     return n;
   });
   if (!actividad) return fallo(409, "estado_invalido", "La actividad ya no está pendiente.");

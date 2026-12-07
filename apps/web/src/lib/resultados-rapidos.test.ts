@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { VisitOutcome, visitSummaryMaxLength } from "@tonala/modules/visits/domain";
-
-import { CLAVES_RESULTADO, LARGO_MAXIMO_RESUMEN_VISITA, RESULTADOS_ACTIVIDAD } from "./actividades";
+import { CLAVES_RESULTADO, RESULTADOS_ACTIVIDAD } from "./actividades";
 import { agregarFrase, ASPECTO_RESULTADO, FRASES_RAPIDAS } from "./resultados-rapidos";
 
 /**
@@ -11,14 +9,6 @@ import { agregarFrase, ASPECTO_RESULTADO, FRASES_RAPIDAS } from "./resultados-ra
  * de elegirlo desde el teléfono.
  */
 describe("resultados de un toque", () => {
-  it("la lista de la bitácora es la misma que acepta el caso de uso de visitas", () => {
-    expect([...CLAVES_RESULTADO].sort()).toEqual(Object.values(VisitOutcome).sort());
-  });
-
-  it("el cuadro de texto de una visita no deja escribir más de lo que la visita acepta", () => {
-    expect(LARGO_MAXIMO_RESUMEN_VISITA).toBe(visitSummaryMaxLength);
-  });
-
   it("cada resultado tiene su botón (emoji y color) y su nombre en español", () => {
     expect(Object.keys(ASPECTO_RESULTADO).sort()).toEqual([...CLAVES_RESULTADO].sort());
     for (const clave of CLAVES_RESULTADO) {

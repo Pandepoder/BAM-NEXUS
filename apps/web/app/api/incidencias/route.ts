@@ -8,9 +8,9 @@ import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { schema } from "@tonala/shared/database";
 import { actorFromSession, unauthorized } from "@/lib/api-helpers";
 import { motivoSiAdjuntosAjenos, urlsDeAdjuntos } from "@/lib/archivos";
-import { puedeLevantarComoAviso, requireLiderParaIncidencias } from "@/lib/authorization";
+import { requireLiderParaIncidencias } from "@/lib/authorization";
 import { camposDeTextoDeIncidencia, seccionPorId } from "@/lib/campos-incidencia";
-import { esCategoriaValida, esPrioridadValida } from "@/lib/categorias-incidencia";
+import { esCategoriaDeAlta, esPrioridadValida } from "@/lib/categorias-incidencia";
 import { getDatabaseClient } from "@/lib/db-client";
 import { ESTADOS_ABIERTOS } from "@/lib/estados-incidencia";
 import { crearUnaSolaVez } from "@/lib/idempotencia";
@@ -138,11 +138,7 @@ export async function POST(request: Request) {
   if (!sesion) return unauthorized();
   const alcanceDeQuienLevanta = await resolveUserNetworkScope(sesion.actorId);
   const esCliente = esAlcanceCliente(alcanceDeQuienLevanta);
-  const esPm = esAlcancePm(alcanceDeQuienLevanta);
-  const coordina = !esCliente && (alcanceDeQuienLevanta.isAdmin || esPm || alcanceDeQuienLevanta.isLeader);
-  const esAviso = !esCliente && !coordina && puedeLevantarComoAviso(sesion.roles);
-
-  const actor = esCliente || esAviso ? sesion : await requireLiderParaIncidencias();
+  const actor = esCliente ? sesion : await requireLiderParaIncidencias();
   if (actor instanceof NextResponse) return actor;
 
   try {
@@ -163,12 +159,12 @@ export async function POST(request: Request) {
       clientRequestId
     } = body;
 
-    // Un cliente o un aviso no puede autoasignarse ni elegir otro dueño cliente.
-    const assignedToUserId = esCliente || esAviso ? null : (typeof body.assignedToUserId === "string" && body.assignedToUserId ? body.assignedToUserId : null);
-    const assignedTeamId = esCliente || esAviso ? null : (typeof body.assignedTeamId === "string" && body.assignedTeamId ? body.assignedTeamId : null);
+    // Un cliente no puede autoasignarse ni elegir otro dueño cliente.
+    const assignedToUserId = esCliente ? null : (typeof body.assignedToUserId === "string" && body.assignedToUserId ? body.assignedToUserId : null);
+    const assignedTeamId = esCliente ? null : (typeof body.assignedTeamId === "string" && body.assignedTeamId ? body.assignedTeamId : null);
     let clientUserId: string | null = esCliente ? actor.actorId : null;
 
-    if (!esCliente && !esAviso && body.clientUserId !== undefined && body.clientUserId !== null && body.clientUserId !== "") {
+    if (!esCliente && body.clientUserId !== undefined && body.clientUserId !== null && body.clientUserId !== "") {
       if (!esUuid(body.clientUserId)) {
         return NextResponse.json({ error: "El cliente seleccionado no es válido.", campo: "clientUserId" }, { status: 400 });
       }
@@ -191,9 +187,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Faltan datos obligatorios del ticket (título, descripción y departamento)." }, { status: 400 });
     }
 
-    const puedeAceptar = !esCliente && (actor.roles.includes("admin") || actor.roles.includes("pm") || actor.roles.includes("direction"));
+    const puedeAceptar = !esCliente && (actor.roles.includes("admin") || actor.roles.includes("pm"));
 
-    if (!esCategoriaValida(category)) {
+    // Un pedido nuevo solo entra a uno de los 5 departamentos de BAM o a «Otro»; las categorías
+    // municipales del sistema anterior quedan en el catálogo solo para leer los pedidos viejos.
+    if (!esCategoriaDeAlta(category)) {
       const categoriaTexto = typeof category === "string" ? category : "inválida";
       return NextResponse.json(
         { error: `La categoría "${categoriaTexto}" no existe. Elige un departamento de la lista.`, campo: "category" },
@@ -299,7 +297,7 @@ export async function POST(request: Request) {
                 assignedTeamId,
                 eventDate: parsedEventDate,
                 mediaUrls: safeMediaUrls,
-                status: puedeAceptar && !esAviso ? "active" : "pendiente",
+                status: puedeAceptar ? "active" : "pendiente",
                 createdByUserId: actor.actorId,
                 clientRequestId: typeof clientRequestId === "string" ? clientRequestId : null
               })

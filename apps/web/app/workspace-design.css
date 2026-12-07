@@ -38,7 +38,7 @@
 .agenda-pulse button span:last-child { font-size:11px !important; }
 .agenda-pulse button[aria-pressed=true] { background:#faf5e8 !important; border-color:#0c3148 !important; box-shadow:inset 0 3px #d72828 !important; }
 .agenda-entry { border-left-width:4px !important; transition:transform .3s,box-shadow .3s,border-color .3s !important; }
-.agenda-page button { min-height:42px !important; }
+.agenda-page button { min-height:44px !important; }
 
 @media(max-width:767px) {
   .workspace-hero { border-radius:22px !important; padding:24px 20px !important; }
