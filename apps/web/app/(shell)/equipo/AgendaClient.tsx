@@ -121,7 +121,7 @@ export default function AgendaClient({
 
       {!puedeCrear && pestana === "agenda" && (
         <p className="text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5">
-          Las actividades las registra quien lidera tu equipo. Aquí puedes consultarlas y, si te las asignaron, cerrarlas o darles seguimiento.
+          Las actividades las registran administración y los PM. Aquí puedes consultarlas y, si te las asignaron, cerrarlas o darles seguimiento.
         </p>
       )}
 

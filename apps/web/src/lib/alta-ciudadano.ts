@@ -12,7 +12,6 @@ import { getDatabaseClient } from "@/lib/db-client";
 import { crearUnaSolaVez } from "@/lib/idempotencia";
 import { esUuid } from "@/lib/ids";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
-import { processOutboxInline } from "@/lib/outbox";
 import { avisoSiTelefonoRepetido } from "@/lib/telefono-repetido";
 
 /**
@@ -146,7 +145,7 @@ export async function resolverSeccionYMunicipio(entrada: {
 
 export async function registrarCiudadano(actor: ActorContext, e: EntradaCiudadano): Promise<ResultadoAlta> {
   const permiso = requirePermission(actor, Permission.ContactsCreate, permissionChecker);
-  if (!permiso.ok) return rechazo("forbidden", "Tu rol no puede dar de alta ciudadanos.", undefined, 403);
+  if (!permiso.ok) return rechazo("forbidden", "Tu rol no puede registrar contactos.", undefined, 403);
 
   const db = getDatabaseClient();
   const buscar = async (clave: string) =>
@@ -190,11 +189,8 @@ export async function registrarCiudadano(actor: ActorContext, e: EntradaCiudadan
 
   const territorio = await resolverSeccionYMunicipio(e);
   if (!territorio.ok) return rechazo("territorio_invalido", territorio.message, territorio.campo);
-  // Ningún ciudadano sin municipio (C4, D5): quien lo captura sabe dónde vive. Sin nombre, primero va
-  // el error de dominio de siempre.
-  if (displayName && !territorio.sectionId && !territorio.municipio) {
-    return rechazo("municipio_requerido", "Elige el municipio del ciudadano.", "municipality");
-  }
+  // Con una sola sede (Fase 4 del plan de limpieza) la ciudad es opcional: sin ella, la base deja la ficha en
+  // «General» (`fijar_municipio_ciudadano`, 0022), que toda administración ve.
 
   const origen = e.origin ?? "toca_toca";
   if (!(ORIGENES as readonly string[]).includes(origen)) return rechazo("origen_invalido", "Elige el origen del registro de la lista.", "origin");
@@ -282,9 +278,6 @@ export async function registrarCiudadano(actor: ActorContext, e: EntradaCiudadan
       }
     });
     if (!r.ok) return rechazo("solicitud_repetida", "Esta solicitud ya se usó.", undefined, 409);
-    if (!r.repetida) {
-      await processOutboxInline(db);
-    }
     return { ok: true, contactId: r.fila.id, repetido: r.repetida };
   } catch (error) {
     if (!(error instanceof TonalaOsError)) throw error;

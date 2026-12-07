@@ -131,13 +131,14 @@ export { Permission, permissionChecker };
 
 /**
  * Abrir un pedido (o una actividad) a nombre de BAM queda en manos de quien coordina: administración,
- * PM y quien lidere un equipo. Los clientes abren los suyos por su portal. Los avisos de campo del
- * sistema anterior (`/avisar-incidencia`) salieron en la Fase 1 del plan de limpieza.
+ * PM y el especialista al que administración le dio el permiso en «Usuarios y permisos» (Fase 4 del
+ * plan de limpieza: liderar un equipo ya no lo da). Los clientes abren los suyos por su portal. Los
+ * avisos de campo del sistema anterior (`/avisar-incidencia`) salieron en la Fase 1.
  *
  * El mensaje explica el motivo y qué hacer, en vez del "Acceso denegado" a secas que devolvía la
  * comprobación genérica.
  */
-export async function requireLiderParaIncidencias(
+export async function requierePermisoDeAbrirPedidos(
   // La misma regla guarda el alta de actividades (`/api/equipo/tareas`); el mensaje decía
   // «levantar incidencias» también ahí, a quien intentaba registrar una actividad.
   que: "incidencias" | "actividades" = "incidencias"
@@ -146,17 +147,17 @@ export async function requireLiderParaIncidencias(
   if (!actor) return unauthorized();
 
   const alcance = await resolveUserNetworkScope(actor.actorId);
-  if (alcance.isAdmin || alcance.isLeader) return actor;
+  if (alcance.permisos.coordina) return actor;
 
   return NextResponse.json(
     {
-      code: "forbidden_no_es_lider",
+      code: "forbidden_sin_permiso_de_pedidos",
       message:
         que === "actividades"
-          ? "Solo administración, PM o quien lidera un equipo puede registrar actividades. " +
-            "Pídesela a quien lidera tu equipo para que quede registrada a nombre del equipo."
-          : "Solo administración, PM o quien lidera un equipo puede abrir pedidos. " +
-            "Pídeselo a tu PM para que quede registrado a nombre del equipo."
+          ? "Para registrar actividades necesitas el permiso de abrir pedidos, que da administración en " +
+            "«Usuarios y permisos». Mientras tanto, pídele a tu PM que la registre."
+          : "Para abrir pedidos necesitas el permiso que da administración en «Usuarios y permisos». " +
+            "Mientras tanto, pídele a tu PM que lo abra."
     },
     { status: 403 }
   );

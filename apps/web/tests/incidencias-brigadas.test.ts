@@ -118,8 +118,10 @@ beforeAll(async () => {
   }
   adminId = admin.id;
 
+  // Liderar una brigada ya no da poderes (Fase 4 del plan de limpieza): al líder de A administración le
+  // encendió «abre pedidos» en «Usuarios y permisos»; al de B, no.
   await db.insert(schema.userProfiles).values([
-    { id: ids.liderA, email: `lider.a.${sufijo}@prueba.local`, displayName: "Lider Brigada A", roleId: rolBrigadista.id },
+    { id: ids.liderA, email: `lider.a.${sufijo}@prueba.local`, displayName: "Lider Brigada A", roleId: rolBrigadista.id, canOpenOrders: true },
     { id: ids.brigadistaA, email: `brigadista.a.${sufijo}@prueba.local`, displayName: "Brigadista A", roleId: rolBrigadista.id },
     { id: ids.liderB, email: `lider.b.${sufijo}@prueba.local`, displayName: "Lider Brigada B", roleId: rolBrigadista.id }
   ]);
@@ -160,25 +162,33 @@ afterAll(async () => {
 });
 
 describe("Alta de incidencias", () => {
-  it("el especialista que no lidera un equipo no abre pedidos: se retiró «Avisar de una incidencia»", async () => {
+  it("el especialista sin el permiso «abre pedidos» no abre pedidos: se retiró «Avisar de una incidencia»", async () => {
     // Fase 1 del plan de limpieza (diciembre de 2026): el aviso de campo del brigadista ya no existe.
     // El mensaje dice qué hacer, no solo que no se puede.
     const { estado, cuerpo } = await crearIncidencia(actor(ids.brigadistaA), { assignedTeamId: ids.brigadaB, assignedToUserId: ids.liderB });
 
     expect(estado).toBe(403);
-    expect(cuerpo.code).toBe("forbidden_no_es_lider");
+    expect(cuerpo.code).toBe("forbidden_sin_permiso_de_pedidos");
     expect(cuerpo.message).toMatch(/PM/);
+    expect(cuerpo.message).toMatch(/Usuarios y permisos/);
     expect(cuerpo.id).toBeUndefined();
+  });
+
+  it("liderar una brigada sin el permiso tampoco basta (Fase 4)", async () => {
+    const { estado, cuerpo } = await crearIncidencia(actor(ids.liderB));
+
+    expect(estado).toBe(403);
+    expect(cuerpo.code).toBe("forbidden_sin_permiso_de_pedidos");
   });
 
   it("un rol que no es de BAM tampoco", async () => {
     const { estado, cuerpo } = await crearIncidencia(actor(ids.brigadistaA, ["rol-sin-permisos"]));
 
     expect(estado).toBe(403);
-    expect(cuerpo.code).toBe("forbidden_no_es_lider");
+    expect(cuerpo.code).toBe("forbidden_sin_permiso_de_pedidos");
   });
 
-  it("el lider de una brigada si puede, y la incidencia queda pendiente de admision", async () => {
+  it("el especialista con el permiso si puede, y la incidencia queda pendiente de admision", async () => {
     const { estado, cuerpo } = await crearIncidencia(actor(ids.liderA));
 
     expect(estado).toBe(201);

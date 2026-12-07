@@ -87,7 +87,7 @@ export function esEstadoDeProblema(valor: unknown): valor is EstadoDeProblema {
  * (registrar resultados es de la Agenda; la ficha, del Directorio).
  */
 export const FUNCIONES_PARA_REPORTAR: ReadonlyArray<{ clave: string; etiqueta: string; requiere?: PantallaDelPanel }> = [
-  { clave: "funcion:ficha-ciudadano", etiqueta: "La ficha de un ciudadano", requiere: "/crm/contacts" },
+  { clave: "funcion:ficha-ciudadano", etiqueta: "La ficha de un contacto", requiere: "/crm/contacts" },
   { clave: "funcion:resultado", etiqueta: "Registrar el resultado de una visita o actividad", requiere: "/equipo" },
   { clave: "funcion:sin-senal", etiqueta: "Lo que se guarda sin señal" },
   { clave: "funcion:qr", etiqueta: "El QR o la etiqueta de un ticket" },

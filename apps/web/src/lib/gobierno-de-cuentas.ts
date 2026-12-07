@@ -38,7 +38,7 @@ export type Resultado = { ok: true; mensaje?: string } | { ok: false; error: str
 const NO_ES_TUYA: Resultado = {
   ok: false,
   status: 404,
-  error: "Esa cuenta no está a tu cargo: la gobierna el administrador de su municipio o el administrador maestro."
+  error: "Esa cuenta no está a tu cargo: la tuya y la del administrador maestro se cambian desde el servidor."
 };
 const MINIMO_CONTRASENA = 6;
 
@@ -151,7 +151,6 @@ export async function crearCuenta(
     if (!propio.ok) return { ok: false, status: 403, error: propio.motivo };
     municipio = propio.nombre;
   }
-  if (rol.key === "admin" && !municipio) return { ok: false, status: 400, error: "Un administrador municipal necesita municipio." };
 
   const db = getDatabaseClient();
   const [existente] = await db
@@ -218,9 +217,6 @@ export async function cambiarRol(actor: ActorContext, alcance: UserNetworkScope,
   if (!puedeDarRol(alcance, rol.key)) {
     return { ok: false, status: 403, error: rol.key === "admin" ? "Solo el administrador maestro nombra administradores." : "No puedes dar ese rol." };
   }
-  if (rol.key === "admin" && cuenta.municipioTipo !== "municipio" && cuenta.status === "active") {
-    return { ok: false, status: 409, error: "Asígnale municipio antes de hacerla administradora: un administrador municipal gobierna uno." };
-  }
   return conMotivo(async () => {
     await getDatabaseClient().transaction(async (tx) => {
       await tx.update(schema.userProfiles).set({ roleId: rol.id, updatedAt: new Date() }).where(eq(schema.userProfiles.id, userId));
@@ -235,9 +231,6 @@ export async function cambiarEstado(actor: ActorContext, alcance: UserNetworkSco
   if (!cuenta) return NO_ES_TUYA;
   const nuevo = activa ? "active" : "inactive";
   if (cuenta.status === nuevo) return { ok: true };
-  if (activa && cuenta.roleKey === "admin" && cuenta.municipioTipo !== "municipio") {
-    return { ok: false, status: 409, error: "Es un administrador sin municipio: asígnale uno antes de reactivarlo." };
-  }
   return conMotivo(async () => {
     await getDatabaseClient().transaction(async (tx) => {
       await tx.update(schema.userProfiles).set({ status: nuevo, updatedAt: new Date() }).where(eq(schema.userProfiles.id, userId));
@@ -257,6 +250,72 @@ export async function restablecerContrasena(actor: ActorContext, alcance: UserNe
     await auditar(tx, actor, "user.password_reset", userId, null, { contrasena: "restablecida", sesiones: "cerradas" });
   });
   return { ok: true, mensaje: "Contraseña actualizada. Sus sesiones abiertas se cerraron." };
+}
+
+/** Los permisos extra que da administración (0036). Cada uno solo existe para su rol. */
+export type CambioDePermisos = { editaEquipos?: boolean; abrePedidos?: boolean; aceptaSusPedidos?: boolean };
+
+/**
+ * Enciende o apaga los permisos extra de una persona (Fase 4 del plan de limpieza): al PM, editar equipos;
+ * al especialista, abrir pedidos y aceptar los suyos. Solo administración, sobre una cuenta que gobierna, y
+ * solo los del rol que tiene la persona hoy. Queda en la auditoría como `user.permissions_change`.
+ */
+export async function cambiarPermisos(
+  actor: ActorContext,
+  alcance: UserNetworkScope,
+  userId: string,
+  cambios: CambioDePermisos
+): Promise<Resultado> {
+  const cuenta = await gobernada(alcance, userId);
+  if (!cuenta) return NO_ES_TUYA;
+  const [actual] = await getDatabaseClient()
+    .select({
+      canEditTeams: schema.userProfiles.canEditTeams,
+      canOpenOrders: schema.userProfiles.canOpenOrders,
+      canAcceptOwnOrders: schema.userProfiles.canAcceptOwnOrders
+    })
+    .from(schema.userProfiles)
+    .where(eq(schema.userProfiles.id, userId))
+    .limit(1);
+  if (!actual) return NO_ES_TUYA;
+
+  const nuevo = { ...actual };
+  if (cuenta.roleKey === "pm") {
+    if (cambios.abrePedidos !== undefined || cambios.aceptaSusPedidos !== undefined) {
+      return { ok: false, status: 400, error: "Un PM ya abre y acepta pedidos por su rol: solo se le da el permiso de editar equipos." };
+    }
+    if (cambios.editaEquipos !== undefined) nuevo.canEditTeams = cambios.editaEquipos;
+  } else if (cuenta.roleKey === "especialista") {
+    if (cambios.editaEquipos !== undefined) {
+      return { ok: false, status: 400, error: "Editar equipos es un permiso para PM: a un especialista se le dan los de pedidos." };
+    }
+    if (cambios.abrePedidos !== undefined) nuevo.canOpenOrders = cambios.abrePedidos;
+    if (cambios.aceptaSusPedidos !== undefined) nuevo.canAcceptOwnOrders = cambios.aceptaSusPedidos;
+    // Aceptar los propios pedidos solo tiene sentido si los abre: al quitar uno se va el otro.
+    if (!nuevo.canOpenOrders) nuevo.canAcceptOwnOrders = false;
+  } else {
+    return { ok: false, status: 400, error: "Los permisos extra son para PM y especialistas: administración ya los tiene y un cliente no los usa." };
+  }
+
+  if (
+    nuevo.canEditTeams === actual.canEditTeams &&
+    nuevo.canOpenOrders === actual.canOpenOrders &&
+    nuevo.canAcceptOwnOrders === actual.canAcceptOwnOrders
+  ) {
+    return { ok: true };
+  }
+  await getDatabaseClient().transaction(async (tx) => {
+    await tx.update(schema.userProfiles).set({ ...nuevo, updatedAt: new Date() }).where(eq(schema.userProfiles.id, userId));
+    await auditar(
+      tx,
+      actor,
+      "user.permissions_change",
+      userId,
+      { editaEquipos: actual.canEditTeams, abrePedidos: actual.canOpenOrders, aceptaSusPedidos: actual.canAcceptOwnOrders },
+      { editaEquipos: nuevo.canEditTeams, abrePedidos: nuevo.canOpenOrders, aceptaSusPedidos: nuevo.canAcceptOwnOrders }
+    );
+  });
+  return { ok: true, mensaje: "Permisos guardados. Cuentan desde su siguiente clic." };
 }
 
 export async function cerrarSesiones(actor: ActorContext, alcance: UserNetworkScope, userId: string): Promise<Resultado> {
@@ -292,9 +351,6 @@ export async function editarCuenta(
     if (!alcance.isMaster) return { ok: false, status: 403, error: "Solo el administrador maestro cambia a alguien de municipio." };
     const texto = cambios.municipio?.trim().slice(0, 100) ?? "";
     municipio = texto || null;
-    if (!municipio && cuenta.roleKey === "admin" && cuenta.status === "active") {
-      return { ok: false, status: 409, error: "Un administrador municipal activo no puede quedar sin municipio." };
-    }
   }
 
   const general = await idDeGeneral();

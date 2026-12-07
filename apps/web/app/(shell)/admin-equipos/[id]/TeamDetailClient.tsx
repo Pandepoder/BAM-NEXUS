@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Plus, Shield, ArrowLeft, Trash, Trash2, User, Search, MapPin, ArrowRight, UserPlus, CheckCircle, X, Loader2 } from "lucide-react";
+import { Users, Plus, Shield, ArrowLeft, Trash, Trash2, User, Search, ArrowRight, UserPlus, CheckCircle, X, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AvatarPersona } from "@/components/AvatarPersona";
@@ -139,9 +139,7 @@ export default function TeamDetailClient({
     return (
       c.displayName.toLowerCase().includes(term) ||
       (c.phone && c.phone.toLowerCase().includes(term)) ||
-      (c.colony && c.colony.toLowerCase().includes(term)) ||
-      (c.createdByName && c.createdByName.toLowerCase().includes(term)) ||
-      (c.sectionNum && String(c.sectionNum).includes(term))
+      (c.createdByName && c.createdByName.toLowerCase().includes(term))
     );
   });
 
@@ -183,8 +181,6 @@ export default function TeamDetailClient({
                   <strong className="text-gray-800">{team.leaderName || "Sin líder"}</strong>
                 )}
               </span>
-              <span>&bull;</span>
-              <span className="flex items-center gap-1"><MapPin size={12} className="text-rose-500" /> {team.municipality || "Sin municipio asignado"} {team.section ? `· Secc #${team.section}` : ""}</span>
             </p>
           </div>
         </div>
@@ -208,7 +204,7 @@ export default function TeamDetailClient({
       </div>
 
       {/* STATS OVERVIEW CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <Users size={24} />
@@ -229,15 +225,6 @@ export default function TeamDetailClient({
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <MapPin size={24} />
-          </div>
-          <div>
-            <div className="text-base font-black text-gray-900">{team.municipality || "Sin municipio asignado"}</div>
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-wider">{team.section ? `Sección #${team.section}` : "Cobertura Municipal"}</div>
-          </div>
-        </div>
       </div>
 
       {/* TABS NAVIGATION */}
@@ -274,7 +261,7 @@ export default function TeamDetailClient({
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Buscar contacto, colonia o teléfono…"
+                placeholder="Buscar contacto o teléfono…"
                 value={contactSearch}
                 onChange={(e) => setContactSearch(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
@@ -292,7 +279,7 @@ export default function TeamDetailClient({
                   <CheckCircle size={32} />
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 mb-1">
-                  {contactSearch ? "No hay coincidencias con tu búsqueda" : "No hay contactos registrados en esta red"}
+                  {contactSearch ? "No hay coincidencias con tu búsqueda" : "Este equipo aún no registra contactos"}
                 </h3>
                 <p className="text-gray-500 text-xs max-w-md mx-auto mb-6">
                   Todos los contactos que tú o los miembros de este equipo den de alta en el sistema se concentrarán aquí automáticamente.
@@ -311,7 +298,6 @@ export default function TeamDetailClient({
                     <tr className="bg-gray-50 border-b border-gray-100 text-[11px] uppercase tracking-wider font-bold text-gray-500">
                       <th className="p-4 pl-6">Contacto</th>
                       <th className="p-4">Teléfono</th>
-                      <th className="p-4">Colonia / Sección</th>
                       <th className="p-4">Registrado Por</th>
                       <th className="p-4">Fecha de Alta</th>
                       <th className="p-4 text-right pr-6">Ficha</th>
@@ -328,12 +314,6 @@ export default function TeamDetailClient({
                         </td>
                         <td className="p-4 text-gray-600 font-medium">
                           {c.phone || "—"}
-                        </td>
-                        <td className="p-4 text-gray-700">
-                          <div className="font-semibold">{c.colony || "—"}</div>
-                          {c.sectionNum && (
-                            <div className="text-[10px] text-gray-400 font-bold">Secc #{c.sectionNum}</div>
-                          )}
                         </td>
                         <td className="p-4 text-indigo-900 font-semibold">
                           {c.createdByUserId ? (

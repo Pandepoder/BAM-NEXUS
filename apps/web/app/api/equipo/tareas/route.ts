@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { requireLiderParaIncidencias } from "@/lib/authorization";
+import { requierePermisoDeAbrirPedidos } from "@/lib/authorization";
 import { crearActividad } from "@/lib/actividades-servicio";
 import { registrarError } from "@/lib/registro";
 
@@ -38,7 +38,7 @@ const cuerpoCrear = z.object({
 export async function POST(req: Request) {
   // Esta ruta también da de alta incidencias en el mapa, así que exige lo mismo que
   // /api/map/reports: solo quien lidera puede levantarlas.
-  const actor = await requireLiderParaIncidencias("actividades");
+  const actor = await requierePermisoDeAbrirPedidos("actividades");
   if (actor instanceof NextResponse) return actor;
 
   let cuerpo: unknown;

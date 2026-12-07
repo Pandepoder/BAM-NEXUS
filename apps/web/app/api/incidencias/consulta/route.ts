@@ -40,6 +40,6 @@ export async function POST(req: Request) {
     return NextResponse.json(await consultarIncidencias(alcance, leerFiltrosDeIncidencias(cuerpo)));
   } catch (error) {
     registrarError("Error en POST /api/incidencias/consulta", error);
-    return NextResponse.json({ error: "No se pudieron leer las incidencias. Vuelve a intentarlo." }, { status: 500 });
+    return NextResponse.json({ error: "No se pudieron leer los pedidos. Vuelve a intentarlo." }, { status: 500 });
   }
 }

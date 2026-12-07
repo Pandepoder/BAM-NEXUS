@@ -36,9 +36,8 @@ Esta guía describe cómo desplegar **CRM-BAM** en un VPS Ubuntu utilizando Dock
 ## Arquitectura del Despliegue
 
 - **db**: PostgreSQL 16 (atado a `127.0.0.1:54329` para no exponer Postgres a internet).
-- **migrate**: aplica migraciones pendientes (`pnpm db:migrate`) antes de arrancar `web` y `outbox-worker`.
+- **migrate**: aplica migraciones pendientes (`pnpm db:migrate`) antes de arrancar `web`.
 - **web**: Next.js Standalone (API + portal web + portal de clientes en un solo contenedor).
-- **outbox-worker**: procesa eventos en cola (`pnpm outbox:run-once`).
 - **backup**: genera volcados periódicos en `/backups` (`scripts/ops/backup.sh`).
 - **caddy**: proxy inverso HTTPS en los puertos 80/443.
 

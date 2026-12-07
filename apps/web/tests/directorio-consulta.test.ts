@@ -83,8 +83,10 @@ describe("POST /api/directorio/consulta", () => {
     expect(nombres((await consultar("L1", { q: "directorio" })).cuerpo)).toEqual(["zz Ana Directorio"]);
     expect(nombres((await consultar("L2", { q: "directorio" })).cuerpo)).toEqual(["zz Beto Directorio"]);
     expect(nombres((await consultar("D", { q: "directorio" })).cuerpo)).toEqual(["zz Ana Directorio", "zz Beto Directorio"]);
-    // Otra dirección y otro municipio: ni saben que existe.
-    for (const p of ["DB", "AZ", "M3"] as const) expect(nombres((await consultar(p, { q: "ana directorio" })).cuerpo), p).toEqual([]);
+    // Otra cascada o alguien sin mando: ni saben que existe.
+    for (const p of ["DB", "DZ", "M3"] as const) expect(nombres((await consultar(p, { q: "ana directorio" })).cuerpo), p).toEqual([]);
+    // Administración (una sola sede, Fase 4): todo.
+    for (const p of ["AT", "AZ"] as const) expect(nombres((await consultar(p, { q: "directorio" })).cuerpo), p).toEqual(["zz Ana Directorio", "zz Beto Directorio"]);
   });
 
   it("los filtros del cuerpo valen lo mismo que en la pantalla; «Registrados por» de alguien ajeno se ignora", async () => {

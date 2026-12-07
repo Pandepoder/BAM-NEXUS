@@ -220,7 +220,9 @@ export function ListaActividades({
                   <span className="inline-flex items-center gap-1"><CalendarClock size={12} aria-hidden="true" />{formatearFechaHora(a.scheduledAt)}</span>
                   <span className="inline-flex items-center gap-1"><User size={12} aria-hidden="true" />{a.assignedUserName}</span>
                   {a.contactName && <span className="inline-flex items-center gap-1">Contacto: {a.contactName}</span>}
-                  <span className="inline-flex items-center gap-1 min-w-0"><MapPin size={12} aria-hidden="true" /><span className="truncate">{a.locationText || a.location}</span></span>
+                  {(a.locationText || a.location) && (
+                    <span className="inline-flex items-center gap-1 min-w-0"><MapPin size={12} aria-hidden="true" /><span className="truncate">{a.locationText || a.location}</span></span>
+                  )}
                 </div>
                 {paso && (
                   <p className={`mt-2 text-xs font-bold inline-flex items-center gap-1.5 ${paso.alerta ? "text-red-700" : "text-gray-600"}`}>
@@ -246,7 +248,7 @@ export function ListaActividades({
           ) : puedeCrear ? (
             <>
               <p className="font-extrabold text-gray-800">Aquí no hay actividades todavía.</p>
-              <p className="text-sm text-gray-600">Registra una reunión, una visita o una jornada de trabajo y asígnala a tu gente. También puedes cambiar de vista arriba.</p>
+              <p className="text-sm text-gray-600">Registra una reunión, una entrega o una presentación y asígnala a alguien de tu equipo. También puedes cambiar de vista arriba.</p>
               {onNueva && (
                 <button type="button" onClick={onNueva} className="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold cursor-pointer">
                   Nueva actividad
@@ -256,7 +258,7 @@ export function ListaActividades({
           ) : (
             <>
               <p className="font-extrabold text-gray-800">Por ahora no tienes nada asignado aquí.</p>
-              <p className="text-sm text-gray-600">Cuando tu líder te asigne una visita o una reunión, aparecerá en esta lista y en tus recordatorios. Mientras, puedes revisar tus contactos asignados.</p>
+              <p className="text-sm text-gray-600">Cuando administración o un PM te asigne una reunión o una entrega, aparecerá en esta lista y en tus recordatorios. Mientras, puedes revisar tus contactos asignados.</p>
               <a href="/crm/contacts?asignados=mios" className="inline-flex items-center min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold">
                 Ver mis contactos asignados
               </a>

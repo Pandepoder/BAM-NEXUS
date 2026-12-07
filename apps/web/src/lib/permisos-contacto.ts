@@ -45,7 +45,7 @@ export async function exigirAccesoAContacto(
 ): Promise<NextResponse | null> {
   if (await puedeVerContacto(contactId, actorId, roles)) return null;
   return NextResponse.json(
-    { error: "Este ciudadano no pertenece a tu brigada." },
+    { error: "Ese contacto no existe o no está entre los que puedes ver." },
     { status: 404 }
   );
 }

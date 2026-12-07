@@ -29,12 +29,12 @@ export async function darDeBajaCiudadanoAction(contactId: string): Promise<{ ok:
   if (!actor) return { ok: false, error: "Tu sesión terminó. Vuelve a entrar." };
 
   const scope = await resolveUserNetworkScope(actor.actorId);
-  if (!scope.isAdmin) return { ok: false, error: "Solo administración puede dar de baja ciudadanos del padrón." };
+  if (!scope.isAdmin) return { ok: false, error: "Solo administración puede dar de baja contactos del directorio." };
   // Un administrador municipal, solo a los que ve: los de su municipio y los de su gente (etapa 6).
-  if (!esUuid(contactId) || !(await veCiudadano(scope, contactId))) return { ok: false, error: "Ese ciudadano no existe." };
+  if (!esUuid(contactId) || !(await veCiudadano(scope, contactId))) return { ok: false, error: "Ese contacto no existe." };
 
   try {
-    if (!(await darDeBajaCiudadano(contactId, actor))) return { ok: false, error: "Ese ciudadano no existe." };
+    if (!(await darDeBajaCiudadano(contactId, actor))) return { ok: false, error: "Ese contacto no existe." };
   } catch (error) {
     registrarError("Failed to deactivate contact", error);
     return { ok: false, error: "No se pudo dar de baja. Intenta de nuevo." };

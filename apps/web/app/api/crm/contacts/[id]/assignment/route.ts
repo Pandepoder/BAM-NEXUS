@@ -4,7 +4,6 @@ import { assignResponsible } from "@tonala/modules/assignments/application";
 
 import { createAssignmentsMutationsDependencies } from "@/lib/crm-deps";
 import { getDatabaseClient } from "@/lib/db-client";
-import { processOutboxInline } from "@/lib/outbox";
 import { exigirAccesoAContacto } from "@/lib/permisos-contacto";
 import { permissionChecker, resultToResponse } from "@/lib/api-helpers";
 import { Permission, requireActorPermission } from "@/lib/authorization";
@@ -33,7 +32,7 @@ export async function POST(
   const alcance = await resolveUserNetworkScope(actor.actorId);
   if (!alcance.isMaster && !(alcance.commandUserIds ?? []).includes(body.assignedUserId)) {
     return NextResponse.json(
-      { error: "Solo puedes asignar ciudadanos a personas de tu estructura." },
+      { error: "Solo puedes asignar contactos a personas de tu equipo." },
       { status: 403 }
     );
   }
@@ -48,10 +47,6 @@ export async function POST(
     logger: new DevelopmentLogger(),
     permissionChecker
   });
-
-  if (result.ok) {
-    await processOutboxInline(db);
-  }
 
   return resultToResponse(result);
 }

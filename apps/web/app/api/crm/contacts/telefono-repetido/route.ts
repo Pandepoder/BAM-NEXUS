@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const actor = await actorFromSession();
   if (!actor) return unauthorized();
   if (!requirePermission(actor, Permission.ContactsCreate, permissionChecker).ok) {
-    return NextResponse.json({ code: "forbidden", message: "Tu rol no puede dar de alta ciudadanos." }, { status: 403 });
+    return NextResponse.json({ code: "forbidden", message: "Tu rol no puede registrar contactos." }, { status: 403 });
   }
   const limite = checkRateLimit(`telefono-repetido:${actor.actorId}`, TOPE_POR_HORA, 60 * 60 * 1000);
   if (!limite.allowed) return rateLimitResponse(limite);

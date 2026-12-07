@@ -1,6 +1,6 @@
 import { schema } from "@tonala/shared/database";
 import {
-  and, asc, desc, eq, gte, ilike, inArray, isNull, lt, or, sql, type SQL
+  and, asc, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, or, sql, type SQL
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -58,7 +58,7 @@ export function crearContexto(alcance: UserNetworkScope): ContextoBitacora {
     alcance,
     esAdministracion: alcance.isAdmin,
     veTodo: alcance.isMaster,
-    puedeAsignar: alcance.isAdmin || alcance.isLeader,
+    puedeAsignar: alcance.permisos.coordina,
     personas: alcance.isMaster ? null : alcance.teammateUserIds
   };
 }
@@ -138,6 +138,13 @@ function personaObjetivo(ctx: ContextoBitacora, f: FiltrosBitacora): string | un
   return undefined;
 }
 
+/**
+ * La Agenda lleva actividades: las que tienen tipo. Los pedidos comparten tabla pero no tienen tipo y viven en la
+ * bandeja, que usa la regla inversa (`condicionDeIncidencias`). Sin esto, un pedido sin fecha salía en «Próximas»
+ * como «Programada para 31 dic 1969» y contaba en la insignia de la Agenda.
+ */
+const soloActividades = (): SQL => isNotNull(schema.eventReports.activityTypeId);
+
 function condicionAlcanceEventos(ctx: ContextoBitacora, objetivo: string | undefined): SQL | undefined {
   const er = schema.eventReports;
   // Una incidencia asignada a mi brigada es trabajo mío aunque no lleve mi nombre.
@@ -215,7 +222,7 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
   const visibles = contactIdRestriction(await contactosVisibles(ctx.alcance));
   const alcanceEv = condicionAlcanceEventos(ctx, objetivo);
 
-  const condEv = (vista: VistaBitacora | null) => and(alcanceEv, ...condicionesEvento(f, ahora, vista));
+  const condEv = (vista: VistaBitacora | null) => and(soloActividades(), alcanceEv, ...condicionesEvento(f, ahora, vista));
 
   const contarEv = async (vista: VistaBitacora | null) => {
     const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(er).where(condEv(vista));
@@ -284,7 +291,8 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
   const itemsEv: ActividadItem[] = filasEv.map((r) => {
     const fecha = r.fecha ?? new Date(0);
     const tipo = r.tipoId ? { id: r.tipoId, nombre: r.tipoNombre!, clave: r.tipoClave, color: r.tipoColor } : null;
-    const seccion = r.sectionNum ? `Sección #${r.sectionNum}${r.municipality ? ` (${r.municipality})` : ""}` : r.municipality || "Sin ubicación";
+    // Solo las actividades del sistema anterior traen sección; las de BAM dicen su lugar en `locationText`.
+    const seccion = r.sectionNum ? `Sección #${r.sectionNum}` : "";
     return {
       id: r.id,
       status: r.status,
@@ -309,8 +317,8 @@ export async function consultarBitacora(ctx: ContextoBitacora, f: FiltrosBitacor
       closedAt: r.closedAt ? r.closedAt.toISOString() : null,
       closedByName: r.cerradorNombre,
       assignedUserId: r.assignedToUserId,
-      // Sin responsable individual pero con equipo: la brigada responde por ella.
-      assignedUserName: r.asignadoNombre || (r.equipoNombre ? `Brigada: ${r.equipoNombre}` : "Sin asignar"),
+      // Sin responsable individual pero con equipo: el equipo responde por ella.
+      assignedUserName: r.asignadoNombre || (r.equipoNombre ? `Equipo: ${r.equipoNombre}` : "Sin asignar"),
       createdByName: r.creadorNombre,
       sectionId: r.sectionId,
       sectionNum: r.sectionNum,
@@ -371,6 +379,7 @@ export async function resumenBitacora(
           .from(er)
           .leftJoin(schema.activityCatalogOptions, eq(er.activityTypeId, schema.activityCatalogOptions.id))
           .where(and(
+            soloActividades(),
             inArray(responsable, ids),
             periodo.desde ? gte(er.eventDate, periodo.desde) : undefined,
             periodo.hasta ? lt(er.eventDate, periodo.hasta) : undefined
@@ -440,7 +449,7 @@ export async function resumenBitacora(
     })
     .sort((x, y) => (y.totalActivities + y.contactsCount) - (x.totalActivities + x.contactsCount));
 
-  const alcanceTxt = ctx.veTodo ? "toda la organización" : ctx.esAdministracion ? "tu municipio" : "las personas de tu estructura";
+  const alcanceTxt = ctx.veTodo || ctx.esAdministracion ? "toda la organización" : "tu equipo";
   const periodoTxt = f.desde || f.hasta ? `del ${f.desde ?? "inicio"} al ${f.hasta ?? "hoy"}` : "todo el historial";
   return {
     lideres,

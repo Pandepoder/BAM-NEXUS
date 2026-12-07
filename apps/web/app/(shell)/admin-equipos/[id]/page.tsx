@@ -1,4 +1,5 @@
 import { contactosVisibles, contactIdRestriction } from "@/lib/contact-visibility";
+import { condicionDePersonasQuePuedeSumar } from "@/lib/integrantes-equipo";
 import { puedeEditarEquipo } from "@/lib/permisos-equipos";
 import { getServerSession } from "@/lib/session-server";
 import { getDatabaseClient } from "@/lib/db-client";
@@ -46,9 +47,9 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ id:
   // cascada de mando, así que una dirección entra a las brigadas que cuelgan de su coordinación;
   // antes había que figurar como líder o integrante y esas brigadas quedaban cerradas.
   const networkScope = await resolveUserNetworkScope(session.userId);
-  // Administración que gobierna este equipo: el maestro, cualquiera; un administrador municipal, los
-  // de su municipio (etapa 6).
-  const administraElEquipo = networkScope.isAdmin && puedeEditarEquipo(networkScope, id);
+  // Quien gobierna este equipo: administración (el maestro, cualquiera; un administrador municipal, los de
+  // su municipio) y el PM con el permiso de editar equipos. Su líder ya no (Fase 4 del plan de limpieza).
+  const administraElEquipo = puedeEditarEquipo(networkScope, id);
   if (!networkScope.isMaster && !networkScope.teamIds.includes(id)) {
     redirect("/admin-equipos");
   }
@@ -147,20 +148,10 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ id:
       displayName: schema.userProfiles.displayName
     })
     .from(schema.userProfiles)
-    // El maestro elige entre todas las personas activas; un administrador municipal, entre las de su
-    // municipio. El líder, solo entre las que él invitó: no recorre el padrón completo ni suma gente de
-    // otra estructura.
-    .where(and(
-      eq(schema.userProfiles.status, "active"),
-      networkScope.isMaster
-        ? undefined
-        : administraElEquipo
-          ? inArray(schema.userProfiles.id, networkScope.allowedUserIds ?? [session.userId])
-          : or(eq(schema.userProfiles.invitedByUserId, session.userId), eq(schema.userProfiles.parentEnlaceId, session.userId))
-    ));
+    // La misma regla que la API (`lib/integrantes-equipo.ts`): personas activas de BAM que ve, sin clientes.
+    .where(and(eq(schema.userProfiles.status, "active"), condicionDePersonasQuePuedeSumar(networkScope)));
 
-  const esLiderDelEquipo = team.leaderId === session.userId;
-  const availableUsers = administraElEquipo || esLiderDelEquipo ? await availableUsersQuery : [];
+  const availableUsers = administraElEquipo ? await availableUsersQuery : [];
   const filteredUsers = availableUsers.filter(u => !memberUserIds.includes(u.id));
 
   // Las solicitudes se muestran aparte y arriba: son las únicas que piden una
@@ -180,8 +171,8 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ id:
       joinedAt: m.joinedAt ? new Date(m.joinedAt).toISOString() : null
     }));
 
-  // Integrantes y solicitudes pendientes históricas: administración o líder de este equipo.
-  const puedeGestionar = administraElEquipo || esLiderDelEquipo;
+  // Integrantes y solicitudes pendientes históricas: quien gobierna el equipo.
+  const puedeGestionar = administraElEquipo;
 
   return (
     <>

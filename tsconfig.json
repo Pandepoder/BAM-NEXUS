@@ -17,9 +17,6 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["apps/web/src/*"],
-      "@tonala/shared/projections/public": ["packages/shared/projections/public.ts"],
-      "@tonala/shared/projections": ["packages/shared/projections/public.ts"],
-      "@tonala/shared/projections/infrastructure": ["packages/shared/projections/infrastructure/index.ts"],
       "@tonala/modules/*/domain": ["packages/modules/*/domain/index.ts"],
       "@tonala/modules/*/application": ["packages/modules/*/application/index.ts"],
       "@tonala/modules/*/infrastructure": ["packages/modules/*/infrastructure/index.ts"],

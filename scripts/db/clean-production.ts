@@ -2,8 +2,7 @@ import "dotenv/config";
 import pg from "pg";
 import argon2 from "argon2";
 import { loadAppEnv } from "../../packages/config/index.js";
-import { roleSeeds, catalogSeed, colonySeeds } from "./seed-data.js";
-import { METROPOLITAN_SECTIONS } from "./generate-metropolitan-sections.js";
+import { roleSeeds } from "./seed-data.js";
 import { confirmDestructiveOperation } from "./confirm-destructive.js";
 import { resolveMasterAdminCredentials } from "./master-admin-credentials.js";
 
@@ -12,7 +11,6 @@ import { resolveMasterAdminCredentials } from "./master-admin-credentials.js";
  * Leaves the database completely pristine for a real election/campaign deployment:
  * - Cleans test incidents, test contacts, test visits, test outbox, and mock accounts.
  * - Seeds all official system roles.
- * - Seeds official INE Metropolitan Sections (Tonalá, GDL, Zapopan, Tlaquepaque, etc.) & Colonies.
  * - Creates 1 single Master Admin account configured via ADMIN_EMAIL / ADMIN_PASSWORD.
  */
 async function cleanProductionDatabase() {
@@ -74,72 +72,9 @@ async function cleanProductionDatabase() {
       );
     }
 
-    console.log("3. Sembrando catálogo base de colonias...");
-    const catalog = await pool.query<{ id: string }>(
-      `
-        INSERT INTO catalog_versions (catalog_type, source_name, source_version)
-        VALUES ($1, $2, $3)
-        ON CONFLICT (catalog_type, source_name, source_version)
-        DO UPDATE SET imported_at = catalog_versions.imported_at
-        RETURNING id
-      `,
-      [catalogSeed.catalogType, catalogSeed.sourceName, catalogSeed.sourceVersion]
-    );
-    const catalogVersionId = catalog.rows[0]?.id;
+    // Sin cartografía (Fase 4 del plan de limpieza): ya no se siembran colonias ni secciones electorales.
 
-    const colonyIdMap = new Map<string, string>();
-    for (const colony of colonySeeds) {
-      const res = await pool.query<{ id: string }>(
-        `
-          INSERT INTO colonies (catalog_version_id, name, postal_code, municipality)
-          VALUES ($1, $2, $3, $4)
-          ON CONFLICT (catalog_version_id, name, municipality) DO UPDATE 
-          SET status = 'active', postal_code = EXCLUDED.postal_code, municipality = EXCLUDED.municipality
-          RETURNING id
-        `,
-        [catalogVersionId, colony.name, colony.postalCode, colony.municipality]
-      );
-      if (res.rows[0]) {
-        colonyIdMap.set(colony.name, res.rows[0].id);
-      }
-    }
-
-    // Antes este paso calculaba un polígono aproximado para cada sección y lo escribía encima
-    // del contorno real. De ahí salían los cuadrados que se montaban sobre las secciones del
-    // INE en el mapa, y las cajas de kilómetros que se tragaban los puntos del GPS. Ahora solo
-    // se da de alta el número de sección y su liga con las colonias; la geometría la pone
-    // `pnpm db:load-jalisco`, que trae los 3,787 contornos oficiales.
-    console.log("4. Dando de alta las secciones del AMG y su liga con las colonias...");
-    for (const sec of METROPOLITAN_SECTIONS) {
-      const secRes = await pool.query<{ id: string }>(
-        `
-          INSERT INTO electoral_sections (section_num)
-          VALUES ($1)
-          ON CONFLICT (section_num) DO UPDATE
-          SET section_num = EXCLUDED.section_num
-          RETURNING id
-        `,
-        [sec.sectionNum]
-      );
-      const sectionId = secRes.rows[0]?.id;
-      if (sectionId && sec.colonies) {
-        for (const colonyName of sec.colonies) {
-          const colId = colonyIdMap.get(colonyName);
-          if (colId) {
-            await pool.query(
-              `
-                INSERT INTO section_colonies (section_id, colony_id)
-                VALUES ($1, $2)
-                ON CONFLICT (section_id, colony_id) DO NOTHING
-              `,
-              [sectionId, colId]
-            );
-          }
-        }
-      }
-    }
-
-    console.log("5. Creando cuenta de Administrador Maestro...");
+    console.log("3. Creando cuenta de Administrador Maestro...");
     const { email: adminEmail, password: adminPassword } = adminMaestro;
     const passwordHash = await argon2.hash(adminPassword, { type: argon2.argon2id });
 

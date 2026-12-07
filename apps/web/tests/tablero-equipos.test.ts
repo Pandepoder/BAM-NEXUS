@@ -16,12 +16,11 @@ import { crearBaseDesechable } from "./base-desechable";
 
 /**
  * El tablero de /admin-equipos y la API de integrantes, contra una base desechable. El tablero solo debe
- * ofrecer lo que la API acepta:
+ * ofrecer lo que la API acepta. Desde la Fase 4 del plan de limpieza (una sola sede, permisos por persona):
  *
- * - una administradora municipal ve como columnas los equipos de su municipio y puede sumar a la gente de
- *   su municipio, no a la de otro;
- * - un líder, solo su equipo, y solo a quien él invitó;
- * - el maestro, todo.
+ * - administración, cualquiera: todos los equipos y toda la gente de BAM, nunca un cliente;
+ * - el PM, solo si administración le encendió «Editar equipos»: todos los equipos y la gente que ve;
+ * - liderar un equipo ya no da permiso sobre él.
  */
 
 const sesion: { actor: ActorContext | null } = { actor: null };
@@ -37,8 +36,8 @@ const { resolveUserNetworkScope } = await import("@/lib/network-hierarchy");
 
 const id = (): string => crypto.randomUUID();
 const db = () => getDatabaseClient();
-const u = { A: id(), L: id(), L2: id(), B: id(), X: id(), Z: id(), LZ: id() };
-const equipo = { T: id(), T2: id(), TZ: id() };
+const u = { A: id(), P: id(), PE: id(), L: id(), B: id(), C: id() };
+const equipo = { T: id(), T2: id() };
 let maestro = "";
 let base: Awaited<ReturnType<typeof crearBaseDesechable>>;
 
@@ -60,28 +59,25 @@ const quitar = async (teamId: string, userId: string) =>
 beforeAll(async () => {
   base = await crearBaseDesechable("tablero");
   const roles = Object.fromEntries((await db().select({ id: schema.roles.id, key: schema.roles.key }).from(schema.roles)).map((r) => [r.key, r.id]));
-  const persona = (pid: string, nombre: string, rol: string, municipio: string, invitadoPor: string | null = null) => ({
+  const persona = (pid: string, nombre: string, rol: string, editaEquipos = false) => ({
     id: pid,
     email: `zz-${nombre}-${pid.slice(0, 6)}@prueba.local`,
     displayName: `zz-${nombre}`,
     roleId: roles[rol]!,
     status: "active",
-    municipality: municipio,
-    invitedByUserId: invitadoPor
+    canEditTeams: editaEquipos
   });
   await db().insert(schema.userProfiles).values([
-    persona(u.A, "admin-tonala", "admin", "Tonalá"),
-    persona(u.L, "lider", "especialista", "Tonalá"),
-    persona(u.L2, "lider-2", "especialista", "Tonalá"),
-    persona(u.LZ, "lider-zapopan", "especialista", "Zapopan"),
-    persona(u.B, "invitada-por-l", "especialista", "Tonalá", u.L),
-    persona(u.X, "no-invitada", "especialista", "Tonalá"),
-    persona(u.Z, "de-zapopan", "especialista", "Zapopan")
+    persona(u.A, "admin", "admin"),
+    persona(u.P, "pm-sin-permiso", "pm"),
+    persona(u.PE, "pm-con-permiso", "pm", true),
+    persona(u.L, "lider", "especialista"),
+    persona(u.B, "especialista", "especialista"),
+    persona(u.C, "cliente", "cliente")
   ]);
   await db().insert(schema.teams).values([
-    { id: equipo.T, name: "zz-Brigada T", leaderId: u.L, municipality: "Tonalá" },
-    { id: equipo.T2, name: "zz-Brigada T2", leaderId: u.L2, municipality: "Tonalá" },
-    { id: equipo.TZ, name: "zz-Brigada Z", leaderId: u.LZ, municipality: "Zapopan" }
+    { id: equipo.T, name: "zz-Equipo T", leaderId: u.L },
+    { id: equipo.T2, name: "zz-Equipo T2", leaderId: u.L }
   ]);
   const [m] = await db().select({ id: schema.userProfiles.id }).from(schema.userProfiles).where(eq(schema.userProfiles.isMasterAdmin, true));
   if (!m) throw new Error("La semilla debía dejar un administrador maestro");
@@ -96,41 +92,41 @@ afterAll(async () => {
 const nuestros = (ids: string[]) => ids.filter((x) => Object.values(u).includes(x) || Object.values(equipo).includes(x)).sort();
 
 describe("tablero de equipos", () => {
-  it("la administradora municipal: los equipos de su municipio y la gente de su municipio", async () => {
-    const t = await tableroDeEquipos(await resolveUserNetworkScope(u.A), u.A);
+  it("administración (una sola sede): todos los equipos y toda la gente de BAM, sin clientes", async () => {
+    const t = await tableroDeEquipos(await resolveUserNetworkScope(u.A));
     expect(nuestros(t.columnas.map((c) => c.id))).toEqual([equipo.T, equipo.T2].sort());
     const disponibles = t.disponibles.map((p) => p.id);
-    expect(disponibles).toEqual(expect.arrayContaining([u.L, u.L2, u.B, u.X]));
-    expect(disponibles).not.toContain(u.Z);
-    expect(disponibles).not.toContain(u.LZ);
-    const b = t.disponibles.find((p) => p.id === u.B)!;
-    expect(b.equipos).toBe(0);
-    expect(t.disponibles.find((p) => p.id === u.L)!.equipos).toBe(1); // al frente de T
+    expect(disponibles).toEqual(expect.arrayContaining([u.P, u.PE, u.L, u.B]));
+    expect(disponibles).not.toContain(u.C);
+    expect(t.disponibles.find((p) => p.id === u.L)!.equipos).toBe(2); // al frente de T y de T2
   });
 
-  it("el líder: solo su equipo, y solo a quien invitó", async () => {
-    const t = await tableroDeEquipos(await resolveUserNetworkScope(u.L), u.L);
-    expect(t.columnas.map((c) => c.id)).toEqual([equipo.T]);
-    expect(t.columnas[0]!.lider?.id).toBe(u.L);
-    expect(t.disponibles.map((p) => p.id)).toEqual([u.B]);
+  it("el PM sin «Editar equipos» no gestiona ninguno; con el permiso, todos y la gente que ve", async () => {
+    expect(await tableroDeEquipos(await resolveUserNetworkScope(u.P))).toEqual({ columnas: [], disponibles: [] });
+    const t = await tableroDeEquipos(await resolveUserNetworkScope(u.PE));
+    expect(nuestros(t.columnas.map((c) => c.id))).toEqual([equipo.T, equipo.T2].sort());
+    const disponibles = t.disponibles.map((p) => p.id);
+    expect(disponibles).toEqual(expect.arrayContaining([u.L, u.B, u.P]));
+    expect(disponibles).not.toContain(u.C);
+    expect(disponibles).not.toContain(u.A); // el PM no ve a administración
   });
 
-  it("el maestro: todos los equipos y toda la gente", async () => {
-    const t = await tableroDeEquipos(await resolveUserNetworkScope(maestro), maestro);
-    expect(nuestros(t.columnas.map((c) => c.id))).toEqual([equipo.T, equipo.T2, equipo.TZ].sort());
-    expect(t.disponibles.map((p) => p.id)).toEqual(expect.arrayContaining([u.Z, u.X, u.B]));
+  it("liderar un equipo ya no da permiso sobre él", async () => {
+    const scope = await resolveUserNetworkScope(u.L);
+    expect(await tableroDeEquipos(scope)).toEqual({ columnas: [], disponibles: [] });
+    expect((await permisoSobreIntegrantes(u.L, equipo.T, scope)).ok).toBe(false);
   });
 
   it("todo lo que ofrece el tablero lo acepta la API, y nada más", async () => {
-    for (const actorId of [u.A, u.L, maestro]) {
+    for (const actorId of [u.A, u.PE, maestro]) {
       const scope = await resolveUserNetworkScope(actorId);
-      const t = await tableroDeEquipos(scope, actorId);
+      const t = await tableroDeEquipos(scope);
       const ofrecidos = new Set(t.disponibles.map((p) => p.id));
       for (const col of t.columnas.filter((c) => Object.values(equipo).includes(c.id))) {
         const permiso = await permisoSobreIntegrantes(actorId, col.id, scope);
         expect(permiso.ok).toBe(true);
         for (const persona of Object.values(u)) {
-          const motivo = await motivoParaNoSumar(permiso, actorId, persona);
+          const motivo = await motivoParaNoSumar(permiso, persona);
           expect({ actorId, persona, acepta: motivo === null }).toEqual({ actorId, persona, acepta: ofrecidos.has(persona) });
         }
       }
@@ -139,31 +135,37 @@ describe("tablero de equipos", () => {
 });
 
 describe("API de integrantes", () => {
-  it("el líder suma y quita a quien invitó; a nadie más", async () => {
+  it("el líder ya no suma ni quita en su equipo", async () => {
     como(u.L, "especialista");
-    expect(await sumar(equipo.T, u.X)).toBe(403);
+    expect(await sumar(equipo.T, u.B)).toBe(403);
+    expect(await quitar(equipo.T, u.L)).toBe(403);
+  });
+
+  it("el PM: sin el permiso, 403; con él, suma y quita, pero nunca a un cliente", async () => {
+    como(u.P, "pm");
+    expect(await sumar(equipo.T, u.B)).toBe(403);
+    como(u.PE, "pm");
+    expect(await sumar(equipo.T, u.C)).toBe(403);
     expect(await sumar(equipo.T, u.B)).toBe(200);
     expect(await sumar(equipo.T, u.B)).toBe(400); // ya es integrante
-    expect(await sumar(equipo.T2, u.B)).toBe(403); // no es su equipo
     expect(await quitar(equipo.T, u.B)).toBe(200);
   });
 
-  it("la administradora de Tonalá no suma a gente de Zapopan ni toca equipos de Zapopan", async () => {
+  it("administración suma a cualquiera de BAM en cualquier equipo; a un cliente, no", async () => {
     como(u.A, "admin");
-    expect(await sumar(equipo.T, u.Z)).toBe(403);
-    expect(await sumar(equipo.TZ, u.X)).toBe(403);
-    expect(await sumar(equipo.T2, u.X)).toBe(200);
+    expect(await sumar(equipo.T, u.C)).toBe(403);
+    expect(await sumar(equipo.T2, u.B)).toBe(200);
     // Sumar no saca de otro equipo: queda en los dos.
-    expect(await sumar(equipo.T, u.X)).toBe(200);
-    const filas = await db().select().from(schema.teamMembers).where(eq(schema.teamMembers.userId, u.X));
+    expect(await sumar(equipo.T, u.B)).toBe(200);
+    const filas = await db().select().from(schema.teamMembers).where(eq(schema.teamMembers.userId, u.B));
     expect(filas.map((f) => f.teamId).sort()).toEqual([equipo.T, equipo.T2].sort());
-    expect(await quitar(equipo.T, u.X)).toBe(200);
-    expect(await quitar(equipo.T2, u.X)).toBe(200);
+    expect(await quitar(equipo.T, u.B)).toBe(200);
+    expect(await quitar(equipo.T2, u.B)).toBe(200);
   });
 
-  it("el maestro suma a cualquiera en cualquier equipo", async () => {
+  it("el maestro suma a cualquiera de BAM en cualquier equipo", async () => {
     como(maestro, "admin", true);
-    expect(await sumar(equipo.TZ, u.X)).toBe(200);
-    expect(await quitar(equipo.TZ, u.X)).toBe(200);
+    expect(await sumar(equipo.T2, u.P)).toBe(200);
+    expect(await quitar(equipo.T2, u.P)).toBe(200);
   });
 });

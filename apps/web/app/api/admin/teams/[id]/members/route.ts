@@ -33,11 +33,11 @@ export async function POST(
 
     const permiso = await permisoSobreIntegrantes(actor.actorId, id);
     if (!permiso.ok) {
-      return NextResponse.json({ error: "Solo administración o el líder de este equipo pueden modificar integrantes" }, { status: 403 });
+      return NextResponse.json({ error: "Solo administración, o un PM con el permiso de editar equipos, cambia los integrantes." }, { status: 403 });
     }
     // Un administrador municipal suma solo a personas de su municipio (etapa 6); el líder, solo a
     // personas activas que él invitó.
-    const motivo = await motivoParaNoSumar(permiso, actor.actorId, userId);
+    const motivo = await motivoParaNoSumar(permiso, userId);
     if (motivo) return NextResponse.json({ error: motivo }, { status: 403 });
 
     await db.insert(schema.teamMembers).values({
@@ -86,7 +86,7 @@ export async function DELETE(
 
     const permiso = await permisoSobreIntegrantes(actor.actorId, id);
     if (!permiso.ok) {
-      return NextResponse.json({ error: "Solo administración o el líder de este equipo pueden modificar integrantes" }, { status: 403 });
+      return NextResponse.json({ error: "Solo administración, o un PM con el permiso de editar equipos, cambia los integrantes." }, { status: 403 });
     }
 
     await db.delete(schema.teamMembers)

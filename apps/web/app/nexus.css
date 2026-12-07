@@ -511,6 +511,8 @@ div.mobile-drawer .side-section-title {
 .nx-seguimiento__etiquetas span:last-child { text-align: right; }
 .nx-revision > div { min-width: 0; }
 .nx-revision__enlace { min-width: 0; }
+/* La columna de la lista no crece con el título: sin esto, a 375 px los renglones se salían 49 px de la tarjeta. */
+.nx-revision__lista { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 479px) {
   .nx-revision { flex-direction: column; gap: 10px; padding: 16px; }
   .nx-revision__accion { font-size: 0; gap: 0; }

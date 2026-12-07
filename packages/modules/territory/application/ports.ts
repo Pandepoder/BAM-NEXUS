@@ -1,6 +1,6 @@
 import { type ActorContext, type PermissionChecker } from "@tonala/shared/auth";
 import { type ContactsReader } from "@tonala/modules/contacts/contracts";
-import { type TerritoryReader, type ContactTerritorySummary } from "../contracts/index.js";
+import { type ContactTerritorySummary } from "../contracts/index.js";
 import { type TonalaOsError } from "@tonala/shared/errors";
 import { type Clock, type EntityId, type Result } from "@tonala/shared/kernel";
 import { type Logger } from "@tonala/shared/observability";
@@ -50,12 +50,6 @@ export interface OutboxWriter {
 export interface IdGenerator {
   newId(): EntityId;
 }
-
-export type GetSectionStatsDependencies = Readonly<{
-  territoryReader: TerritoryReader;
-  logger: Logger;
-  permissionChecker: PermissionChecker;
-}>;
 
 export type LinkContactToColonyDependencies = Readonly<{
   contactsReader: ContactsReader;

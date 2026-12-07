@@ -59,7 +59,7 @@ async function exportar(q: string | null) {
   const [{ total } = { total: 0 }] = await db.select({ total: count() }).from(schema.contacts).where(and(...conditions));
   if (total > tope) {
     return new Response(
-      `Son ${total.toLocaleString("es-MX")} ciudadanos y una exportación lleva como máximo ${tope.toLocaleString("es-MX")}. ` +
+      `Son ${total.toLocaleString("es-MX")} contactos y una exportación lleva como máximo ${tope.toLocaleString("es-MX")}. ` +
         "Acota la búsqueda del Directorio y vuelve a exportar.",
       { status: 413, headers: { "Content-Type": "text/plain; charset=utf-8" } }
     );
@@ -129,7 +129,7 @@ async function exportar(q: string | null) {
   return new Response(bom + csvString, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="padron_ciudadano_${new Date().toISOString().split('T')[0]}.csv"`
+      "Content-Disposition": `attachment; filename="directorio_contactos_${new Date().toISOString().split('T')[0]}.csv"`
     }
   });
 }

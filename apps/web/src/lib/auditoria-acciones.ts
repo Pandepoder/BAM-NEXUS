@@ -18,6 +18,7 @@ export const ACCIONES: Record<string, string> = {
   "user.deactivate": "Cuenta dada de baja",
   "user.password_reset": "Contraseña restablecida",
   "user.sessions_closed": "Sesiones cerradas",
+  "user.permissions_change": "Cambio de permisos",
   "user.rename": "Cambio de nombre",
   "user.municipality_change": "Cambio de municipio",
   "user.daily_goal_set": "Meta del día fijada",
@@ -81,12 +82,8 @@ export const ACCIONES: Record<string, string> = {
 /** Grupos del filtro de la pantalla: prefijos de acción. */
 export const GRUPOS_DE_ACCIONES = [
   { clave: "cuentas", etiqueta: "Cuentas y privilegios", prefijos: ["user.", "admin."] },
-  { clave: "municipios", etiqueta: "Municipios", prefijos: ["municipality.", "user.municipality_change"] },
   { clave: "consultas", etiqueta: "Consultas del maestro", prefijos: ["master.view"] },
   { clave: "exportaciones", etiqueta: "Exportaciones", prefijos: ["contacts.export"] },
   { clave: "padron", etiqueta: "Contactos", prefijos: ["contacts."] },
-  { clave: "incidencias", etiqueta: "Tickets, agenda y citas", prefijos: ["incidents.", "tickets.", "agenda.", "citas."] },
-  { clave: "escucha", etiqueta: "Escucha Social", prefijos: ["social."] },
-  { clave: "estructura", etiqueta: "Estructura Electoral", prefijos: ["electoral."] },
-  { clave: "logistica", etiqueta: "Logística", prefijos: ["inventory."] }
+  { clave: "incidencias", etiqueta: "Pedidos, agenda y citas", prefijos: ["incidents.", "tickets.", "agenda.", "citas."] }
 ] as const;

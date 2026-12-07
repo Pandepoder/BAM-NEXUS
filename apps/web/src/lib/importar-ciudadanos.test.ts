@@ -4,24 +4,28 @@ import {
   COLUMNAS,
   TITULOS_DE_LA_PLANTILLA,
   TOPE_DE_RENGLONES,
-  coordenadasDelRenglon,
   emparejarEncabezados,
   fechaDelRenglon,
   leerRenglones,
   nombreDelRenglon,
   repetidosEnElArchivo,
-  seccionDelRenglon,
   telefonoDeDiezDigitos,
   textoDeCelda
 } from "./importar-ciudadanos";
 
-/** Importar ciudadanos desde Excel: lo que se decide sin la base (columnas, teléfonos, fechas, coordenadas). */
+/** Importar contactos desde Excel: lo que se decide sin la base (columnas, teléfonos, correos, fechas). */
 
 describe("las columnas del Excel", () => {
   it("se reconocen sin importar acentos, mayúsculas ni signos, y con sus otros nombres", () => {
-    const { columnas, ignoradas } = emparejarEncabezados(["NOMBRE(S)", "Apellido Paterno", "Celular", "Domicilio", "Sección:", "Edad", "C.P."]);
-    expect([...columnas.values()]).toEqual(["nombre", "apellidoPaterno", "telefono", "calle", "seccion"]);
+    const { columnas, ignoradas } = emparejarEncabezados(["NOMBRE(S)", "Apellido Paterno", "Celular", "Domicilio", "Ciudad:", "Edad", "C.P."]);
+    expect([...columnas.values()]).toEqual(["nombre", "apellidoPaterno", "telefono", "calle", "municipio"]);
     expect(ignoradas).toEqual(["Edad", "C.P."]);
+  });
+
+  it("colonia, sección y ubicación ya no se leen (Fase 4): se dicen como columnas no usadas", () => {
+    const { columnas, ignoradas } = emparejarEncabezados(["Nombre", "Correo", "Colonia", "Sección", "Latitud", "Longitud"]);
+    expect([...columnas.values()]).toEqual(["nombre", "correo"]);
+    expect(ignoradas).toEqual(["Colonia", "Sección", "Latitud", "Longitud"]);
   });
 
   it("«No.» y «Núm.» a secas son el consecutivo de la lista, no el número de la casa", () => {
@@ -55,11 +59,14 @@ describe("las columnas del Excel", () => {
     expect(lectura.ignoradas).toEqual(["Edad"]);
   });
 
-  it("sin nombre, teléfono o calle no se puede importar: se dice qué columna falta", () => {
-    const sinTelefono = leerRenglones([["Nombre", "Calle"], ["Ana", "Hidalgo"]]);
-    expect(sinTelefono).toEqual({ ok: false, error: expect.stringContaining("«Teléfono»") });
-    const sinDos = leerRenglones([["Nombre", "Correo"], ["Ana", "a@b.mx"]]);
-    expect(sinDos).toEqual({ ok: false, error: expect.stringMatching(/columnas «Teléfono», «Calle»/) });
+  it("se pide nombre y teléfono o correo; la calle ya no (un Excel sin calle se lee)", () => {
+    const sinComoLocalizar = leerRenglones([["Nombre", "Calle"], ["Ana", "Hidalgo"]]);
+    expect(sinComoLocalizar).toEqual({ ok: false, error: expect.stringContaining("«Teléfono» o «Correo»") });
+    const sinNombre = leerRenglones([["Teléfono"], ["3312345678"]]);
+    expect(sinNombre).toEqual({ ok: false, error: expect.stringContaining("«Nombre»") });
+    const soloCorreo = leerRenglones([["Nombre", "Correo"], ["Ana", "a@b.mx"]]);
+    expect(soloCorreo).toEqual({ ok: true, renglones: [{ renglon: 2, datos: { nombre: "Ana", correo: "a@b.mx" } }], reconocidas: ["nombre", "correo"], ignoradas: [] });
+    expect(leerRenglones([["Nombre", "Teléfono"], ["Ana", "3312345678"]]).ok).toBe(true);
     expect(leerRenglones([["hola"], ["mundo"]])).toEqual({ ok: false, error: expect.stringContaining("títulos") });
     expect(leerRenglones([["Nombre", "Teléfono", "Calle"]])).toEqual({ ok: false, error: expect.stringContaining("ninguna persona") });
   });
@@ -81,7 +88,7 @@ describe("las columnas del Excel", () => {
     expect(columnas.size).toBe(TITULOS_DE_LA_PLANTILLA.length);
     // Cada campo que se acepta (salvo los alternativos) está en la plantilla.
     const enPlantilla = new Set(columnas.values());
-    for (const c of COLUMNAS) if (!["nombreCompleto", "coordenadas"].includes(c.campo)) expect(enPlantilla.has(c.campo), c.campo).toBe(true);
+    for (const c of COLUMNAS) if (c.campo !== "nombreCompleto") expect(enPlantilla.has(c.campo), c.campo).toBe(true);
   });
 });
 
@@ -116,24 +123,6 @@ describe("los datos de cada renglón", () => {
     expect(fechaDelRenglon(undefined, hoy)).toBeNull();
   });
 
-  it("latitud y longitud: en dos columnas o en una; con coma decimal; lo que no se entiende es error", () => {
-    expect(coordenadasDelRenglon({ latitud: "20.62", longitud: "-103.24" })).toEqual({ lat: 20.62, lng: -103.24 });
-    expect(coordenadasDelRenglon({ latitud: "20,62", longitud: "-103,24" })).toEqual({ lat: 20.62, lng: -103.24 });
-    expect(coordenadasDelRenglon({ coordenadas: "20.62, -103.24" })).toEqual({ lat: 20.62, lng: -103.24 });
-    expect(coordenadasDelRenglon({ latitud: "20.62" })).toBe("invalida");
-    expect(coordenadasDelRenglon({ latitud: "norte", longitud: "-103" })).toBe("invalida");
-    expect(coordenadasDelRenglon({ latitud: "120", longitud: "-103" })).toBe("invalida");
-    expect(coordenadasDelRenglon({})).toBeNull();
-  });
-
-  it("la sección: un entero positivo, aunque diga «Sección»", () => {
-    expect(seccionDelRenglon("2704")).toBe(2704);
-    expect(seccionDelRenglon("Sección 2704")).toBe(2704);
-    expect(seccionDelRenglon("27.5")).toBe("invalida");
-    expect(seccionDelRenglon("dos")).toBe("invalida");
-    expect(seccionDelRenglon(undefined)).toBeNull();
-  });
-
   it("el mismo teléfono dos veces en el archivo: del segundo en adelante, el renglón del primero", () => {
     const repetidos = repetidosEnElArchivo([
       { renglon: 2, datos: { telefono: "3312345678" } },
@@ -143,5 +132,15 @@ describe("los datos de cada renglón", () => {
       { renglon: 6, datos: {} }
     ]);
     expect([...repetidos.entries()]).toEqual([[3, 2], [5, 2]]);
+  });
+
+  it("el mismo correo dos veces (sin importar mayúsculas) también es repetido, aunque no traiga teléfono", () => {
+    const repetidos = repetidosEnElArchivo([
+      { renglon: 2, datos: { correo: "ana@bam.mx" } },
+      { renglon: 3, datos: { correo: "ANA@bam.mx " } },
+      { renglon: 4, datos: { telefono: "3312345678", correo: "beto@bam.mx" } },
+      { renglon: 5, datos: { correo: "beto@bam.mx" } }
+    ]);
+    expect([...repetidos.entries()]).toEqual([[3, 2], [5, 4]]);
   });
 });

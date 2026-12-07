@@ -10,17 +10,17 @@ import {
 import { useRouter } from "next/navigation";
 import { MediaGallery } from "@/components/MediaGallery";
 import { AccionesDeContacto } from "@/components/AccionesDeContacto";
+import { etiquetaDeOrigen } from "@/lib/origenes-contacto";
 import { DatosPersonales, type DatosDelCiudadano } from "./DatosPersonales";
-import { EditarDomicilio } from "./EditarDomicilio";
 
 type ContactDetail = DatosDelCiudadano & {
   canManageSensitive?: boolean;
-  /** Puede corregir sección y colonia (misma regla que POST /territory). */
-  canEditTerritory?: boolean;
   /** Puede asignar un enlace responsable (misma regla que POST /assignment). */
   canAssign?: boolean;
   /** Su llave de municipio (0022). */
   municipio?: { nombre: string; esGeneral: boolean } | null;
+  /** La ciudad escrita en el alta; si no hay, la de su llave de municipio. */
+  ciudad?: string | null;
   contactId: string;
   displayName: string;
   phoneNumber: string | null;
@@ -53,16 +53,12 @@ type ContactDetail = DatosDelCiudadano & {
 };
 
 type UserItem = { userId: string; displayName: string; roleKey?: string };
-type ModalType = "territory" | "assignment" | null;
+type ModalType = "assignment" | null;
 
 // El dominio devuelve sus mensajes en inglés y la aplicación está en español.
 // Se traducen por código, que es estable, y se cae al mensaje del servidor si
 // aparece uno que no esté contemplado aquí.
 const MOTIVOS: Record<string, string> = {
-  contact_territory_not_found:
-    "Primero asigna colonia y sección a este contacto desde Territorio.",
-  contact_territory_not_confirmed:
-    "El territorio de este contacto aún no está confirmado.",
   contact_not_found: "El contacto no fue encontrado o está inactivo.",
   responsible_user_inactive: "Esa persona está dada de baja: elige a alguien activo.",
   responsible_user_not_operational: "Esa persona no puede ser responsable de un contacto: elige a alguien del equipo.",
@@ -241,6 +237,8 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
     </div>
   );
 
+  const ciudadDelContacto = detail.ciudad || (detail.municipio && !detail.municipio.esGeneral ? detail.municipio.nombre : null);
+
   return (
     <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
       {/* Toast notification */}
@@ -284,7 +282,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
                 <Calendar size={13} /> Reg: {new Date(detail.createdAt).toLocaleDateString("es-MX")}
               </span>
               <span className="px-2 py-0.5 bg-white/10 rounded-md text-[11px] uppercase font-bold text-cyan-200">
-                Origen: {detail.origin ? detail.origin.replace("_", " ") : "Toca toca"}
+                Origen: {etiquetaDeOrigen(detail.origin)}
               </span>
             </div>
           </div>
@@ -310,54 +308,40 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
         telefono={detail.phoneNumber}
         lat={detail.exactLatitude ?? null}
         lng={detail.exactLongitude ?? null}
-        // Sin calle ni colonia no se ofrece: una ruta «a Tonalá» no lleva a ninguna puerta.
-        direccion={detail.address || detail.territory?.colonyName ? [
+        // Sin calle no se ofrece: una ruta «a Guadalajara» no lleva a ninguna puerta.
+        direccion={detail.address ? [
           [detail.address, detail.addressNumber].filter(Boolean).join(" "),
-          detail.territory?.colonyName,
-          detail.municipio && !detail.municipio.esGeneral ? `${detail.municipio.nombre}, Jalisco` : null
+          ciudadDelContacto
         ].filter(Boolean).join(", ") : null}
       />
 
       <DatosPersonales detail={detail} onGuardado={fetchDetail} avisar={showToast} />
 
-      {/* GRID: TERRITORIO, RESPONSABLE, CONTACTO */}
+      {/* GRID: DOMICILIO, RESPONSABLE, CONTACTO */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* TERRITORIO */}
+        {/* DOMICILIO. Sin colonia ni sección (Fase 4); se corrige en «Datos personales». */}
         <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <MapPin size={16} className="text-blue-600" />
-              <h3 className="font-extrabold text-xs text-gray-900 uppercase">Territorio</h3>
-            </div>
-            <button
-              type="button"
-              hidden={!detail.canEditTerritory}
-              onClick={() => setModal("territory")}
-              className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
-            >
-              Editar
-            </button>
+          <div className="flex items-center gap-2">
+            <MapPin size={16} className="text-blue-600" />
+            <h3 className="font-extrabold text-xs text-gray-900 uppercase">Domicilio</h3>
           </div>
 
           <div>
-            <div className="text-lg font-black text-gray-900">
-              {detail.territory?.colonyName || "Por identificar"}
+            <div className="text-base font-black text-gray-900 break-words">
+              {[detail.address, detail.addressNumber].filter(Boolean).join(" ") || "Sin dirección"}
             </div>
-            <div className="text-xs text-gray-500 font-medium">
-              {detail.section?.sectionNum ? `Sección ${detail.section.sectionNum}` : "Sección no asignada"}
-            </div>
-            <div className="text-xs text-gray-500 font-medium mt-1 flex items-center gap-1.5">
-              Municipio: <span className="font-bold text-gray-700">{detail.municipio && !detail.municipio.esGeneral ? detail.municipio.nombre : "Sin especificar"}</span>
+            <div className="text-xs text-gray-600 font-medium mt-1">
+              Ciudad: <span className="font-bold text-gray-700">{ciudadDelContacto || "Sin especificar"}</span>
             </div>
           </div>
         </div>
 
-        {/* RESPONSABLE / RED */}
+        {/* QUIÉN LO ATIENDE */}
         <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <User size={16} className="text-indigo-600" />
-              <h3 className="font-extrabold text-xs text-gray-900 uppercase">Enlace Responsable</h3>
+              <h3 className="font-extrabold text-xs text-gray-900 uppercase">Quién lo atiende</h3>
             </div>
             <button
               type="button"
@@ -372,9 +356,6 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           <div>
             <div className="text-lg font-black text-gray-900">
               {detail.assignment?.assignedUserName || detail.creator?.name || "Sin asignar"}
-            </div>
-            <div className="text-xs text-gray-500 font-medium">
-              Red: {detail.creator?.accessType?.toUpperCase() || "CONEXIÓN"}
             </div>
           </div>
         </div>
@@ -486,20 +467,6 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       </div>
 
       {/* MODALS */}
-      {modal === "territory" && (
-        <EditarDomicilio
-          contactId={id}
-          actual={{
-            colonia: detail.territory?.colonyName ?? null,
-            calle: detail.address ?? null
-          }}
-          onCerrar={() => setModal(null)}
-          onGuardado={fetchDetail}
-          avisar={showToast}
-          motivo={motivoDelServidor}
-        />
-      )}
-
       {modal === "assignment" && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[110] flex items-center justify-center p-3 sm:p-4 animate-in fade-in" onClick={() => setModal(null)}>
           <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95" onClick={e => e.stopPropagation()}>

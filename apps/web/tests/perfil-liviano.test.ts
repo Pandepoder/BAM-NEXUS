@@ -173,16 +173,16 @@ describe("la Agenda en el perfil", () => {
 });
 
 describe("quién abre qué perfil (§4.6)", () => {
-  it("el propio, su estructura, la administración de su municipio y el maestro; nadie más", async () => {
+  it("el propio, su estructura y administración (una sola sede: cualquier cuenta); nadie más", async () => {
     const { puedeVerPerfil } = await import("@/lib/perfil");
     const casos: Array<[Persona, Persona, boolean]> = [
       ["L1", "L1", true],
       ["D", "L1", true],
       ["AT", "L1", true],
       ["MA", "L1", true],
+      ["AZ", "L1", true],
       ["L2", "L1", false],
       ["DB", "L1", false],
-      ["AZ", "L1", false],
       ["M1", "L1", false],
       // Compartir brigada ya no abre el perfil del líder (el capturista que veía a sus compañeros salió en la Fase 1).
       ["K1", "L1", false]

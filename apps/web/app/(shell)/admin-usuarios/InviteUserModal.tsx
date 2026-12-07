@@ -13,16 +13,8 @@ interface RoleOption {
   name: string;
 }
 
-export function InviteUserModal({
-  roles,
-  municipioFijo = null,
-  sedes = []
-}: {
-  roles: RoleOption[];
-  municipioFijo?: string | null;
-  /** Solo para el administrador maestro: sedes posibles de un nuevo administrador. */
-  sedes?: readonly string[];
-}) {
+/** Invitar a alguien por enlace. BAM tiene una sola sede (Fase 4 del plan de limpieza): no se elige oficina. */
+export function InviteUserModal({ roles }: { roles: RoleOption[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -274,27 +266,6 @@ export function InviteUserModal({
                   />
                 </div>
 
-                {municipioFijo ? (
-                  <input type="hidden" name="municipality" value={municipioFijo} />
-                ) : sedes.length > 0 ? (
-                  <div>
-                    <label htmlFor="sede-invitacion" className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                      Sede (solo para administradores)
-                    </label>
-                    <select
-                      id="sede-invitacion"
-                      name="municipality"
-                      defaultValue=""
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-bam-paper border border-bam-line rounded-xl text-sm text-bam-petrol focus:bg-white focus:border-bam-petrol outline-none"
-                    >
-                      <option value="">Sin sede</option>
-                      {sedes.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                    <p className="mt-1.5 text-xs text-slate-600">Un administrador necesita sede para poder activar su cuenta.</p>
-                  </div>
-                ) : null}
 
                 <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-bam-line">
                   <button

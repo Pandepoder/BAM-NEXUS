@@ -63,12 +63,11 @@ export default async function ShellLayout({ children }: Readonly<{ children: Rea
   const alcance = session.userId ? await resolveUserNetworkScope(session.userId) : null;
   const rolVigente = alcance?.roleKey || session.roleKey;
   // El maestro es una cuenta de administración con su marca (0023): se dice lo que es.
-  const etiquetaDelRol = alcance?.isMaster ? "Administrador maestro" : (await nombreDelRol(rolVigente)) || session.roleName;
-  // La misma condición con la que la API deja levantar incidencias y registrar actividades
-  // (`requireLiderParaIncidencias`, `/equipo`): incluye a quien lidera un equipo aunque su rol
-  // no sea de mando. El botón de crear se decidía por una lista de roles y ofrecía «Evento o
-  // actividad» a quien no podía crearla (C7).
-  const puedeCoordinar = Boolean(alcance && (alcance.isAdmin || alcance.isLeader));
+  const etiquetaDelRol = (await nombreDelRol(rolVigente)) || session.roleName;
+  // La misma condición con la que la API deja abrir pedidos y registrar actividades
+  // (`requierePermisoDeAbrirPedidos`, `/equipo`): administración, PM y el especialista con el permiso
+  // que le da administración (Fase 4 del plan de limpieza; liderar un equipo ya no lo da).
+  const puedeCoordinar = Boolean(alcance?.permisos.coordina);
   const foto = session.userId ? await fotoDelUsuario(session.userId) : null;
   // Solo administración revisa reportes de problemas: al resto no se le consulta nada.
   const problemasNuevos = alcance?.isAdmin ? await contarProblemasNuevos(alcance).catch(() => 0) : 0;

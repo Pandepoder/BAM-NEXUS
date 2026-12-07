@@ -61,7 +61,9 @@ export function condicionDeEquipos(scope: UserNetworkScope): SQL | undefined {
  */
 export function condicionDeCuentasGobernadas(scope: UserNetworkScope): SQL {
   const up = schema.userProfiles;
-  if (scope.isMaster) return sql`${up.id} <> ${scope.userId}`;
+  // Con una sola sede (Fase 4) toda administración «es maestra» en lo que ve; la cuenta con la marca de
+  // maestro sigue gobernándose solo desde el servidor (`pnpm admin:rescatar`).
+  if (scope.isMaster) return sql`${up.id} <> ${scope.userId} AND NOT ${up.isMasterAdmin}`;
   if (scope.isAdmin && scope.adminMunicipalityId) {
     return and(
       eq(up.municipalityId, scope.adminMunicipalityId),

@@ -77,13 +77,12 @@ describe("local database foundation", () => {
     // obliga a editar el test cada vez que se suma una cuenta. La semilla deja
     // una cuenta por rol de BAM.
     expect(first.users).toBeGreaterThanOrEqual(4);
-    expect(first.colonies).toBeGreaterThanOrEqual(32);
+    // Sin cartografía desde la Fase 4: la semilla ya no siembra colonias ni secciones.
 
     // La idempotencia es sobre las filas. userPassword queda fuera a proposito:
     // la semilla genera una contrasena aleatoria por ejecucion, asi que dos
     // corridas dan valores distintos y eso es justamente lo que se busca.
-    expect({ roles: second.roles, users: second.users, colonies: second.colonies })
-      .toEqual({ roles: first.roles, users: first.users, colonies: first.colonies });
+    expect({ roles: second.roles, users: second.users }).toEqual({ roles: first.roles, users: first.users });
     // Con SEED_USER_PASSWORD (repetibilidad, ver `resolveSeedPassword`) las dos corridas usan esa.
     const fijada = process.env.SEED_USER_PASSWORD?.trim();
     if (fijada) expect(second.userPassword).toBe(fijada);

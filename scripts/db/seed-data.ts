@@ -44,38 +44,8 @@ export const userSeeds = [
   }
 ] as const;
 
-export const catalogSeed = {
-  catalogType: "colonies",
-  sourceName: "jalisco-metropolitan-official",
-  sourceVersion: "2026-08-28-metro-v1"
-} as const;
-
-import { METROPOLITAN_SECTIONS } from "./generate-metropolitan-sections.js";
-
-// Extract all unique colonies with their municipality
-const uniqueColoniesMap = new Map<string, string>();
-for (const sec of METROPOLITAN_SECTIONS) {
-  for (const c of sec.colonies) {
-    if (!uniqueColoniesMap.has(c)) {
-      uniqueColoniesMap.set(c, sec.municipality);
-    }
-  }
-}
-
-export const colonySeeds = Array.from(uniqueColoniesMap.entries()).map(([name, municipality]) => ({
-  name,
-  postalCode: "45400",
-  municipality
-}));
-
-import { boundsToRealisticPolygon } from "./generate-official-sections.js";
-
-export const electoralSectionSeeds = METROPOLITAN_SECTIONS.map((sec) => ({
-  sectionNum: sec.sectionNum,
-  colonies: sec.colonies,
-  municipality: sec.municipality,
-  geom: boundsToRealisticPolygon(sec.sectionNum, sec.bounds)
-}));
+// Fase 4 del plan de limpieza: la semilla ya no trae cartografía (catálogo de colonias, secciones electorales
+// y su liga). Las tablas siguen en la base, sin uso; los generadores de secciones salieron con el código.
 
 export const incidentReportCategorySeeds = [
   "logistics",

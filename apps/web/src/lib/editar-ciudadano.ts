@@ -82,9 +82,9 @@ function fechaComoTexto(fecha: Date | null, anioConocido: boolean): string | nul
 
 export async function editarCiudadano(actor: ActorContext, contactId: string, c: CambiosCiudadano): Promise<ResultadoEdicion> {
   if (!requirePermission(actor, Permission.ContactsCreate, permissionChecker).ok) {
-    return fallo(403, "forbidden", "Tu rol no corrige los datos de un ciudadano. Si ves un error, avisa a quien lidera tu brigada.");
+    return fallo(403, "forbidden", "Tu rol no corrige los datos de un contacto. Si ves un error, avisa a administración.");
   }
-  const noEncontrado = fallo(404, "contact_not_found", "El ciudadano no fue encontrado o no pertenece a tu estructura.");
+  const noEncontrado = fallo(404, "contact_not_found", "Ese contacto no existe o no está entre los que puedes ver.");
   if (!esUuid(contactId)) return noEncontrado;
   const alcance = await resolveUserNetworkScope(actor.actorId);
   if (!(await veCiudadano(alcance, contactId))) return noEncontrado;

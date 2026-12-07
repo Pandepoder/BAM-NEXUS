@@ -23,8 +23,8 @@ import { crearBaseDesechable } from "./base-desechable";
  * - el resultado que la cola del teléfono reenvía al volver la señal: el mismo cierre repetido responde lo
  *   ya hecho, y cualquier otro cierre sobre algo cerrado sigue siendo un conflicto (actividad de la Agenda).
  *
- *   Tonalá:  L lidera B ── M, K (especialistas); AT es la administración de Tonalá (da de alta contactos)
- *   Zapopan: LZ lidera BZ ── MZ
+ *   L lidera B ── M, K (especialistas); LZ lidera BZ ── MZ; AT es administración y P un PM (los dos dan de alta
+ *   contactos). Una sola sede (Fase 4): AT ve todas las fichas; P, todas menos las que registró administración.
  */
 
 const sesion: { actor: ActorContext | null } = { actor: null };
@@ -40,9 +40,10 @@ const { getDatabaseClient } = await import("@/lib/db-client");
 
 const id = (): string => crypto.randomUUID();
 const db = () => getDatabaseClient();
-const u = { L: id(), M: id(), K: id(), AT: id(), LZ: id(), MZ: id() };
-const ROL: Record<string, string> = { L: "especialista", M: "especialista", K: "especialista", AT: "admin", LZ: "especialista", MZ: "especialista" };
-const c = { deM: id(), deMZ: id() };
+const u = { L: id(), M: id(), K: id(), AT: id(), P: id(), LZ: id(), MZ: id() };
+const ROL: Record<string, string> = { L: "especialista", M: "especialista", K: "especialista", AT: "admin", P: "pm", LZ: "especialista", MZ: "especialista" };
+const c = { deM: id(), deMZ: id(), deAT: id() };
+const TEL_AT = "3355550000";
 const actividad = id();
 const TEL_M = "3312345678";
 const TEL_MZ = "3398765432";
@@ -98,7 +99,8 @@ beforeAll(async () => {
   ]);
   await db().insert(schema.contacts).values([
     { id: c.deM, displayName: "zz ciudadano de M", createdByUserId: u.M, municipality: "Tonalá", status: "active", createdAt: new Date(), phone: TEL_M, phoneHash: huellaDeTelefono(TEL_M) },
-    { id: c.deMZ, displayName: "zz ciudadano de MZ", createdByUserId: u.MZ, municipality: "Zapopan", status: "active", createdAt: new Date(), phone: TEL_MZ, phoneHash: huellaDeTelefono(TEL_MZ) }
+    { id: c.deMZ, displayName: "zz ciudadano de MZ", createdByUserId: u.MZ, municipality: "Zapopan", status: "active", createdAt: new Date(), phone: TEL_MZ, phoneHash: huellaDeTelefono(TEL_MZ) },
+    { id: c.deAT, displayName: "zz contacto de administración", createdByUserId: u.AT, status: "active", createdAt: new Date(), phone: TEL_AT, phoneHash: huellaDeTelefono(TEL_AT) }
   ]);
   await db().insert(schema.eventReports).values({
     id: actividad,
@@ -137,11 +139,15 @@ describe("POST /api/crm/contacts/telefono-repetido", () => {
     como("AT");
     expect(await (await telefono("123")).json()).toEqual({ repetido: false });
     expect(await (await telefono("3300000000")).json()).toEqual({ repetido: false });
-    const propio = await (await telefono(TEL_M)).json();
-    expect(propio).toMatchObject({ repetido: true, contactoExistenteId: c.deM });
-    const ajeno = await (await telefono(TEL_MZ)).json();
+    // Administración (una sola sede) ve todas las fichas.
+    expect(await (await telefono(TEL_M)).json()).toMatchObject({ repetido: true, contactoExistenteId: c.deM });
+    expect(await (await telefono(TEL_MZ)).json()).toMatchObject({ repetido: true, contactoExistenteId: c.deMZ });
+    // El PM no ve lo que registró administración: sabe que está, no de quién es.
+    como("P");
+    expect(await (await telefono(TEL_M)).json()).toMatchObject({ repetido: true, contactoExistenteId: c.deM });
+    const ajeno = await (await telefono(TEL_AT)).json();
     expect(ajeno).toMatchObject({ repetido: true, contactoExistenteId: null });
-    expect(JSON.stringify(ajeno)).not.toContain(c.deMZ);
+    expect(JSON.stringify(ajeno)).not.toContain(c.deAT);
   });
 });
 

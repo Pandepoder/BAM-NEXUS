@@ -199,29 +199,25 @@ describe("leer y contestar", () => {
     expect((await leer("revisar")).status).toBe(403);
   });
 
-  it("administración municipal revisa lo de su gente; el maestro, todo", async () => {
+  it("toda administración revisa todo (una sola sede, Fase 4 del plan de limpieza)", async () => {
     const ids = async () => ((await (await leer("revisar")).json()).reportes as Array<{ id: string; quien: { id: string } }>).map((r) => r.quien.id);
-    como("AT");
-    expect(new Set(await ids())).toEqual(new Set([u.M]));
-    como("AZ");
-    expect(new Set(await ids())).toEqual(new Set([u.MZ]));
-    como("maestro");
-    expect(new Set(await ids())).toEqual(new Set([u.M, u.MZ]));
+    for (const quien of ["AT", "AZ", "maestro"] as const) {
+      como(quien);
+      expect(new Set(await ids()), quien).toEqual(new Set([u.M, u.MZ]));
+    }
 
     como("AT");
     const { resumen } = await (await leer("revisar")).json();
-    expect(resumen.porEstado).toEqual({ nuevo: 2, en_revision: 0, resuelto: 0, descartado: 0 });
-    expect(resumen.lugaresConMas).toEqual([{ lugar: "Agenda", abiertos: 2 }]);
-    expect(await contarProblemasNuevos(await resolveUserNetworkScope(u.AT))).toBe(2);
-    expect(await contarProblemasNuevos(await resolveUserNetworkScope(u.AZ))).toBe(1);
+    expect(resumen.porEstado).toEqual({ nuevo: 3, en_revision: 0, resuelto: 0, descartado: 0 });
+    expect(resumen.lugaresConMas).toContainEqual({ lugar: "Agenda", abiertos: 2 });
+    expect(await contarProblemasNuevos(await resolveUserNetworkScope(u.AT))).toBe(3);
+    expect(await contarProblemasNuevos(await resolveUserNetworkScope(u.AZ))).toBe(3);
     expect(await contarProblemasNuevos(await resolveUserNetworkScope(u.L))).toBe(0);
   });
 
-  it("administración contesta lo de su gente y la persona lo ve; lo de otro municipio no existe para ella", async () => {
+  it("administración contesta y la persona lo ve; quien no es administración, no", async () => {
     como("M");
     expect((await contestar(idDeM, { estado: "resuelto" })).status).toBe(403);
-    como("AZ");
-    expect((await contestar(idDeM, { estado: "resuelto" })).status).toBe(404);
     como("AT");
     expect((await contestar("no-es-un-id", { estado: "resuelto" })).status).toBe(404);
     expect((await contestar(idDeM, { estado: "listo" })).status).toBe(400);
@@ -238,7 +234,7 @@ describe("leer y contestar", () => {
     como("M");
     const mio = ((await (await leer()).json()).reportes as Array<{ id: string; estado: string; respuesta: string }>).find((x) => x.id === idDeM);
     expect(mio).toMatchObject({ estado: "resuelto", respuesta: "Ya lo estamos viendo." });
-    expect(await contarProblemasNuevos(await resolveUserNetworkScope(u.AT))).toBe(1);
+    expect(await contarProblemasNuevos(await resolveUserNetworkScope(u.AT))).toBe(2);
   });
 });
 
@@ -283,11 +279,11 @@ describe("avisarle a quien reportó que le respondieron", () => {
 });
 
 describe("la captura", () => {
-  it("la ven quien la subió y la administración que revisa ese reporte; nadie más", async () => {
+  it("la ven quien la subió y administración, que revisa los reportes; nadie más", async () => {
     expect(await puedeVerArchivo(captura.deM, u.M)).toBe(true);
     expect(await puedeVerArchivo(captura.deM, u.AT)).toBe(true);
     expect(await puedeVerArchivo(captura.deM, maestro)).toBe(true);
-    expect(await puedeVerArchivo(captura.deM, u.AZ)).toBe(false);
+    expect(await puedeVerArchivo(captura.deM, u.AZ)).toBe(true);
     expect(await puedeVerArchivo(captura.deM, u.L)).toBe(false);
     expect(await puedeVerArchivo(captura.deM, u.MZ)).toBe(false);
   });

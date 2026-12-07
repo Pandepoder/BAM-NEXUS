@@ -6,7 +6,6 @@ import type { ActorContext } from "@tonala/shared/auth";
 import { schema } from "@tonala/shared/database";
 import { esRolDelSistema } from "@tonala/ui";
 
-import { municipioParaUnAdministrador } from "@/lib/alcance-municipal";
 import { hashPassword } from "@/lib/auth";
 import { getDatabaseClient } from "@/lib/db-client";
 import type { UserNetworkScope } from "@/lib/network-hierarchy";
@@ -110,33 +109,9 @@ export async function crearInvitacion(
   if (rol.key === "admin" && !alcance.isMaster) {
     return { ok: false, status: 403, error: "Solo el administrador maestro puede invitar administradores." };
   }
-  if (!alcance.isMaster && !alcance.adminMunicipalityId) {
-    return { ok: false, status: 403, error: "Tu cuenta de administración aún no tiene sede asignada." };
-  }
-
-  let municipio = datos.municipio?.trim().slice(0, 100) || null;
-  let municipioId: string | null = alcance.isMaster ? null : alcance.adminMunicipalityId;
-  if (!alcance.isMaster) {
-    const propio = await municipioParaUnAdministrador(alcance, municipio);
-    if (!propio.ok) return { ok: false, status: 403, error: propio.motivo };
-    municipio = propio.nombre;
-  } else if (rol.key === "admin") {
-    // Un administrador que no es el maestro necesita sede (regla de la 0023): sin ella, la cuenta no
-    // se podía activar y la invitación quedaba pendiente para siempre.
-    if (!municipio) {
-      return { ok: false, status: 400, error: "Elige la sede del nuevo administrador." };
-    }
-    const [sede] = await db
-      .select({ id: schema.municipalities.id, name: schema.municipalities.name })
-      .from(schema.municipalities)
-      .where(and(eq(schema.municipalities.name, municipio), eq(schema.municipalities.kind, "municipio")))
-      .limit(1);
-    if (!sede) {
-      return { ok: false, status: 400, error: "Esa sede no está en el catálogo." };
-    }
-    municipio = sede.name;
-    municipioId = sede.id;
-  }
+  // Una sola sede (Fase 4 del plan de limpieza): nadie elige oficina, tampoco un administrador nuevo.
+  const municipio: string | null = null;
+  const municipioId: string | null = null;
 
   const [existente] = await db
     .select({ id: schema.userProfiles.id })

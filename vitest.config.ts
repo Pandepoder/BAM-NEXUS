@@ -28,9 +28,6 @@ export default defineConfig({
       "@tonala/modules/territory/contracts": fileURLToPath(new URL("./packages/modules/territory/contracts/index.ts", import.meta.url)),
       "@tonala/modules/territory/domain": fileURLToPath(new URL("./packages/modules/territory/domain/index.ts", import.meta.url)),
       "@tonala/modules/territory/infrastructure": fileURLToPath(new URL("./packages/modules/territory/infrastructure/index.ts", import.meta.url)),
-      "@tonala/modules/command-center/application": fileURLToPath(new URL("./packages/modules/command-center/application/index.ts", import.meta.url)),
-      "@tonala/modules/command-center/contracts": fileURLToPath(new URL("./packages/modules/command-center/contracts/index.ts", import.meta.url)),
-      "@tonala/modules/command-center/infrastructure": fileURLToPath(new URL("./packages/modules/command-center/infrastructure/index.ts", import.meta.url)),
       "@tonala/modules/governance/application": fileURLToPath(new URL("./packages/modules/governance/application/index.ts", import.meta.url)),
       "@tonala/modules/governance/contracts": fileURLToPath(new URL("./packages/modules/governance/contracts/index.ts", import.meta.url)),
       "@tonala/modules/governance/domain": fileURLToPath(new URL("./packages/modules/governance/domain/index.ts", import.meta.url)),
@@ -40,13 +37,6 @@ export default defineConfig({
       "@tonala/shared/database": fileURLToPath(new URL("./packages/shared/database/index.ts", import.meta.url)),
       "@tonala/shared/errors": fileURLToPath(new URL("./packages/shared/errors/index.ts", import.meta.url)),
       "@tonala/shared/observability": fileURLToPath(new URL("./packages/shared/observability/index.ts", import.meta.url)),
-      // Antes que el alias corto: Vite reescribe por prefijo, y sin esta linea
-      // "@tonala/shared/outbox/infrastructure" acababa apuntando dentro de
-      // index.ts. Es lo que hacia fallar el outbox inline en cada prueba.
-      "@tonala/shared/outbox/infrastructure": fileURLToPath(new URL("./packages/shared/outbox/infrastructure/index.ts", import.meta.url)),
-      "@tonala/shared/outbox": fileURLToPath(new URL("./packages/shared/outbox/index.ts", import.meta.url)),
-      "@tonala/shared/projections/infrastructure": fileURLToPath(new URL("./packages/shared/projections/infrastructure/index.ts", import.meta.url)),
-      "@tonala/shared/projections": fileURLToPath(new URL("./packages/shared/projections/public.ts", import.meta.url)),
       // El middleware importa este módulo directo (sin el índice): va antes que "@tonala/ui", que lo taparía.
       "@tonala/ui/role-home.js": fileURLToPath(new URL("./packages/ui/role-home.ts", import.meta.url)),
       "@tonala/ui": fileURLToPath(new URL("./packages/ui/index.ts", import.meta.url)),

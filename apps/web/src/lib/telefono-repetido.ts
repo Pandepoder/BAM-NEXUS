@@ -115,8 +115,8 @@ export async function avisoSiTelefonoRepetido(
     code: "telefono_repetido",
     campo: "phone",
     message: loVe
-      ? "Ya hay un ciudadano con ese teléfono. Revisa su ficha: si es otra persona (por ejemplo, una familia que comparte teléfono), puedes guardar de todos modos."
-      : "Ese teléfono ya está registrado con otro ciudadano. Si es otra persona (por ejemplo, una familia que comparte teléfono), puedes guardar de todos modos.",
+      ? "Ya hay un contacto con ese teléfono. Revisa su ficha: si es otra persona (por ejemplo, alguien de la misma empresa u oficina), puedes guardar de todos modos."
+      : "Ese teléfono ya está registrado con otro contacto. Si es otra persona (por ejemplo, alguien de la misma empresa u oficina), puedes guardar de todos modos.",
     contactoExistenteId: loVe ? existente : undefined
   };
 }

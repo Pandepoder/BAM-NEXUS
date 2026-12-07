@@ -357,7 +357,7 @@ export function FormularioActividad({
           {/* Detalles */}
           <details className="group rounded-2xl border border-gray-200">
             <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-gray-800 list-none flex items-center justify-between">
-              Más detalles <span className="text-xs font-semibold text-gray-500">contacto, sección, asistentes, etiquetas, notas y evidencias</span>
+              Más detalles <span className="text-xs font-semibold text-gray-500">contacto, asistentes, etiquetas, notas y evidencias</span>
             </summary>
             <div className="px-4 pb-4 pt-1 space-y-4">
               <div>

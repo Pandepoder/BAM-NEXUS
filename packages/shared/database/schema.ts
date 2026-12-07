@@ -123,6 +123,17 @@ export const userProfiles = pgTable(
      */
     isMasterAdmin: boolean("is_master_admin").notNull().default(false),
     /**
+     * Permisos extra por persona (0036, Fase 4 del plan de limpieza). Los enciende solo administración en
+     * «Usuarios y permisos» y nacen apagados; cada uno cuenta solo con su rol (ver `permisosDeLaPersona`
+     * en apps/web/src/lib/network-hierarchy.ts). Liderar un equipo ya no da ninguno.
+     */
+    /** PM: crea y edita equipos. */
+    canEditTeams: boolean("can_edit_teams").notNull().default(false),
+    /** Especialista: abre pedidos y registra actividades, y los asigna dentro de lo que ve. */
+    canOpenOrders: boolean("can_open_orders").notNull().default(false),
+    /** Especialista: acepta los pedidos que él mismo abrió. */
+    canAcceptOwnOrders: boolean("can_accept_own_orders").notNull().default(false),
+    /**
      * Meta del día que le puso quien manda sobre la persona (0026): acciones al día, de 1 a 200. Sin uso
      * desde la Fase 2 del plan de limpieza, que quitó «Mi día» y sus metas; la columna se queda porque en
      * este plan no se borran columnas (Fase 0).

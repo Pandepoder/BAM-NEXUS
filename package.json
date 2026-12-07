@@ -22,7 +22,6 @@
     "db:wait": "tsx scripts/db/wait-for-db.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && node scripts/check-module-boundaries.mjs",
-    "outbox:run-once": "tsx scripts/outbox/run-once.ts",
     "build": "pnpm --filter @tonala/web build",
     "web:dev": "pnpm --filter @tonala/web dev",
     "web:build": "pnpm --filter @tonala/web build",

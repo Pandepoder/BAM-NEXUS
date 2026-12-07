@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { direccionDeUsuarios, leerFiltrosDeUsuarios } from "./usuarios-filtros";
 
 describe("los filtros de «Usuarios y permisos» (O2: el texto buscado no va en la dirección)", () => {
-  it("la dirección lleva rol, estado, municipio y página, nunca el nombre o correo buscado", () => {
+  it("la dirección lleva rol, estado y página, nunca el nombre o correo buscado; el municipio de un enlace viejo se ignora", () => {
     const f = leerFiltrosDeUsuarios({ q: "ana@correo.mx", rol: "especialista", estado: "inactive", municipio: "Tonalá", page: "2" });
     const direccion = direccionDeUsuarios(f);
-    expect(direccion).toBe("?rol=especialista&estado=inactive&municipio=Tonal%C3%A1&page=2");
+    expect(direccion).toBe("?rol=especialista&estado=inactive&page=2");
+    expect(f).not.toHaveProperty("municipio");
     expect(direccion).not.toMatch(/q=|ana|correo/);
     expect(direccionDeUsuarios(leerFiltrosDeUsuarios({ q: "solo texto" }))).toBe("");
   });

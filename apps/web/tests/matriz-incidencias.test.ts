@@ -15,7 +15,9 @@ import { crearEstructuraDePrueba, type EstructuraDePrueba, type Persona } from "
 /**
  * La matriz de Incidencias del plan de auditoría de menús (§4.2), contra la API y con las seis cuentas:
  * quién consulta la lista, quién asigna y a quién, y que la lista nunca ofrezca trabajar lo que el servidor
- * después rechaza (ni al revés).
+ * después rechaza (ni al revés). Desde la Fase 4 del plan de limpieza, liderar deja ver la cascada pero asignar
+ * pide el permiso «abre pedidos» (aquí lo tienen todos los que lideran menos L4), y con una sola sede toda
+ * administración ve y asigna todo.
  */
 
 const sesion: { actor: ActorContext | null } = { actor: null };
@@ -55,6 +57,7 @@ async function asignar(p: Persona, incidencia: string, destino: Record<string, u
 beforeAll(async () => {
   base = await crearBaseDesechable("matriz_incidencias");
   x = await crearEstructuraDePrueba(await db());
+  await x.encender(["D", "DB", "L1", "L2", "DZ", "L3"], { canOpenOrders: true });
   const incidencia = (eid: string, autor: Persona, extra: Partial<typeof schema.eventReports.$inferInsert> = {}) => ({
     id: eid,
     title: `zz ${eid.slice(0, 6)}`,
@@ -96,9 +99,9 @@ describe("quién consulta la lista de Incidencias", () => {
     expect(await ids("K1")).toEqual([e.deL4EnB1]);
     expect(await ids("D")).toEqual([e.deL1, e.deM1, e.deL2, e.deL4EnB1].sort());
     expect(await ids("DB")).toEqual([e.deL4, e.deL4EnB1].sort());
-    expect(await ids("AT")).toEqual([e.deL1, e.deM1, e.deL2, e.deL4, e.deL4EnB1].sort());
     expect(await ids("DZ")).toEqual([e.deL3]);
-    expect(await ids("MA")).toEqual(Object.values(e).sort());
+    // Una sola sede: toda administración ve todo.
+    for (const admin of ["AT", "AZ", "MA"] as const) expect(await ids(admin), admin).toEqual(Object.values(e).sort());
   });
 
   it("un cuerpo que no es JSON: 400", async () => {
@@ -120,28 +123,50 @@ describe("lo que la lista ofrece trabajar es lo que el servidor deja", () => {
       }
     }
   });
+
+  it("en lo «por aceptar», «puedeAceptar» coincide con lo que el servidor deja aceptar", async () => {
+    const { cargarContextoIncidencia, motivoSiAvisoPorAceptar, motivoSiNoPuedeAceptar } = await import("@/lib/permisos-incidencias");
+    let revisadas = 0;
+    for (const p of ["MA", "AT", "D", "L1", "M1"] as const) {
+      const filas = (await consultar(p)).cuerpo.filas as Array<{ id: string; estado: string; puedeAceptar: boolean }>;
+      for (const f of filas.filter((r) => Object.values(e).includes(r.id) && r.estado === "pendiente")) {
+        const c = await cargarContextoIncidencia(f.id, x.u[p]);
+        const acepta = Boolean(
+          c.incidencia &&
+            !motivoSiAvisoPorAceptar(c.incidencia, x.u[p], c.coordina, "active", c.equipos, c.esCliente) &&
+            !motivoSiNoPuedeAceptar(c.incidencia, x.u[p], c, "active")
+        );
+        expect(f.puedeAceptar, `${p} · ${x.quien(f.id)}`).toBe(acepta);
+        revisadas++;
+      }
+    }
+    expect(revisadas).toBeGreaterThan(0);
+  });
 });
 
 describe("asignar", () => {
-  it("el líder asigna a su gente y a su brigada; fuera de su estructura, 403", async () => {
+  it("el líder con el permiso asigna a su gente y a su brigada; fuera de su estructura, 403", async () => {
     expect(await asignar("L1", e.deL1, { assignedToUserId: x.u.M2 })).toBe(200);
     expect(await asignar("L1", e.deL1, { assignedTeamId: x.t.B1 })).toBe(200);
     expect(await asignar("L1", e.deL1, { assignedToUserId: x.u.M4 })).toBe(403);
     expect(await asignar("L1", e.deL1, { assignedTeamId: x.t.B4 })).toBe(403);
   });
 
-  it("la dirección asigna dentro de su cascada, no a la otra dirección del municipio", async () => {
+  it("quien lidera la cascada asigna dentro de ella, no a otra cascada", async () => {
     expect(await asignar("D", e.deL1, { assignedTeamId: x.t.B2 })).toBe(200);
     expect(await asignar("D", e.deL1, { assignedTeamId: x.t.B4 })).toBe(403);
   });
 
-  it("la administración municipal asigna en su municipio, no en otro", async () => {
+  it("administración (una sola sede) asigna a cualquier equipo", async () => {
     expect(await asignar("AT", e.deL1, { assignedTeamId: x.t.B4 })).toBe(200);
-    expect(await asignar("AT", e.deL1, { assignedTeamId: x.t.B3 })).toBe(403);
+    expect(await asignar("AT", e.deL1, { assignedTeamId: x.t.B3 })).toBe(200);
+    expect(await asignar("AZ", e.deL1, { assignedTeamId: x.t.B1 })).toBe(200);
   });
 
-  it("quien no coordina no reasigna, aunque la incidencia le toque", async () => {
+  it("quien no coordina no reasigna, aunque la incidencia le toque o lidere su brigada", async () => {
     expect(await asignar("L1", e.deL1, { assignedToUserId: x.u.M1 })).toBe(200);
     expect(await asignar("M1", e.deL1, { assignedToUserId: x.u.M2 })).toBe(403);
+    // L4 lidera B4, pero administración no le dio «abre pedidos».
+    expect(await asignar("L4", e.deL4, { assignedToUserId: x.u.M4 })).toBe(403);
   });
 });

@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { schema } from "@tonala/shared/database";
 
 import { getDatabaseClient } from "./db-client";
+import { pedidosQuePuedeAceptar } from "./incident-visibility";
 import { condicionDeIncidencias } from "./incidencias-consulta";
 import { inicioDelDia } from "./fechas-nexo";
 import type { UserNetworkScope } from "./network-hierarchy";
@@ -59,7 +60,8 @@ export async function datosDelInicio(alcance: UserNetworkScope, ahora: Date = ne
     db
       .select({
         nuevosHoy: n(sql`${er.createdAt} >= ${inicioDelDia(ahora)}`),
-        porRevisar: n(sql`${er.status} = 'pendiente'`),
+        // Lo que esta persona puede aceptar: el mismo número que el filtro «Por revisar» al que lleva.
+        porRevisar: n(sql`${er.status} = 'pendiente' and coalesce((${pedidosQuePuedeAceptar(alcance) ?? sql`true`}), false)`),
         enCurso: n(sql`${er.status} in ('active', 'in_progress', 'cambios_solicitados')`),
         enRevisionCliente: n(sql`${er.status} = 'en_revision'`),
         vencenEstaSemana: n(sql`${er.status} not in ('resolved', 'archived', 'rechazada', 'cancelada') and ${er.dueAt} >= ${ahora} and ${er.dueAt} < ${enUnaSemana}`),

@@ -9,9 +9,12 @@ import type { UserNetworkScope } from "./network-hierarchy";
 import { puedeVerPerfil } from "./perfil";
 
 /**
- * La lista del Directorio: una página de los ciudadanos que quien mira puede ver, con sus filtros. La usan la
+ * La lista del Directorio: una página de los contactos que quien mira puede ver, con sus filtros. La usan la
  * pantalla (la primera página) y `POST /api/directorio/consulta` (todo lo demás, con el texto del buscador en el
  * cuerpo). Antes vivía en la pantalla y el buscador viajaba en la dirección web (observación O2).
+ *
+ * Fase 4 del plan de limpieza (decisión del dueño): cada fila trae nombre, teléfono, correo y a quién está
+ * asignado; colonia, sección y municipio salieron de la lista y del buscador. Los datos viejos siguen en la base.
  */
 
 export type FilaDelDirectorio = {
@@ -19,17 +22,11 @@ export type FilaDelDirectorio = {
   contactId: string;
   displayName: string;
   phone: string | null;
-  colony: string | null;
-  municipality: string | null;
-  profession: string | null;
-  interests: string | null;
-  origin: string | null;
-  panMilitancy: string | null;
+  email: string | null;
+  /** Quien lo atiende (su asignación activa), o `null` si nadie. */
+  asignadoA: string | null;
   createdAt: string;
   createdByUserId: string | null;
-  sectionNum: number | null;
-  municipio: string;
-  municipioTipo: string;
 };
 
 export type PaginaDelDirectorio = {
@@ -53,22 +50,13 @@ export async function consultarDirectorio(alcance: UserNetworkScope, f: FiltrosD
   const restriccion = contactIdRestriction(await contactosVisibles(alcance));
   if (restriccion) condiciones.push(restriccion);
 
-  // Nombre, teléfono completo, colonia o número de sección. Antes solo encontraba por nombre: teléfono y colonia
-  // van cifrados y el `ILIKE` sobre ellos nunca coincidía (C22). Ver `packages/shared/database/busqueda.ts`.
+  // Nombre o teléfono completo. El teléfono va cifrado: se busca por su huella (C22, `packages/shared/database/busqueda.ts`).
   const texto = f.q.trim();
   if (texto) {
     const patron = patronDeBusqueda(texto);
-    const alternativas: SQL[] = [
-      sql`${sinAcentosSql(schema.contacts.displayName)} LIKE ${patron}`,
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.contactTerritory} ct
-        JOIN ${schema.colonies} col ON col.id = ct.colony_id
-        WHERE ct.contact_id = ${schema.contacts.id} AND ${sinAcentosSql(sql`col.name`)} LIKE ${patron}
-      )`
-    ];
+    const alternativas: SQL[] = [sql`${sinAcentosSql(schema.contacts.displayName)} LIKE ${patron}`];
     const huellas = huellasParaBuscarTelefono(texto);
     if (huellas.length > 0) alternativas.push(inArray(schema.contacts.phoneHash, huellas));
-    if (/^\d{1,5}$/.test(texto)) alternativas.push(eq(schema.electoralSections.sectionNum, Number(texto)));
     condiciones.push(or(...alternativas)!);
   }
 
@@ -81,8 +69,6 @@ export async function consultarDirectorio(alcance: UserNetworkScope, f: FiltrosD
         AND ca.assignment_status = 'active'
     )`);
   }
-  // La militancia se filtra en la base: si no, el total y las páginas contaban a todo el padrón.
-  if (f.militancia) condiciones.push(eq(schema.contacts.panMilitancy, f.militancia));
   // «Registrados por…» (fase 6): solo personas cuyo perfil puede abrir quien mira; un id ajeno o inventado se
   // ignora sin decir si existe. Lo que se ve sigue recortado por el alcance de arriba.
   let registro: PaginaDelDirectorio["registro"] = null;
@@ -100,11 +86,7 @@ export async function consultarDirectorio(alcance: UserNetworkScope, f: FiltrosD
 
   // Se cuenta y se pagina en la base: antes se traían y descifraban TODOS los visibles para enseñar 25.
   const filtro = and(...condiciones);
-  const [conteo] = await db
-    .select({ total: count() })
-    .from(schema.contacts)
-    .leftJoin(schema.electoralSections, eq(schema.contacts.sectionId, schema.electoralSections.id))
-    .where(filtro);
+  const [conteo] = await db.select({ total: count() }).from(schema.contacts).where(filtro);
 
   // Con desempate por id: con la misma fecha de alta, el orden de la base no es estable y una ficha podía salir
   // en dos páginas (o en ninguna).
@@ -114,22 +96,18 @@ export async function consultarDirectorio(alcance: UserNetworkScope, f: FiltrosD
       contactId: schema.contacts.id,
       displayName: schema.contacts.displayName,
       phone: schema.contacts.phone,
-      colony: schema.contacts.colony,
-      municipality: schema.contacts.municipality,
-      profession: schema.contacts.profession,
-      interests: schema.contacts.interests,
-      origin: schema.contacts.origin,
-      panMilitancy: schema.contacts.panMilitancy,
+      email: schema.contacts.email,
+      asignadoA: schema.userProfiles.displayName,
       createdAt: schema.contacts.createdAt,
-      createdByUserId: schema.contacts.createdByUserId,
-      sectionNum: schema.electoralSections.sectionNum,
-      // La llave de municipio (0022): el municipio que cuenta, y General a la vista.
-      municipio: schema.municipalities.name,
-      municipioTipo: schema.municipalities.kind
+      createdByUserId: schema.contacts.createdByUserId
     })
     .from(schema.contacts)
-    .leftJoin(schema.electoralSections, eq(schema.contacts.sectionId, schema.electoralSections.id))
-    .innerJoin(schema.municipalities, eq(schema.municipalities.id, schema.contacts.municipalityId))
+    // Una asignación por contacto (`contact_id` es su llave); solo cuenta la activa.
+    .leftJoin(
+      schema.contactAssignments,
+      and(eq(schema.contactAssignments.contactId, schema.contacts.id), eq(schema.contactAssignments.assignmentStatus, "active"))
+    )
+    .leftJoin(schema.userProfiles, eq(schema.userProfiles.id, schema.contactAssignments.assignedUserId))
     .where(filtro)
     .orderBy(desc(schema.contacts.createdAt), desc(schema.contacts.id))
     .limit(POR_PAGINA_DIRECTORIO)

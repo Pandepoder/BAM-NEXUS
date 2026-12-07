@@ -4,7 +4,7 @@ import { patronDeBusqueda, schema, sinAcentosSql } from "@tonala/shared/database
 
 import { getDatabaseClient } from "./db-client";
 import { ESTADOS_ABIERTOS, ESTADOS_CERRADOS } from "./estados-incidencia";
-import { esAlcancePm, incidenciasQuePuedeTrabajar, incidentScopeCondition } from "./incident-visibility";
+import { esAlcancePm, incidenciasQuePuedeTrabajar, incidentScopeCondition, pedidosQuePuedeAceptar } from "./incident-visibility";
 import { diasEntre, POR_PAGINA_INCIDENCIAS, type FiltrosDeIncidencias, type VistaDeIncidencias } from "./incidencias-filtros";
 import type { UserNetworkScope } from "./network-hierarchy";
 
@@ -59,6 +59,10 @@ export type FilaDeIncidencia = {
   asignadaAEquipoId: string | null;
   sinAsignar: boolean;
   puedeTrabajar: boolean;
+  /** Si está «por aceptar»: ¿la puede aceptar quien mira? (`pedidosQuePuedeAceptar`). */
+  puedeAceptar: boolean;
+  /** ¿La abrió quien mira? Quien abrió un pedido puede retirarlo mientras espera. */
+  esSuya: boolean;
 };
 
 export type IndicadoresDeIncidencias = {
@@ -109,13 +113,15 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
     f.seccion ? sql`${er.sectionId} IN (SELECT es.id FROM electoral_sections es WHERE es.section_num = ${f.seccion})` : undefined,
     porResponsable,
     f.antiguedad ? lt(er.createdAt, new Date(ahora.getTime() - f.antiguedad * 86_400_000)) : undefined,
-    f.porAceptar ? eq(er.status, "pendiente") : undefined,
+    // «Por revisar» es lo que esta persona puede aceptar, igual que su número (`porAceptar`, `contarPorAceptar`).
+    f.porAceptar ? and(eq(er.status, "pendiente"), pedidosQuePuedeAceptar(alcance)) : undefined,
     f.sinSeccion ? isNull(er.sectionId) : undefined,
     busqueda
   );
 
   const trabajable = incidenciasQuePuedeTrabajar(alcance);
   const puedeTrabajar = sql<boolean>`coalesce((${trabajable ?? sql`true`}), false)`;
+  const puedeAceptar = sql<boolean>`coalesce((${pedidosQuePuedeAceptar(alcance) ?? sql`true`}), false)`;
   const abiertas = condicionDeIncidencias(alcance, "atender");
   const hace7 = new Date(ahora.getTime() - 7 * 86_400_000);
 
@@ -124,7 +130,7 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
     db
       .select({
         abiertas: count(),
-        porAceptar: sql<number>`count(*) FILTER (WHERE ${er.status} = 'pendiente' AND ${puedeTrabajar})`,
+        porAceptar: sql<number>`count(*) FILTER (WHERE ${er.status} = 'pendiente' AND ${puedeAceptar})`,
         sinAsignar: sql<number>`count(*) FILTER (WHERE ${er.assignedToUserId} IS NULL AND ${er.assignedTeamId} IS NULL)`,
         masDeSieteDias: sql<number>`count(*) FILTER (WHERE ${er.createdAt} < ${hace7})`,
         sinSeccion: sql<number>`count(*) FILTER (WHERE ${er.sectionId} IS NULL)`,
@@ -176,7 +182,8 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
       asignadaNombre: asignada.displayName,
       equipoId: er.assignedTeamId,
       equipoNombre: schema.teams.name,
-      puedeTrabajar
+      puedeTrabajar,
+      puedeAceptar
     })
     .from(er)
     .leftJoin(schema.electoralSections, eq(er.sectionId, schema.electoralSections.id))
@@ -226,7 +233,9 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
         asignadaAId: personaVisibleAsignada ? r.asignadaAId : null,
         asignadaAEquipoId: equipoVisibleAsignado ? r.equipoId : null,
         sinAsignar: !r.asignadaAId && !r.equipoId,
-        puedeTrabajar: Boolean(r.puedeTrabajar)
+        puedeTrabajar: Boolean(r.puedeTrabajar),
+        puedeAceptar: Boolean(r.puedeAceptar),
+        esSuya: r.creadorId === alcance.userId
       };
     }),
     total,
@@ -248,6 +257,6 @@ export async function contarPorAceptar(alcance: UserNetworkScope): Promise<numbe
   const [fila] = await getDatabaseClient()
     .select({ total: count() })
     .from(er)
-    .where(and(eq(er.status, "pendiente"), condicionDeIncidencias(alcance, "atender"), incidenciasQuePuedeTrabajar(alcance)));
+    .where(and(eq(er.status, "pendiente"), condicionDeIncidencias(alcance, "atender"), pedidosQuePuedeAceptar(alcance)));
   return fila?.total ?? 0;
 }

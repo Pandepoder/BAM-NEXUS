@@ -41,9 +41,9 @@ export async function POST(req: Request) {
 
   // Crear opciones para los demás es cosa de quien coordina, no de cada integrante.
   const alcance = await resolveUserNetworkScope(actor.actorId);
-  if (!alcance.isAdmin && !alcance.isLeader) {
+  if (!alcance.permisos.coordina) {
     return NextResponse.json(
-      { error: "Solo quien lidera un equipo y la administración pueden crear opciones nuevas. Pídeselo a tu líder." },
+      { error: "Solo administración, PM o quien tiene el permiso de abrir pedidos puede crear opciones nuevas. Pídeselo a tu PM." },
       { status: 403 }
     );
   }

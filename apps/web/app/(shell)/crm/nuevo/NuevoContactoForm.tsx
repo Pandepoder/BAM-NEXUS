@@ -9,6 +9,7 @@ import {
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
 import { celebrar } from "@/lib/celebraciones";
 import { enviarOEncolar, nuevaClave, TEXTO_DE_ESPERA } from "@/lib/cola-de-envios";
+import { ETIQUETAS_ORIGEN, ORIGENES_DEL_ALTA } from "@/lib/origenes-contacto";
 
 /**
  * Hoy en Jalisco, AAAA-MM-DD. Con `toISOString()` era el día en UTC: después de las 18:00 la «fecha de
@@ -41,10 +42,9 @@ export default function NuevoContactoForm({
    * capturaba no sabía si había funcionado, y para el siguiente vecino tenía que volver a empezar.
    */
   const [listo, setListo] = useState<{ nombre: string; contactoId: string | null } | null>(null);
-  const zonaEnviada = useRef<{ colonia: string; seccion: string; municipio: string } | null>(null);
+  // La ciudad tal como se envió: «Registrar otro contacto» la deja puesta.
+  const ciudadEnviada = useRef("");
   const [municipio, setMunicipio] = useState("");
-  const [colony, setColony] = useState("");
-  const [address, setAddress] = useState("");
   // El teléfono ya está en otra ficha: el servidor avisa y quien captura decide (familias que comparten
   // teléfono). `confirmarTelefono` viaja solo en el envío que sigue a «Es otra persona: guardar».
   const [telefonoRepetido, setTelefonoRepetido] = useState<{ mensaje: string; contactoId: string | null } | null>(null);
@@ -113,13 +113,7 @@ export default function NuevoContactoForm({
     setGuardando(false);
 
     if (r.estado === "enviado") {
-      // La zona tal como se envió (también la colonia escrita a mano, que el selector no le avisa al
-      // formulario): es la que conserva «Registrar a un vecino».
-      zonaEnviada.current = {
-        colonia: typeof campos.colony === "string" ? campos.colony : "",
-        seccion: typeof campos.sectionNum === "string" ? campos.sectionNum : "",
-        municipio: typeof campos.municipality === "string" ? campos.municipality : ""
-      };
+      ciudadEnviada.current = typeof campos.municipality === "string" ? campos.municipality : "";
       const id = r.datos.contactId;
       setListo({ nombre: nombre || "El contacto", contactoId: typeof id === "string" ? id : null });
       // Un reintento que el servidor reconoce (`repetido`) es el mismo ciudadano: no se celebra dos veces.
@@ -146,11 +140,8 @@ export default function NuevoContactoForm({
     else window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  /**
-   * Formulario nuevo y vacío. Con `conservarZona`, se quedan la ciudad y la colonia: el siguiente
-   * contacto suele ser de la misma zona.
-   */
-  function registrarOtro(conservarZona = false) {
+  /** Formulario nuevo y vacío. Con `conservarCiudad`, la ciudad se queda: el siguiente suele ser de la misma. */
+  function registrarOtro(conservarCiudad = false) {
     setClave(nuevaClave());
     setVersion((v) => v + 1);
     setAvisoTelefono(null);
@@ -159,10 +150,7 @@ export default function NuevoContactoForm({
     setListo(null);
     setError(null);
     setTelefonoRepetido(null);
-    const zona = conservarZona ? zonaEnviada.current : null;
-    setColony(zona?.colonia ?? "");
-    setMunicipio(zona?.municipio ?? "");
-    setAddress("");
+    setMunicipio(conservarCiudad ? ciudadEnviada.current : "");
     window.scrollTo({ top: 0 });
   }
 
@@ -191,7 +179,7 @@ export default function NuevoContactoForm({
             <div className="space-y-1">
               <h1 className="text-xl font-black">¡Listo! {listo.nombre} quedó registrado.</h1>
               <p className="text-sm font-semibold text-emerald-900">
-                Ya aparece en el directorio de tu equipo. ¿Registras otro de la misma zona? La ciudad y la colonia se quedan puestas.
+                Ya aparece en el Directorio. ¿Registras otro? La ciudad se queda puesta.
               </p>
             </div>
           </div>
@@ -219,7 +207,7 @@ export default function NuevoContactoForm({
             </Link>
           </div>
           <button type="button" onClick={() => registrarOtro(false)} className="text-sm font-bold text-emerald-800 underline underline-offset-4 cursor-pointer">
-            Registrar a alguien de otra zona
+            Empezar con el formulario vacío
           </button>
         </div>
       </div>
@@ -342,11 +330,10 @@ export default function NuevoContactoForm({
             </div>
 
             <div>
-              <label htmlFor="citizen-phone" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Teléfono Principal *</label>
+              <label htmlFor="citizen-phone" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Teléfono</label>
               <input id="citizen-phone"
                 type="tel"
                 name="phone" autoComplete="off" inputMode="tel"
-                required
                 placeholder="10 dígitos"
                 aria-describedby={avisoTelefono ? "citizen-phone-aviso" : undefined}
                 onChange={() => { if (avisoTelefono) setAvisoTelefono(null); }}
@@ -374,7 +361,7 @@ export default function NuevoContactoForm({
               >
                 <option value="whatsapp">WhatsApp</option>
                 <option value="llamada">Llamada telefónica</option>
-                <option value="visita">Visita domiciliaria</option>
+                <option value="correo">Correo</option>
                 <option value="otro">Otro</option>
               </select>
             </div>
@@ -394,13 +381,14 @@ export default function NuevoContactoForm({
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="citizen-email" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Correo Electrónico (Opcional)</label>
+              <label htmlFor="citizen-email" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Correo electrónico</label>
               <input id="citizen-email"
                 type="email"
                 name="email" autoComplete="off"
                 placeholder="correo@ejemplo.com"
                 className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
               />
+              <p className="mt-1 text-xs font-medium text-gray-600">Escribe el teléfono, el correo o los dos: con uno basta.</p>
             </div>
           </div>
 
@@ -458,12 +446,9 @@ export default function NuevoContactoForm({
                 defaultValue="toca_toca"
                 className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
               >
-                <option value="toca_toca">Prospección directa</option>
-                <option value="enlace_personal">Contacto personal</option>
-                <option value="recomendacion">Recomendación</option>
-                <option value="evento">Evento o presentación</option>
-                <option value="visita">Reunión o visita</option>
-                <option value="otro">Otro</option>
+                {ORIGENES_DEL_ALTA.map((o) => (
+                  <option key={o} value={o}>{ETIQUETAS_ORIGEN[o]}</option>
+                ))}
               </select>
             </div>
 
@@ -491,7 +476,8 @@ export default function NuevoContactoForm({
           </div>
         </section>
 
-        {/* SECCIÓN C: INFORMACIÓN TERRITORIAL */}
+        {/* SECCIÓN C: DOMICILIO. Una sola sede (Fase 4): sin colonia ni sección, y todo opcional. */}
+        <details className="optional-fields"><summary>Domicilio <span>Opcional</span></summary>
         <section className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
             <MapPin className="text-blue-600" size={18} />
@@ -499,58 +485,37 @@ export default function NuevoContactoForm({
           </div>
 
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="citizen-municipality" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Ciudad / Sede *
-                </label>
-                <input
-                  id="citizen-municipality"
-                  type="text"
-                  name="municipality"
-                  required
-                  maxLength={100}
-                  placeholder="Ej. Guadalajara"
-                  value={municipio}
-                  onChange={(e) => setMunicipio(e.target.value)}
-                  className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 shadow-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="citizen-colony" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Colonia / Zona (opcional)
-                </label>
-                <input
-                  id="citizen-colony"
-                  type="text"
-                  name="colony"
-                  maxLength={150}
-                  placeholder="Ej. Centro"
-                  value={colony}
-                  onChange={(e) => setColony(e.target.value)}
-                  className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 shadow-sm"
-                />
-              </div>
-            </div>
-
             <div>
               <label htmlFor="citizen-address" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                Dirección *
+                Dirección
               </label>
               <input id="citizen-address"
                 type="text"
                 name="address"
-                required
                 maxLength={300}
                 placeholder="Ej. Calle Juárez #145 interior B"
-                value={address}
-                onChange={e => setAddress(e.target.value)}
+                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 shadow-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="citizen-municipality" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                Ciudad
+              </label>
+              <input
+                id="citizen-municipality"
+                type="text"
+                name="municipality"
+                maxLength={100}
+                placeholder="Ej. Guadalajara"
+                value={municipio}
+                onChange={(e) => setMunicipio(e.target.value)}
                 className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 shadow-sm"
               />
             </div>
           </div>
         </section>
+        </details>
 
         {/* SECCIÓN D: OCUPACIÓN */}
         <details className="optional-fields"><summary>Puesto u ocupación <span>Opcional</span></summary>
@@ -573,28 +538,15 @@ export default function NuevoContactoForm({
         </details>
 
 
-        {/* SECCIÓN F: CONÓCEME MEJOR & NOTAS FECHADAS */}
-        <details className="optional-fields"><summary>Intereses y notas <span>Opcional</span></summary>
+        {/* SECCIÓN E: PRIMERA NOTA. «Conóceme mejor» salió con la Fase 4 del plan de limpieza. */}
+        <details className="optional-fields"><summary>Primera nota <span>Opcional</span></summary>
         <section className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
             <MessageSquare className="text-blue-600" size={18} />
-            <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">6. Conóceme Mejor y Notas Fechadas</h2>
+            <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">5. Primera nota</h2>
           </div>
 
           <div className="space-y-4">
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-              <label className="flex items-start gap-1.5 text-xs font-extrabold text-slate-900">
-                <MessageSquare size={14} className="shrink-0 mt-0.5 text-slate-500" />
-                <span>Nos gustaría conocerte un poquito mejor. ¿Qué disfrutas hacer, qué temas te interesan o qué te gustaría que recordáramos de ti?</span>
-              </label>
-              <textarea
-                name="knowMeBetter"
-                rows={2}
-                placeholder="Gustos, causas, temas de interés personal..."
-                className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
             <div>
               <label htmlFor="citizen-initialNote" className="block text-[11px] font-extrabold text-gray-700 uppercase mb-1">Primera nota (no se podrá editar)</label>
               <textarea id="citizen-initialNote"

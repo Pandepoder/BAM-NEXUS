@@ -18,8 +18,6 @@ export type FilaDeUsuario = {
   userId: string;
   displayName: string;
   email: string;
-  municipio: string;
-  municipioTipo: string;
   status: string;
   roleId: string;
   roleKey: string;
@@ -27,36 +25,26 @@ export type FilaDeUsuario = {
   esMaestro: boolean;
   /** Si esta sesión la gobierna (`gobierno-de-cuentas.ts`): solo entonces salen sus acciones. */
   gobernable: boolean;
+  /** Los interruptores de permisos extra (0036), tal como están guardados; cada uno cuenta solo con su rol. */
+  permisos: InterruptoresDeLaFila;
 };
+
+export type InterruptoresDeLaFila = { editaEquipos: boolean; abrePedidos: boolean; aceptaSusPedidos: boolean };
 
 export type PaginaDeUsuarios = { filas: FilaDeUsuario[]; total: number; totalPaginas: number; pagina: number };
 
 /**
- * Qué cuentas se ven: el maestro, todas (con filtro de municipio si lo pide); un administrador municipal, las de
- * su municipio; uno que sigue sin municipio, ninguna. `filtroMunicipio` es el municipio que de verdad se aplicó
- * (uno inventado se ignora).
+ * Qué cuentas se ven: administración, todas (una sola sede, Fase 4 del plan de limpieza); nadie más. Lo que cada
+ * administración puede hacer con ellas lo decide `condicionDeCuentasGobernadas`.
  */
-export function cuentasVisibles(alcance: UserNetworkScope, municipioPedido: string): { visibles: SQL; filtroMunicipio: string } {
-  const { userProfiles } = schema;
-  const pedido = municipioPedido.trim();
-  const filtroMunicipio = alcance.isMaster ? (pedido === "general" ? "general" : pedido) : "";
-  const municipioPropio = alcance.isMaster ? null : alcance.adminMunicipalityId;
-  const visibles: SQL = alcance.isMaster
-    ? filtroMunicipio === "general"
-      ? sql`${userProfiles.municipalityId} = (SELECT id FROM municipalities WHERE kind = 'general')`
-      : filtroMunicipio
-        ? sql`${userProfiles.municipalityId} = (SELECT id FROM municipalities WHERE name = ${filtroMunicipio} AND kind = 'municipio')`
-        : sql`true`
-    : municipioPropio
-      ? eq(userProfiles.municipalityId, municipioPropio)
-      : sql`false`;
-  return { visibles, filtroMunicipio };
+export function cuentasVisibles(alcance: UserNetworkScope): SQL {
+  return alcance.isAdmin ? sql`true` : sql`false`;
 }
 
 export async function consultarUsuarios(alcance: UserNetworkScope, f: FiltrosDeUsuarios): Promise<PaginaDeUsuarios> {
   const db = getDatabaseClient();
   const { userProfiles, roles } = schema;
-  const { visibles } = cuentasVisibles(alcance, f.municipio);
+  const visibles = cuentasVisibles(alcance);
   // La misma regla con la que actúan las acciones, para enseñar los botones solo donde valen.
   const gobernable = sql<boolean>`(${condicionDeCuentasGobernadas(alcance)})`;
 
@@ -84,25 +72,30 @@ export async function consultarUsuarios(alcance: UserNetworkScope, f: FiltrosDeU
       userId: userProfiles.id,
       displayName: userProfiles.displayName,
       email: userProfiles.email,
-      municipio: schema.municipalities.name,
-      municipioTipo: schema.municipalities.kind,
       status: userProfiles.status,
       roleId: userProfiles.roleId,
       roleKey: roles.key,
       roleName: roles.name,
       esMaestro: userProfiles.isMasterAdmin,
-      gobernable
+      gobernable,
+      canEditTeams: userProfiles.canEditTeams,
+      canOpenOrders: userProfiles.canOpenOrders,
+      canAcceptOwnOrders: userProfiles.canAcceptOwnOrders
     })
     .from(userProfiles)
     .innerJoin(roles, eq(roles.id, userProfiles.roleId))
-    .innerJoin(schema.municipalities, eq(schema.municipalities.id, userProfiles.municipalityId))
     .where(filtro)
     .orderBy(asc(userProfiles.displayName), asc(userProfiles.id))
     .limit(POR_PAGINA_USUARIOS)
     .offset((pagina - 1) * POR_PAGINA_USUARIOS);
 
   return {
-    filas: filas.map((u) => ({ ...u, esMaestro: Boolean(u.esMaestro), gobernable: Boolean(u.gobernable) })),
+    filas: filas.map(({ canEditTeams, canOpenOrders, canAcceptOwnOrders, ...u }) => ({
+      ...u,
+      esMaestro: Boolean(u.esMaestro),
+      gobernable: Boolean(u.gobernable),
+      permisos: { editaEquipos: Boolean(canEditTeams), abrePedidos: Boolean(canOpenOrders), aceptaSusPedidos: Boolean(canAcceptOwnOrders) }
+    })),
     total,
     totalPaginas,
     pagina

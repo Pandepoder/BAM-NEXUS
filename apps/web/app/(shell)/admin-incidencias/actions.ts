@@ -9,6 +9,7 @@ import { getDatabaseClient } from "@/lib/db-client";
 import { ESTADOS_INCIDENCIA, esEstadoValido } from "@/lib/estados-incidencia";
 import { incidenciasQuePuedeTrabajar } from "@/lib/incident-visibility";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
+import { cargarContextoIncidencia, motivoSiAvisoPorAceptar, motivoSiNoPuedeAceptar } from "@/lib/permisos-incidencias";
 
 const ROLES_DE_GESTION = ["admin", "pm", "especialista"];
 
@@ -21,6 +22,16 @@ export async function updateReportStatusAction(reportId: string, newStatus: stri
 
   if (!esEstadoValido(newStatus)) {
     return { error: `El estado "${newStatus}" no existe.` };
+  }
+
+  // Las mismas reglas de «por aceptar» que `PATCH /api/incidencias/[id]`: quien abrió un pedido solo lo retira
+  // (o lo acepta, si tiene «Acepta sus propios pedidos»), y a uno ajeno lo aceptan administración o un PM.
+  const c = await cargarContextoIncidencia(reportId, actor.actorId);
+  if (c.incidencia) {
+    const motivo =
+      motivoSiAvisoPorAceptar(c.incidencia, actor.actorId, c.coordina, newStatus, c.equipos, c.esCliente) ??
+      motivoSiNoPuedeAceptar(c.incidencia, actor.actorId, c, newStatus);
+    if (motivo) return { error: motivo };
   }
 
   const alcance = await resolveUserNetworkScope(actor.actorId);

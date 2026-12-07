@@ -128,7 +128,7 @@ export function TarjetaIncidencia({
 
         {fila.puedeTrabajar ? (
           <>
-            <StatusSelector key={fila.estado} reportId={fila.id} currentStatus={fila.estado} modo="acciones" onCambio={onCambio} />
+            <StatusSelector key={fila.estado} reportId={fila.id} currentStatus={fila.estado} modo="acciones" onCambio={onCambio} puedeAceptar={fila.puedeAceptar} esSuyo={fila.esSuya} />
             {puedeAsignar && abierta && (
               <button type="button" onClick={onAsignar} className="min-h-[44px] px-3.5 rounded-xl border border-bam-line bg-white text-sm font-bold text-bam-petrol hover:bg-bam-paper cursor-pointer">
                 Asignar

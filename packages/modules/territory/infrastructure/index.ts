@@ -216,42 +216,6 @@ export class DrizzleTerritoryReader implements TerritoryReader {
       contactsCount: parseInt(row.contacts_count, 10)
     }));
   }
-
-  public async getSectionStats(sectionNum: number) {
-    const result = await this.db.execute<{
-      section_num: number;
-      contact_count: string;
-      visit_scheduled_count: string;
-      visit_completed_count: string;
-      colonies: string[];
-    }>(sql`
-      SELECT
-        es.section_num,
-        COUNT(DISTINCT ct.contact_id)::text AS contact_count,
-        COUNT(DISTINCT CASE WHEN v.status = 'scheduled' THEN v.id END)::text AS visit_scheduled_count,
-        COUNT(DISTINCT CASE WHEN v.status = 'completed' THEN v.id END)::text AS visit_completed_count,
-        ARRAY_AGG(DISTINCT col.name) FILTER (WHERE col.name IS NOT NULL) AS colonies
-      FROM electoral_sections es
-      LEFT JOIN section_colonies sc ON sc.section_id = es.id
-      LEFT JOIN colonies col ON col.id = sc.colony_id AND col.status = 'active'
-      LEFT JOIN contact_territory ct ON ct.colony_id = col.id AND ct.territory_status = 'confirmed'
-      LEFT JOIN visits v ON v.contact_id = ct.contact_id
-      WHERE es.section_num = ${sectionNum}
-      GROUP BY es.section_num
-      LIMIT 1
-    `);
-
-    const row = result.rows[0];
-    if (!row) return null;
-
-    return {
-      sectionNum: row.section_num,
-      contactCount: parseInt(row.contact_count, 10),
-      visitScheduledCount: parseInt(row.visit_scheduled_count, 10),
-      visitCompletedCount: parseInt(row.visit_completed_count, 10),
-      colonies: row.colonies || []
-    };
-  }
 }
 
 export class DrizzleAuditWriter implements AuditWriter {

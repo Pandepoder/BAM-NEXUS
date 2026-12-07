@@ -109,15 +109,15 @@ describe("condicionDeIncidencias", () => {
     for (const lista of Object.values(v)) expect(lista).not.toContain(e.actividadB1);
   });
 
-  it("respeta el alcance: la otra dirección del municipio y Zapopan no ven lo de B1", async () => {
+  it("respeta el alcance: las otras cascadas no ven lo de B1", async () => {
     expect((await vistas("DB")).todas).toEqual([e.deOtraEnB1, e.abiertaB4].sort());
     expect((await vistas("DZ")).todas).toEqual([e.abiertaB3]);
   });
 
-  it("la administración municipal ve su municipio entero y el maestro todo, sin actividades", async () => {
-    expect((await vistas("AT")).todas).not.toContain(e.abiertaB3);
-    expect((await vistas("AT")).todas).toContain(e.abiertaB4);
-    expect((await vistas("MA")).todas).toEqual(Object.values(e).filter((i) => i !== e.actividadB1).sort());
+  it("administración (una sola sede) ve todo, sin actividades", async () => {
+    for (const admin of ["AT", "AZ", "MA"] as const) {
+      expect((await vistas(admin)).todas, admin).toEqual(Object.values(e).filter((i) => i !== e.actividadB1).sort());
+    }
   });
 
   it("«Cancelada» es de la Agenda: no es un estado cerrado de incidencia", () => {
@@ -135,7 +135,9 @@ describe("filtros de la pantalla", () => {
   it("por categoría, por antigüedad y lo «por aceptar»", async () => {
     expect(idsDe(await consultar("L1", { categoria: "fuga_agua" }))).toEqual([e.viejaB1]);
     expect(idsDe(await consultar("L1", { antiguedad: "7" }))).toEqual([e.viejaB1]);
-    expect(idsDe(await consultar("L1", { por_aceptar: "1" }))).toEqual([e.pendienteB1]);
+    // «Por revisar» es lo que quien mira puede aceptar: administración o un PM, no quien lidera (Fase 4).
+    expect(idsDe(await consultar("AT", { por_aceptar: "1" }))).toEqual([e.pendienteB1]);
+    expect(idsDe(await consultar("L1", { por_aceptar: "1" }))).toEqual([]);
   });
 
   it("responsable: las de una persona del alcance; una de fuera se ignora sin decir nada", async () => {
@@ -161,9 +163,11 @@ describe("filtros de la pantalla", () => {
     expect(r.filas[0]?.id).toBe(e.pendienteB1);
   });
 
-  it("los indicadores cuentan lo abierto del alcance", async () => {
+  it("los indicadores cuentan lo abierto del alcance; «por aceptar», solo lo que se puede aceptar", async () => {
     const r = await consultar("L1");
-    expect(r.indicadores).toMatchObject({ abiertas: 4, porAceptar: 1, sinAsignar: 2, masDeSieteDias: 1, sinSeccion: 4 });
+    expect(r.indicadores).toMatchObject({ abiertas: 4, porAceptar: 0, sinAsignar: 2, masDeSieteDias: 1, sinSeccion: 4 });
+    const a = await consultar("AT", { por_aceptar: "1" });
+    expect(a.indicadores.porAceptar).toBe(a.total);
   });
 
   it("páginas de 30; una página que ya no existe cae en la última", async () => {

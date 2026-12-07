@@ -9,8 +9,7 @@ import { AlertCircle, Cake, Home, Mail, Phone, UserRound, X } from "lucide-react
  *
  * Se capturaban (correo, nacimiento, calle y número) y la ficha no los enseñaba; y nadie podía
  * corregirlos: un teléfono mal tecleado en un evento se quedaba así. Corrige quien puede registrar
- * (`canEditData`, la misma regla que `PATCH /api/crm/contacts/[id]`); el domicilio electoral —colonia,
- * sección— sigue en «Territorio».
+ * (`canEditData`, la misma regla que `PATCH /api/crm/contacts/[id]`).
  */
 
 export type DatosDelCiudadano = {
@@ -315,7 +314,7 @@ export function DatosPersonales({
                   <input id="dp-numero" name="addressNumber" maxLength={40} value={f.addressNumber} onChange={(e) => poner("addressNumber", e.target.value)} className={campo} />
                 </div>
               </div>
-              <p className="text-[11px] text-gray-500 font-medium">La colonia y la sección se corrigen desde «Territorio». Cada cambio queda registrado con tu nombre.</p>
+              <p className="text-[11px] text-gray-500 font-medium">Cada cambio queda registrado con tu nombre.</p>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
                 <button type="button" onClick={() => setAbierto(false)} disabled={guardando} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-bold text-gray-600 cursor-pointer">

@@ -2,12 +2,12 @@ import { contactosVisibles, contactIdRestriction } from "@/lib/contact-visibilit
 import { getServerSession } from "@/lib/session-server";
 import { getDatabaseClient } from "@/lib/db-client";
 import { schema } from "@tonala/shared/database";
-import { eq, sql, and, inArray } from "drizzle-orm";
+import { eq, sql, and, inArray, ne } from "drizzle-orm";
 import TeamsClient from "./TeamsClient";
 import { requirePageAccess } from "@/lib/authorization";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
 import { gestionaEquipos, lideresPosibles, puedeBorrarEquipo, puedeCambiarLider, puedeEditarEquipo } from "@/lib/permisos-equipos";
-import { condicionDeEquipos, municipioDeAdministracion, nombreDeMunicipio } from "@/lib/alcance-municipal";
+import { condicionDeEquipos } from "@/lib/alcance-municipal";
 import { tableroDeEquipos } from "@/lib/integrantes-equipo";
 
 export default async function AdminEquiposPage({ searchParams }: { searchParams: Promise<{ vista?: string }> }) {
@@ -16,10 +16,6 @@ export default async function AdminEquiposPage({ searchParams }: { searchParams:
   const db = getDatabaseClient();
   
   const networkScope = await resolveUserNetworkScope(session.userId);
-  // El municipio de un administrador municipal: sus equipos se crean ahí (etapa 6).
-  const municipioPropio = municipioDeAdministracion(networkScope);
-  const municipioFijo = municipioPropio ? await nombreDeMunicipio(municipioPropio) : null;
-
   // 1. A quién se puede poner al frente de un equipo: la misma lista que acepta la API
   // (`permisos-equipos.ts`). Antes se ofrecía a todos los compañeros, y elegir a alguien que no
   // está bajo tu mando dejaba el equipo fuera de tu vista.
@@ -32,7 +28,8 @@ export default async function AdminEquiposPage({ searchParams }: { searchParams:
     })
     .from(schema.userProfiles)
     .leftJoin(schema.roles, eq(schema.userProfiles.roleId, schema.roles.id))
-    .where(and(eq(schema.userProfiles.status, "active"), posibles ? inArray(schema.userProfiles.id, [...posibles]) : undefined))
+    // Al frente de un equipo va alguien de BAM, nunca un cliente (`puedeSerLider`).
+    .where(and(eq(schema.userProfiles.status, "active"), ne(schema.roles.key, "cliente"), posibles ? inArray(schema.userProfiles.id, [...posibles]) : undefined))
     .orderBy(schema.userProfiles.displayName);
 
   // 2. Fetch existing real teams
@@ -122,7 +119,7 @@ export default async function AdminEquiposPage({ searchParams }: { searchParams:
 
   // El tablero para arrastrar personas: los equipos cuyos integrantes puede cambiar y a quién puede sumar,
   // con la misma regla que la API (`lib/integrantes-equipo.ts`).
-  const tablero = await tableroDeEquipos(networkScope, session.userId);
+  const tablero = await tableroDeEquipos(networkScope);
   const { vista } = await searchParams;
 
   return (
@@ -131,8 +128,6 @@ export default async function AdminEquiposPage({ searchParams }: { searchParams:
       tablero={tablero}
       vistaInicial={vista === "tablero" && tablero.columnas.length > 0 ? "tablero" : "tarjetas"}
       users={users}
-      esAdministracion={networkScope.isAdmin}
-      municipioFijo={municipioFijo}
       puedeCrear={gestionaEquipos(networkScope)}
       currentUserId={session.userId}
     />

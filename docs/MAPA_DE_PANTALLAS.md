@@ -37,6 +37,14 @@ las de unidad en `apps/web/src/lib/` o `tests/unit/`; `mapa/html.test.ts` vive j
 > `/api/incidencias/bulk` y los módulos `inbox`, `logistics` y `routes`) y, del perfil, los ciudadanos y las colonias
 > y secciones: ahora enseña la carga de pedidos de la persona. Las fichas de Perfil, Agenda, Ficha del ciudadano y
 > Resumen ya lo dicen.
+>
+> **Fase 4 del plan de limpieza (2026-12-07):** permisos por persona que solo administración enciende («Edita
+> equipos» para un PM; «Abre pedidos» y «Acepta sus propios pedidos» para un especialista); liderar un equipo ya no
+> da poderes. Una sola sede: nadie elige oficina y toda la administración lo ve todo, así que las fichas de
+> Administración por municipio y Sin municipio confirmado quedan como historia. El Directorio, el alta, la ficha del
+> contacto y la importación ya no piden ni enseñan colonia, sección ni territorio. Salieron el worker del outbox, el
+> motor de proyecciones, el centro de mando y `src/http`. Las fichas de Incidencias, Directorio, Ficha del contacto,
+> Registrar contacto, Importar, Equipos, Alta interna y Usuarios y permisos ya lo dicen.
 
 ## Pantallas retiradas
 
@@ -89,9 +97,13 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
   Pruebas del chip: `incidencias-consulta` (lo que trae y su número por perfil, también contra la otra brigada de
   la misma dirección).
 - **El número del menú:** `contarPorAceptar`, el mismo que el chip «Por aceptar» (`(shell)/layout.tsx`).
-- **«Por aceptar»:** entran así los pedidos del cliente y los del especialista que lidera un equipo; administración
-  y PM los abren ya aceptados. Quien no coordina (el cliente) solo retira el suyo: queda rechazado con «Lo retiró
-  quien avisó.» (`esAvisoDeQuienNoCoordina`, `motivoSiAvisoPorAceptar` en `permisos-incidencias.ts`).
+- **«Por aceptar» (en pantalla, «Por revisar»):** entran así los pedidos del cliente y los del especialista con
+  «Abre pedidos» (si además tiene «Acepta sus propios pedidos», los suyos nacen aceptados); administración y PM los
+  abren ya aceptados. **Solo administración o un PM aceptan** uno pendiente (`pedidosQuePuedeAceptar` en SQL,
+  `motivoSiNoPuedeAceptar` en `permisos-incidencias.ts`; la server action y `PATCH /api/incidencias/[id]` lo
+  revisan). Quien lo abrió no ve «Aceptar»: ve «Retirar», y queda rechazado. El cliente que retira el suyo deja «Lo
+  retiró quien avisó.» (`motivoSiAvisoPorAceptar`). El chip y el número del menú cuentan solo lo que quien mira
+  puede aceptar.
 - **Pruebas:** `incidencias-consulta`, `incidencias-filtros`, `matriz-incidencias`, `pedidos-por-aceptar`,
   `incidencias-brigadas`.
 - **Decisiones:** D2 (una sola pantalla). D9 (avisos de campo) se retiró en la Fase 1 del plan de limpieza.
@@ -303,100 +315,92 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 ### Directorio · `/crm/contacts`
 
-- **Para qué:** buscar y abrir a los ciudadanos que se pueden ver; chips «Sin ubicación» y «Asignados a mí», filtro
-  de PAN y «Registrados por…». Exportar a CSV.
+- **Para qué:** buscar y abrir a los contactos de BAM (clientes, prospectos y aliados): nombre, teléfono, correo y a
+  quién está asignado; sin colonia ni sección (Fase 4). Chip «Asignados a mí» y «Registrados por…». Exportar a CSV.
 - **Quién entra:** administración, PM y especialista (`INTERNOS`). **Qué ve:** `contactosVisibles`
-  (`contact-visibility.ts`): quien lidera un equipo, su cascada; la administración, su municipio; el PM, lo de
-  todo el equipo de BAM (no lo que registra administración); el especialista sin equipo, lo suyo y lo que le
-  asignan.
-- **Privacidad:** la lista lleva nombre y colonia; lo demás, en la ficha. El texto del buscador viaja en el cuerpo de
-  `POST /api/directorio/consulta` y nunca en la dirección (O2, 2026-10); la dirección lleva solo los filtros
-  (`registro`, `asignados`, `pan`, `ubicacion`, `page`). Un enlace viejo con `?q=` todavía busca, y la pantalla quita
-  el texto de la dirección. «Exportar» es un formulario `POST` con el texto en el cuerpo; tiene tope y queda en la
-  auditoría (`contacts.export`, con la búsqueda). El `GET` de la exportación se conserva para scripts viejos.
+  (`contact-visibility.ts`): administración, todo (una sola sede); el PM y el especialista, lo ligado a su gente
+  (lo que registraron, atienden o tienen asignado, y su cascada); sin equipo, lo suyo.
+- **Privacidad:** el texto del buscador viaja en el cuerpo de `POST /api/directorio/consulta` y nunca en la
+  dirección (O2, 2026-10); la dirección lleva solo `registro`, `asignados` y `page`. Un enlace viejo con `?q=`
+  todavía busca, y uno con `pan=` o `ubicacion=sin` (filtros que salieron en la Fase 4) se lee sin ellos.
+  «Exportar» es un formulario `POST` con el texto en el cuerpo; tiene tope y queda en la auditoría
+  (`contacts.export`, con la búsqueda). El `GET` de la exportación se conserva para scripts viejos.
 - **«Registrados por…» (fase 6):** `?registro=<id>` filtra a lo que registró (o refirió) esa persona, solo si quien
-  mira puede abrir su perfil (`puedeVerPerfil`); un id ajeno o inventado se ignora sin decir si existe. Lo demás del
-  Directorio sigue igual (alcance, búsqueda, filtros). Un aviso arriba dice de quién y ofrece «Ver a todos».
+  mira puede abrir su perfil (`puedeVerPerfil`); un id ajeno o inventado se ignora sin decir si existe.
 - **«Importar desde Excel»:** el botón solo lo ve administración y lleva a `/crm/importar` (ficha abajo).
 - **Archivos:** `crm/contacts/page.tsx` (la primera página), `DirectorioClient.tsx`, `lib/directorio-consulta.ts`
   (la consulta), `lib/directorio-filtros.ts` (filtros sin base: qué va en la dirección y qué no).
 - **APIs:** `POST /api/directorio/consulta`; `POST` (y `GET`) `/api/crm/contacts/export`.
-- **Pruebas:** `directorio-consulta` (el texto solo encuentra lo visible, otra dirección y otro municipio no ven nada,
-  exportar por `POST` con auditoría, el enlace viejo), `directorio-filtros` (unidad: la dirección nunca lleva el
-  texto), `visibilidad-contactos`, `contact-visibility` (unidad), `perfil-liviano` (`?registro=`).
+- **Pruebas:** `directorio-consulta`, `directorio-filtros` (unidad: la dirección nunca lleva el texto),
+  `visibilidad-contactos`, `contact-visibility` (unidad), `perfil-liviano` (`?registro=`).
 
-### Ficha del ciudadano · `/crm/contacts/[id]`
+### Ficha del contacto · `/crm/contacts/[id]`
 
-- **Para qué:** sus datos, Llamar, WhatsApp y Cómo llegar, domicilio, sección y colonia, notas, a quién está asignado
-  y «Lo que ha pedido» (Escucha Social, D10). Las visitas salieron en la Fase 3 del plan de limpieza.
-- **Quién entra:** quien ve al ciudadano (`veCiudadano`); si no, 404. Lo que abre el maestro queda en la auditoría
+- **Para qué:** sus datos (teléfono, correo, cumpleaños, domicilio si lo hay), Llamar y WhatsApp, «Origen» con su
+  nombre de `lib/origenes-contacto.ts` (por ejemplo «Prospección directa» o «Lista de Excel»), «Quién lo atiende»
+  (con «Asignar»), cómo prefiere que lo contacten y sus notas. Sin territorio, colonia, sección ni «Red» (Fase 4):
+  salió `POST /api/crm/contacts/[id]/territory`.
+- **Quién entra:** quien ve al contacto (`veCiudadano`); si no, 404. Lo que abre el maestro queda en la auditoría
   (`registrarConsultaDelMaestro`).
-- **Quién hace qué:** corregir datos y domicilio, quien ya lo ve; sección y colonia, la regla de
-  `POST /api/crm/contacts/[id]/territory`.
-- **Archivos:** `crm/contacts/[id]/page.tsx`, `DatosPersonales.tsx`, `EditarDomicilio.tsx`,
-  `components/AccionesDeContacto.tsx`, `components/LoQueHaPedido.tsx`.
-- **APIs:** `/api/crm/contacts/[id]` y sus `territory`, `notes`, `assignment`.
-- **Pruebas:** `datos-del-ciudadano`, `domicilios`, `acciones-de-contacto` (unidad), `escucha-social`.
-- Ficha de referencia.
+- **Quién hace qué:** corregir datos y domicilio, quien ya lo ve («Editar datos»); asignar, la regla de
+  `assignment`.
+- **Archivos:** `crm/contacts/[id]/page.tsx`, `DatosPersonales.tsx`, `components/AccionesDeContacto.tsx`.
+- **APIs:** `/api/crm/contacts/[id]` y sus `notes` y `assignment`.
+- **Pruebas:** `datos-del-ciudadano`, `acciones-de-contacto` (unidad).
 
-### Registrar ciudadano · `/crm/nuevo`
+### Registrar contacto · `/crm/nuevo`
 
-- **Para qué:** el alta en pocos toques: «usar mi ubicación» llena el domicilio, la sección se filtra por
-  municipio, el teléfono repetido se avisa al escribirlo. Se guarda sin señal.
+- **Para qué:** el alta en pocos toques, también sin señal (`clientRequestId`). Pide nombre(s), primer apellido,
+  cumpleaños (día y mes) y **teléfono o correo** (con uno basta); el teléfono repetido se avisa al escribirlo.
+  «Origen y responsable»: de dónde llegó (`ORIGENES_DEL_ALTA`), fecha del primer contacto e «Integrante que tuvo el
+  contacto», solo gente de BAM (`ROLES_DEL_EQUIPO_BAM`) con su rol al lado. Domicilio, puesto y primera nota son
+  opcionales. Sin Visita domiciliaria, «Conóceme mejor», colonia ni sección (Fase 4).
 - **Quién entra:** administración y PM (`MANDO`). El especialista no registra.
-- **Archivos:** `crm/nuevo/page.tsx`, `NuevoContactoForm.tsx`, `components/ColonySelector.tsx`,
-  `components/LocationPicker.tsx`.
+- **Archivos:** `crm/nuevo/page.tsx`, `NuevoContactoForm.tsx`, `lib/origenes-contacto.ts`.
 - **APIs:** `POST /api/crm/contacts` (con `clientRequestId`), `POST /api/crm/contacts/telefono-repetido` (el teléfono
   en el cuerpo, nunca en la dirección).
-- **Secciones del selector (O3, 2026-10):** `lib/secciones-del-catalogo.ts` pide
-  `GET /api/electoral/sections?ligera=1` (id, número y municipio, sin colonias ni conteos) una sola vez por visita,
-  y el navegador la guarda 10 minutos. Antes bajaba el catálogo completo, con colonias y conteos, cada vez que se
-  abría el formulario.
 - **Pruebas:** `altas-de-campo`, `datos-del-ciudadano` (teléfono repetido), `rutas-experiencia-sencilla`,
-  `cola-de-envios`, `secciones-del-municipio`, `secciones-del-catalogo` (unidad: una sola vez, reintento si falla),
-  `secciones-ligeras` (solo las tres claves, con sesión; el GET completo no cambia).
-- Ficha de referencia.
+  `cola-de-envios`.
 
 ### Importar desde Excel · `/crm/importar`
 
-- **Para qué:** meter al CRM, como ciudadanos, a las personas de una lista de Excel (decisión del dueño,
-  2026-11-21). Se llega desde el Directorio; no está en el menú.
-- **Quién entra:** solo administración. El maestro importa a cualquier municipio (elige el de quienes no lo dicen
-  en su renglón); un administrador municipal, solo al suyo: un renglón de otro municipio sale como error.
+- **Para qué:** meter al Directorio a las personas de una lista de Excel. Se llega desde el Directorio; no está en el
+  menú.
+- **Quién entra:** solo administración (una sola sede: no se elige municipio, y uno que venga en la petición se
+  ignora).
 - **Cómo funciona:** el archivo (.xlsx, hasta 2,000 personas y 5 MB) se lee en el navegador; al servidor solo
   viajan los renglones, en el cuerpo. Primero la vista previa (nada se guarda): cada renglón sale listo, repetido
   o con error, con qué corregir. Después se guardan los listos, en tandas de 100, con una clave por renglón
   (`clientRequestId`): reenviar no duplica. No va por la cola sin señal: es trabajo de escritorio.
-- **Cada renglón** necesita nombre, teléfono (10 dígitos; «+52 33…» se acepta y se guarda en diez) y calle. Las
-  columnas se reconocen por su título, sin importar acentos ni mayúsculas, y con otros nombres («Celular»,
-  «Domicilio»…): la lista está en `COLUMNAS` de `lib/importar-ciudadanos.ts`. Plantilla: `public/plantilla-ciudadanos.xlsx`.
-- **Repetidos:** el teléfono que ya está en el padrón (por su huella, también con 52 o 521 delante) o dos veces
-  en el archivo no se guarda. «Ver ficha» solo si quien importa la puede abrir.
-- **Ubicación:** con latitud y longitud, en su punto, tal cual; con sección, en el centro de su sección; los
-  demás se guardan con su domicilio y sin punto. CRM-BAM quitó la cartografía electoral (diciembre de 2026): la
-  sección ya no sale del punto, no se revisa que el punto caiga en ella y ya no se busca el domicilio en
-  OpenStreetMap (se quitaron el botón «Ubicar por domicilio» y su API). Las búsquedas que ya estaban en la
-  auditoría (`contacts.locate`) conservan su etiqueta. En el mapa van en un **cuadro verde con una hoja** (no en
-  el círculo de la red); su globo dice «Llegó en una lista de Excel» y el menú del mapa cuenta cuántos hay.
-- **Municipio:** el escrito se lee contra el catálogo como se dice en la calle («zapopan», «Tlaquepaque» →
-  «San Pedro Tlaquepaque»), con `municipio_por_texto` de la base (`lib/municipios-catalogo.ts`). Uno que no
-  está o que puede ser dos («Ixtlahuacán») es un error del renglón.
+- **Cada renglón** necesita nombre y **teléfono o correo** (con uno basta); la calle es opcional y ya no se leen
+  colonia, sección ni ubicación (Fase 4). El teléfono va en 10 dígitos («+52 33…» se acepta y se guarda en diez).
+  Las columnas se reconocen por su título, sin importar acentos ni mayúsculas, y con otros nombres («Celular»,
+  «Email», «Domicilio»…): la lista está en `COLUMNAS` de `lib/importar-ciudadanos.ts`. Plantilla:
+  `public/plantilla-ciudadanos.xlsx`.
+- **Repetidos:** el teléfono que ya está en el Directorio (por su huella, también con 52 o 521 delante) no se
+  guarda; el mismo teléfono o correo dos veces en el archivo, tampoco (el correo se compara solo dentro del
+  archivo). «Ver ficha» solo si quien importa la puede abrir.
 - **A quién quedan:** los registra quien importa, con origen «Lista de Excel» (`importacion`); «¿Quién los
-  atiende?» (opcional) es una persona de su gente, con la misma regla que el alta.
+  atiende?» (opcional) es alguien de BAM (`ROLES_DEL_EQUIPO_BAM`, con su rol al lado); un cliente o un id inventado
+  es un error 400.
 - **Auditoría:** cada persona con su «Alta de ciudadano»; cada revisión (`contacts.import_review`) y cada tanda
   (`contacts.import`), solo con números.
 - **Archivos:** `crm/importar/page.tsx`, `ImportarClient.tsx`; `lib/importar-ciudadanos.ts` (columnas y datos, sin
   base), `lib/importar-ciudadanos-servicio.ts`, `lib/importar-ciudadanos-api.ts`; `ciudadanosConLosTelefonos` en
   `lib/telefono-repetido.ts`.
 - **APIs:** `POST /api/crm/contacts/importar/revision`, `POST /api/crm/contacts/importar` (una tanda).
-- **Pruebas:** `importar-ciudadanos` (unidad: columnas, teléfonos, fechas, coordenadas, la plantilla) e
-  `importar-ciudadanos` (integración: la matriz de quién sí y quién no, la vista previa, guardar, reenvío,
-  repetidos, privacidad de la respuesta, el municipio contra el catálogo).
+- **Pruebas:** `importar-ciudadanos` (unidad: columnas, teléfonos, fechas, la plantilla) e `importar-ciudadanos`
+  (integración: la matriz de quién sí y quién no, la vista previa, guardar con solo correo, reenvío, repetidos,
+  privacidad de la respuesta, el responsable).
 
 ### Agenda · `/equipo`
 
 - **Para qué:** las actividades (vistas Hoy, Vencidas, Próximas, Con seguimiento, Historial, Esta semana, Este
   mes, Todas), el resumen del equipo y los recordatorios.
+- **Solo actividades (7 dic 2026):** la Agenda lee las filas con tipo de actividad; los pedidos (sin tipo) comparten
+  tabla pero viven en la bandeja, que usa la regla inversa. Antes un pedido sin fecha salía en «Próximas» como
+  «Programada para 31 dic 1969» y sumaba en la insignia. «Responsable» ofrece solo al equipo de BAM (admin, PM,
+  especialista): ni clientes ni roles retirados.
 - **Tipos de actividad (Fase 2 del plan de limpieza):** de fábrica, Reunión con cliente, Entrega, Revisión interna,
   Grabación o sesión de fotos, Soporte en sitio y Llamada (migración 0034). Los 8 del sistema anterior quedaron
   archivados: no se ofrecen, pero las actividades viejas siguen mostrando su tipo. «Administrar opciones» tiene
@@ -420,8 +424,9 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 - **Para qué:** el tablero de equipos (arrastrar a otro equipo **copia**, no mueve), crear y editar equipos, sus
   integrantes y las solicitudes del QR.
-- **Quién entra:** administración, dirección y líder. **Quién hace qué** (`permisos-equipos.ts`): cada quien
-  gestiona dentro de su mando; borrar, solo administración; mover estructura entre municipios, el maestro.
+- **Quién entra:** administración y PM (`MANDO`). **Quién hace qué** (`permisos-equipos.ts`): crear, editar y
+  cambiar el líder, administración o el PM con «Edita equipos» (Fase 4; liderar un equipo ya no da permiso sobre
+  él); borrar, solo administración. Al frente de un equipo va una persona activa de BAM, nunca un cliente.
 - **Archivos:** `admin-equipos/page.tsx`, `TableroEquipos.tsx`, `TeamsClient.tsx`, `actions.ts`, `[id]/page.tsx`,
   `[id]/TeamDetailClient.tsx`, `[id]/SolicitudesPendientes.tsx`; `lib/integrantes-equipo.ts`, `lib/admision.ts`.
 - **APIs:** `/api/admin/teams`.
@@ -445,14 +450,19 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
   `pedidos-por-aceptar`.
 - Ficha de referencia.
 
-### Levantar incidencia · `/reportes`
+### Alta interna · `/reportes`
 
-- **Para qué:** quien coordina levanta una incidencia completa: categoría, sección por número, equipo y persona.
-  Se llega desde Incidencias, el Resumen y el «+».
-- **Quién entra:** administración y PM (`MANDO`).
-- **Archivos:** `reportes/page.tsx`, `ReportesClient.tsx`, `components/SeccionBuscable.tsx`.
-- **APIs:** `POST /api/map/reports` (sin señal, tipo `incidencia`).
-- **Pruebas:** `incidencias-brigadas`, `matriz-incidencias`, `pedidos-por-aceptar`.
+- **Para qué:** abrir un pedido para un cliente o una tarea interna: un solo control de departamento (los 5 de BAM u
+  «Otro servicio»), título, prioridad, brief y adjuntos; opcionales, el cliente dueño, la fecha compromiso, el
+  equipo y el especialista. Se llega desde la Bandeja («Nuevo pedido») y el «+».
+- **Quién entra:** administración y PM; el especialista, solo con «Abre pedidos». El rol lo dice
+  `ACCESO_A_PANTALLAS` (`INTERNOS`) y la persona, `permisos.coordina` (la pantalla, el botón «Nuevo pedido» y el
+  «+» lo revisan; la API, `requierePermisoDeAbrirPedidos`). El cliente usa `/mis-tickets/nuevo`.
+- **«Por aceptar»:** al especialista sin «Acepta sus propios pedidos» la pantalla le avisa antes de enviar, y al
+  guardar dice «¡Pedido enviado!… Queda «por aceptar»» según el estado que devuelve el servidor.
+- **Archivos:** `reportes/page.tsx`, `ReportesClient.tsx`.
+- **APIs:** `POST /api/incidencias` (sin señal, tipo `incidencia`, con `clientRequestId`).
+- **Pruebas:** `matriz-incidencias`, `pedidos-por-aceptar`, `incidencias-brigadas`, `atajos-por-rol` (unidad: el «+»).
 
 ### Resumen · `/resumen`
 
@@ -488,22 +498,24 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 ### Usuarios y permisos · `/admin-usuarios`
 
-- **Para qué:** buscar cuentas (25 por página), dar de alta, cambiar el rol, atender solicitudes pendientes y
-  actuar sobre las cuentas que se gobiernan (nombre y municipio, contraseña, desactivar, reactivar, eliminar si no
-  tiene datos).
-- **Quién entra:** administración. El maestro ve todas y filtra por municipio; la administración municipal, las de
-  su municipio. Ningún administrador toca a otro (`gobierno-de-cuentas.ts`); todo queda en la auditoría.
+- **Para qué:** buscar cuentas (25 por página), dar de alta, cambiar el rol, atender solicitudes pendientes,
+  encender los **permisos por persona** y actuar sobre las cuentas (nombre, contraseña, desactivar, reactivar,
+  eliminar si no tiene datos).
+- **Permisos (Fase 4):** en «⋮ → Permisos» de cada fila, solo los del rol de la persona y apagados al nacer: al PM,
+  «Edita equipos»; al especialista, «Abre pedidos y registra actividades» y «Acepta sus propios pedidos» (este
+  necesita el primero). Cuentan desde su siguiente clic y quedan en la auditoría.
+- **Quién entra:** administración. Una sola sede: toda la administración ve todas las cuentas y gobierna a todas
+  menos a sí misma y a la cuenta maestra (`gobierno-de-cuentas.ts`); ya no hay filtro de municipio. Todo queda en
+  la auditoría.
 - **Privacidad:** el nombre o correo buscado viaja en el cuerpo de `POST /api/admin/usuarios/consulta`, nunca en la
-  dirección (O2, 2026-10); rol, estado, municipio y página sí van en ella. Un enlace viejo con `?q=` todavía busca.
-- **Archivos:** `admin-usuarios/page.tsx` (conteos, solicitudes y la primera página), `TablaDeUsuarios.tsx` (buscador,
-  filtros, tabla y páginas; al cambiar algo de una fila, vuelve a pedir la lista con sus filtros), `actions.ts`,
-  `CreateUserModal.tsx`, `RoleSelector.tsx`, `UserActions.tsx`, `PendingUsersCard.tsx`; `lib/usuarios-consulta.ts`,
+  dirección (O2, 2026-10); rol, estado y página sí van en ella. Un enlace viejo con `?q=` todavía busca.
+- **Archivos:** `admin-usuarios/page.tsx` (conteos, solicitudes y la primera página), `TablaDeUsuarios.tsx`
+  (buscador, filtros, tabla y páginas), `actions.ts`, `CreateUserModal.tsx`, `RoleSelector.tsx`,
+  `UserActions.tsx` (incluye la ventana de permisos), `PendingUsersCard.tsx`; `lib/usuarios-consulta.ts`,
   `lib/usuarios-filtros.ts`.
 - **APIs:** `POST /api/admin/usuarios/consulta`, `/api/users/role`.
-- **Pruebas:** `usuarios-consulta` (401, 403 a quien no es administración, cada administración su municipio, el
-  municipio es filtro solo del maestro, las acciones solo donde gobierna, el enlace viejo), `usuarios-filtros`
-  (unidad), `administracion-municipal`, `capacidades`.
-- Ficha de referencia.
+- **Pruebas:** `usuarios-consulta`, `usuarios-filtros` (unidad), `una-sola-sede` (invitar sin sede, cualquier
+  administración invita administradores, todas ven todo), `capacidades`.
 
 ### Administración por municipio · `/administracion-municipal` (solo el maestro)
 

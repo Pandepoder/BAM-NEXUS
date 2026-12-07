@@ -27,24 +27,36 @@ const SIGUIENTE: Record<string, { estado: string; texto: string; tono: string }>
 /**
  * `modo`: en la tarjeta de Incidencias van solo las acciones (el siguiente paso y «Rechazar»); el desplegable
  * con todos los estados va en «Más». `onCambio`: la lista vuelve a leerse después de un cambio.
+ *
+ * Un pedido «por aceptar» lo aceptan administración o un PM (`puedeAceptar`, Fase 4 del plan de limpieza): a
+ * quien no puede aceptarlo no se le ofrece «Aceptar», y si lo abrió él (`esSuyo`) solo puede retirarlo.
  */
 export function StatusSelector({
   reportId,
   currentStatus,
   modo = "todo",
-  onCambio
+  onCambio,
+  puedeAceptar = true,
+  esSuyo = false
 }: {
   reportId: string;
   currentStatus: string;
   modo?: "todo" | "acciones" | "desplegable";
   onCambio?: (nuevo: string) => void;
+  puedeAceptar?: boolean;
+  esSuyo?: boolean;
 }) {
   const [status, setStatus] = useState(currentStatus);
   const [pendienteDeGuardar, startTransition] = useTransition();
   const [guardando, setGuardando] = useState(false);
 
   const info = ESTADOS_INCIDENCIA[status] ?? ESTADO_DESCONOCIDO;
-  const siguiente = SIGUIENTE[status];
+  const esperaAceptacion = status === "pendiente" && !puedeAceptar;
+  const siguiente = esperaAceptacion ? undefined : SIGUIENTE[status];
+  const puedeRechazar = status === "pendiente" && (puedeAceptar || esSuyo);
+  const opciones = Object.entries(ESTADOS_INCIDENCIA).filter(
+    ([clave]) => clave !== "cancelada" && (!esperaAceptacion || clave === "pendiente" || (esSuyo && clave === "rechazada"))
+  );
   const ocupado = guardando || pendienteDeGuardar;
 
   const cambiar = async (nuevo: string) => {
@@ -83,17 +95,21 @@ export function StatusSelector({
         </button>
       ) : null}
 
-      {modo !== "desplegable" && status === "pendiente" ? (
+      {modo !== "desplegable" && puedeRechazar ? (
         <button
           type="button"
           onClick={() => cambiar("rechazada")}
           disabled={ocupado}
-          title="Revisada y descartada. Se guarda en el historial."
+          title={esperaAceptacion ? "Lo retiras mientras espera. Se guarda en el historial." : "Revisada y descartada. Se guarda en el historial."}
           className="min-h-[44px] text-sm font-bold rounded-xl px-4 disabled:opacity-50 cursor-pointer"
           style={{ background: "#fff7ed", color: "#7c2d12", border: "1px solid #fed7aa" }}
         >
-          Rechazar
+          {esperaAceptacion ? "Retirar" : "Rechazar"}
         </button>
+      ) : null}
+
+      {modo !== "desplegable" && esperaAceptacion && !esSuyo ? (
+        <p className="text-xs font-semibold text-slate-600">Espera a que administración o un PM lo acepte.</p>
       ) : null}
 
       {modo !== "acciones" && (
@@ -101,11 +117,11 @@ export function StatusSelector({
         value={status}
         onChange={(e) => cambiar(e.target.value)}
         disabled={ocupado}
-        aria-label="Estado de la incidencia"
+        aria-label="Estado del pedido"
         className="min-h-[44px] text-sm font-bold rounded-xl px-3 cursor-pointer disabled:opacity-50"
         style={{ background: info.bg, color: info.color, border: `1px solid ${info.border}` }}
       >
-        {Object.entries(ESTADOS_INCIDENCIA).filter(([clave]) => clave !== "cancelada").map(([clave, e]) => (
+        {opciones.map(([clave, e]) => (
           <option key={clave} value={clave}>
             {e.label}
           </option>

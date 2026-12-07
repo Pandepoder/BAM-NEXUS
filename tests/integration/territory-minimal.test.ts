@@ -3,8 +3,6 @@ import "dotenv/config";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { handleContactsRequest } from "../../apps/web/src/http/contacts-adapter.js";
-import { handleTerritoryRequest } from "../../apps/web/src/http/territory-adapter.js";
 import { Permission, PermissionChecker, createAuthenticatedActor } from "@tonala/shared/auth";
 import { loadAppEnv } from "@tonala/config";
 import { closePgPool, createDatabaseClient, createPgPool, type DatabasePool } from "@tonala/shared/database";
@@ -134,9 +132,21 @@ describe("territory minimal integration", () => {
       "SELECT id::text AS id FROM user_profiles WHERE email = 'admin@pruebas.local'"
     );
     adminUserId = user.rows[0]?.id ?? "";
+    // La semilla ya no trae cartografía (Fase 4 del plan de limpieza): la prueba siembra sus tres colonias (la de
+    // concurrencia usa la tercera; sin ella, una de las dos ramas no llega a la barrera y la otra espera para siempre).
+    const catalogo = await pool.query<{ id: string }>(
+      "INSERT INTO catalog_versions (catalog_type, source_name, source_version) VALUES ('colonies', 'pruebas', '1') RETURNING id::text AS id"
+    );
+    for (const nombre of ["Colonia A de prueba", "Colonia B de prueba", "Colonia C de prueba"]) {
+      await pool.query(
+        "INSERT INTO colonies (catalog_version_id, name, postal_code, municipality) VALUES ($1, $2, '45400', 'Tonalá')",
+        [catalogo.rows[0]?.id, nombre]
+      );
+    }
     const colonies = await pool.query<{ id: string }>("SELECT id::text AS id FROM colonies ORDER BY name");
     colonyIds = colonies.rows.map((row) => row.id);
-  });
+    // Migrar y sembrar una base nueva tarda más que los 10 s de siempre cuando corre toda la suite a la vez.
+  }, 120_000);
 
   afterAll(async () => {
     await closePgPool(pool);
@@ -334,62 +344,6 @@ describe("territory minimal integration", () => {
     expect(row.rows[0]?.version).toBe(2);
   });
 
-  it("executes minimal HTTP E2E POST, PUT, GET and idempotent PUT", async () => {
-    const contactDeps = {
-      ...buildContactDependencies(),
-      env: { NEXT_PUBLIC_APP_ENV: "test" }
-    };
-    const territoryDeps = {
-      ...buildTerritoryDependencies(),
-      env: { NEXT_PUBLIC_APP_ENV: "test" }
-    };
-    const headers = {
-      "content-type": "application/json",
-      "x-tonala-actor-id": adminUserId,
-      "x-tonala-roles": "admin",
-      "x-tonala-permissions": "contacts:create,contacts:read,territory:link",
-      "x-correlation-id": "corr-territory-http-e2e"
-    };
-
-    const post = await handleContactsRequest(new Request("http://test.local/api/contacts", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ displayName: "HTTP Territory" })
-    }), contactDeps);
-    expect(post.status).toBe(201);
-    const created = await post.json() as { contactId: string };
-
-    const put = await handleTerritoryRequest(new Request(`http://test.local/api/contacts/${created.contactId}/territory`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({ colonyId: colonyIds[0] })
-    }), territoryDeps);
-    expect(put.status).toBe(200);
-
-    const get = await handleTerritoryRequest(new Request(`http://test.local/api/contacts/${created.contactId}/territory`, {
-      method: "GET",
-      headers
-    }), territoryDeps);
-    expect(get.status).toBe(200);
-
-    const beforeEvents = await countRows(
-      "transactional_outbox",
-      `event_name = 'ContactLinkedToColony.v1' AND aggregate_id = '${created.contactId}'`
-    );
-    const idempotentPut = await handleTerritoryRequest(new Request(`http://test.local/api/contacts/${created.contactId}/territory`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({ colonyId: colonyIds[0] })
-    }), territoryDeps);
-    expect(idempotentPut.status).toBe(200);
-    const idempotentBody = await idempotentPut.json() as { idempotent: boolean; contactTerritory: { version: number } };
-    expect(idempotentBody.idempotent).toBe(true);
-    expect(idempotentBody.contactTerritory.version).toBe(1);
-    expect(await countRows(
-      "transactional_outbox",
-      `event_name = 'ContactLinkedToColony.v1' AND aggregate_id = '${created.contactId}'`
-    )).toBe(beforeEvents);
-  });
 });
 
 function twoPartyBarrier(): { wait: () => Promise<void> } {

@@ -22,7 +22,9 @@ import { crearEstructuraDePrueba, type EstructuraDePrueba, type Persona } from "
 const id = (): string => crypto.randomUUID();
 const a = {
   vencida: id(), proxima: id(), deHoy: id(), seguimiento: id(), archivada: id(),
-  deM1: id(), deM3: id(), deM4: id(), deM5: id()
+  deM1: id(), deM3: id(), deM4: id(), deM5: id(),
+  // Un pedido (sin tipo de actividad ni fecha) asignado a L1: es de la bandeja, no de la Agenda.
+  pedido: id()
 };
 const nuestras = new Set<string>(Object.values(a));
 
@@ -46,6 +48,9 @@ beforeAll(async () => {
   alcance = (await import("@/lib/network-hierarchy")).resolveUserNetworkScope;
   const { inicioDeDia } = await import("@/lib/actividades");
   x = await crearEstructuraDePrueba(db);
+  // «Todo mi equipo» es de quien coordina: liderar no basta, administración le enciende «abre pedidos» (Fase 4).
+  // L4 lidera B4 sin el interruptor.
+  await x.encender(["D", "L1", "L2", "DB", "DZ"], { canOpenOrders: true });
 
   const hoy = inicioDeDia(new Date());
   const dia = (n: number, minutos = 0) => new Date(hoy.getTime() + n * 86_400_000 + minutos * 60_000);
@@ -79,7 +84,8 @@ beforeAll(async () => {
     actividad(a.deM1, "M1", { title: "zz Asamblea en la calle Juárez" }),
     actividad(a.deM3, "M3"),
     actividad(a.deM4, "M4"),
-    actividad(a.deM5, "M5")
+    actividad(a.deM5, "M5"),
+    actividad(a.pedido, "L1", { title: "zz pedido sin fecha", category: "programacion", activityTypeId: null, eventDate: null, status: "in_progress" })
   ]);
 }, 120_000);
 
@@ -99,6 +105,12 @@ describe("las vistas de «Mi agenda»", () => {
     expect(await ids("L1", { vista: "mes" })).toContain(a.deHoy);
   });
 
+  it("un pedido asignado no sale en la Agenda: vive en la bandeja", async () => {
+    for (const vista of ["todas", "hoy", "vencidas", "proximas", "seguimiento", "historial", "semana", "mes"]) {
+      expect(await ids("L1", { vista }), vista).not.toContain(a.pedido);
+    }
+  });
+
   it("los números de las vistas rápidas cuentan lo mismo que listan", async () => {
     expect((await pagina("L1")).conteos).toEqual({ hoy: 1, vencidas: 1, proximas: 1, seguimiento: 1, historial: 3 });
   });
@@ -113,16 +125,18 @@ describe("las vistas de «Mi agenda»", () => {
 });
 
 describe("«Todo mi equipo» y quién ve qué", () => {
-  it("cada quien ve su estructura y nada de otra brigada, dirección o municipio", async () => {
+  it("quien coordina ve su estructura y nada de otra cascada; administración (una sola sede), todo", async () => {
     const de = async (p: Persona) => (await ids(p, { scope: "equipo" })).filter((i) => [a.deM1, a.deM3, a.deM4, a.deM5].includes(i));
     expect(await de("L1")).toEqual([a.deM1]);
     expect(await de("L2")).toEqual([a.deM3]);
     expect(await de("D")).toEqual(orden(a.deM1, a.deM3));
     expect(await de("DB")).toEqual([a.deM4]);
     expect(await de("DZ")).toEqual([a.deM5]);
-    expect(await de("AT")).toEqual(orden(a.deM1, a.deM3, a.deM4));
-    expect(await de("AZ")).toEqual([a.deM5]);
-    expect(await de("MA")).toEqual(orden(a.deM1, a.deM3, a.deM4, a.deM5));
+    for (const admin of ["AT", "AZ", "MA"] as const) expect(await de(admin)).toEqual(orden(a.deM1, a.deM3, a.deM4, a.deM5));
+  });
+
+  it("liderar sin el interruptor «abre pedidos» no abre «Todo mi equipo»: ve su agenda", async () => {
+    expect(await ids("L4", { scope: "equipo" })).toEqual([]);
   });
 });
 

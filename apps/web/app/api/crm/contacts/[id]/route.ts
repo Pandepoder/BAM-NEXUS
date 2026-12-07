@@ -91,7 +91,9 @@ export async function GET(
       createdByName: schema.userProfiles.displayName,
       createdByRole: schema.userProfiles.accessType,
       municipioNombre: schema.municipalities.name,
-      municipioTipo: schema.municipalities.kind
+      municipioTipo: schema.municipalities.kind,
+      // La ciudad tal como se escribió en el alta (cifrada en reposo): con una sola sede es la que se enseña.
+      ciudad: schema.contacts.municipality
     })
     .from(schema.contacts)
     .leftJoin(schema.userProfiles, eq(schema.contacts.createdByUserId, schema.userProfiles.id))
@@ -130,7 +132,6 @@ export async function GET(
     // Lo mismo que dejan las rutas de territorio y de asignación. La ficha escondía los dos botones a
     // todo el que no era administración, aunque la brigada tiene permiso de corregir el domicilio —es
     // quien toca la puerta (lib/permissions.ts)— y el líder, de asignar.
-    canEditTerritory: actor.permissions.has(Permission.TerritoryLink),
     canAssign: actor.permissions.has(Permission.AssignmentsCreate),
     // Corregir sus datos personales: quien puede registrar (misma regla que PATCH de abajo).
     canEditData: actor.permissions.has(Permission.ContactsCreate),
@@ -143,6 +144,7 @@ export async function GET(
     version: rawContact?.version ?? 1,
     // La llave de municipio (0022). General quiere decir «sin municipio confirmado» y se enseña así.
     municipio: rawContact?.municipioNombre ? { nombre: rawContact.municipioNombre, esGeneral: rawContact.municipioTipo === "general" } : null,
+    ciudad: rawContact?.ciudad?.trim() || null,
     origin: rawContact?.origin || "toca_toca",
     actualContactUserId: rawContact?.actualContactUserId,
     firstContactDate: rawContact?.firstContactDate,
@@ -170,10 +172,10 @@ export async function DELETE(
   const actor = await actorFromSession();
   if (!actor) return unauthorized();
   const alcance = await resolveUserNetworkScope(actor.actorId);
-  if (!alcance.isAdmin) return NextResponse.json({ error: "Solo administración puede dar de baja ciudadanos" }, { status: 403 });
+  if (!alcance.isAdmin) return NextResponse.json({ error: "Solo administración puede dar de baja contactos" }, { status: 403 });
 
   const { id } = await params;
-  // Un administrador municipal da de baja solo a quien ve (etapa 6); a otro, 404 como inexistente.
+  // Un id mal formado o que no existe es 404, como inexistente.
   if (!esUuid(id) || !(await veCiudadano(alcance, id))) return NO_ENCONTRADO();
   try {
     // La misma baja que el botón del Directorio: ver `baja-ciudadano.ts`. Un id inexistente es 404
@@ -211,8 +213,8 @@ const esquemaEdicion = z.object({
 });
 
 /**
- * Corregir los datos personales del ciudadano: ver `lib/editar-ciudadano.ts`. El domicilio electoral
- * (colonia, sección, municipio) sigue en `/territory`.
+ * Corregir los datos de la persona, domicilio incluido: ver `lib/editar-ciudadano.ts`. La corrección de
+ * colonia y sección (`/territory`) salió con la Fase 4 del plan de limpieza.
  */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await actorFromSession();

@@ -3,7 +3,6 @@ import "dotenv/config";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { handleContactsRequest } from "../../apps/web/src/http/contacts-adapter.js";
 import { Permission, PermissionChecker, createAuthenticatedActor } from "@tonala/shared/auth";
 import { loadAppEnv } from "@tonala/config";
 import { createDatabaseClient, createPgPool, closePgPool, type DatabasePool } from "@tonala/shared/database";
@@ -203,38 +202,5 @@ describe("contacts registry integration", () => {
     }
   });
 
-  it("executes minimal HTTP E2E POST and GET", async () => {
-    const deps = {
-      ...buildDependencies(),
-      env: { NEXT_PUBLIC_APP_ENV: "test" }
-    };
-    const headers = {
-      "content-type": "application/json",
-      "x-tonala-actor-id": adminUserId,
-      "x-tonala-roles": "admin",
-      "x-tonala-permissions": "contacts:create,contacts:read",
-      "x-correlation-id": "corr-http-e2e"
-    };
-
-    const post = await handleContactsRequest(new Request("http://test.local/api/contacts", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ displayName: "HTTP Demo" })
-    }), deps);
-    expect(post.status).toBe(201);
-    const created = await post.json() as { contactId: string };
-
-    const get = await handleContactsRequest(new Request(`http://test.local/api/contacts/${created.contactId}`, {
-      method: "GET",
-      headers
-    }), deps);
-    expect(get.status).toBe(200);
-
-    const dbState = await pool.query<{ status: string }>(
-      "SELECT status FROM transactional_outbox WHERE aggregate_id = $1",
-      [created.contactId]
-    );
-    expect(dbState.rows[0]?.status).toBe("pending");
-  });
 });
 

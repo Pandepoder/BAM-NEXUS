@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Plus, MapPin, X, Edit, Trash, ArrowRight, User, Search, ChevronRight, LayoutGrid, Columns3 } from "lucide-react";
+import { Users, Plus, X, Edit, Trash, ArrowRight, User, Search, ChevronRight, LayoutGrid, Columns3 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
@@ -25,7 +25,7 @@ type Team = {
   /** Lo calcula el servidor con `permisos-equipos.ts`, la misma regla que aplica la API. */
   editable?: boolean;
   liderEditable?: boolean;
-  /** Borrar: administración, sobre los equipos que gobierna (el maestro, todos; un municipal, los suyos). */
+  /** Borrar: solo administración. */
   borrable?: boolean;
 };
 
@@ -38,14 +38,7 @@ type UserProfile = {
 type Props = {
   teams: Team[];
   users: UserProfile[];
-  /** Administración (el maestro o un administrador municipal): cambia el texto de ayuda del líder. */
-  esAdministracion?: boolean;
-  /**
-   * El municipio de un administrador municipal: sus equipos son de ahí, y el campo no se puede
-   * cambiar (mover estructura entre municipios es del maestro, etapa 6).
-   */
-  municipioFijo?: string | null;
-  /** Crear equipos: Administración, Dirección y Líder, dentro de su mando. */
+  /** Crear equipos: administración, o un PM con el permiso de editar equipos (`gestionaEquipos`). */
   puedeCrear?: boolean;
   currentUserId?: string;
   /** Los equipos cuyos integrantes puede cambiar y a quién puede sumar; sin columnas, no hay tablero. */
@@ -53,7 +46,7 @@ type Props = {
   vistaInicial?: "tarjetas" | "tablero";
 };
 
-export default function TeamsClient({ teams, users, esAdministracion = false, municipioFijo = null, puedeCrear = false, currentUserId, tablero, vistaInicial = "tarjetas" }: Props) {
+export default function TeamsClient({ teams, users, puedeCrear = false, currentUserId, tablero, vistaInicial = "tarjetas" }: Props) {
   const router = useRouter();
   const hayTablero = Boolean(tablero && tablero.columnas.length > 0);
   const [vista, setVista] = useState<"tarjetas" | "tablero">(vistaInicial);
@@ -66,7 +59,7 @@ export default function TeamsClient({ teams, users, esAdministracion = false, mu
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [form, setForm] = useState({ name: "", leaderId: "", zone: "", municipality: "", section: "" });
+  const [form, setForm] = useState({ name: "", leaderId: "", zone: "" });
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorDelFormulario, setErrorDelFormulario] = useState("");
   const equipoEnEdicion = editingId ? teams.find((t) => t.id === editingId) : undefined;
@@ -83,7 +76,7 @@ export default function TeamsClient({ teams, users, esAdministracion = false, mu
   function openCreateModal() {
     setEditingId(null);
     setErrorDelFormulario("");
-    setForm({ name: "", leaderId: currentUserId || (users[0]?.id ?? ""), zone: "", municipality: municipioFijo ?? "", section: "" });
+    setForm({ name: "", leaderId: currentUserId || (users[0]?.id ?? ""), zone: "" });
     setShowModal(true);
   }
 
@@ -93,9 +86,7 @@ export default function TeamsClient({ teams, users, esAdministracion = false, mu
     setForm({
       name: t.name,
       leaderId: t.leaderId,
-      zone: t.zone || "",
-      municipality: t.municipality || "",
-      section: t.section || ""
+      zone: t.zone || ""
     });
     setShowModal(true);
   }
@@ -117,17 +108,16 @@ export default function TeamsClient({ teams, users, esAdministracion = false, mu
         body: JSON.stringify({
           ...form,
           zone: form.zone || null,
-          municipality: form.municipality || null,
           // Si el líder no se puede cambiar, ni se manda: así no hay forma de pedirlo por error.
           ...(liderBloqueado ? { leaderId: undefined } : {})
         })
       });
       if (res.ok) {
         setShowModal(false);
-        setForm({ name: "", leaderId: "", zone: "", municipality: "", section: "" });
+        setForm({ name: "", leaderId: "", zone: "" });
         router.refresh();
       } else {
-        // El motivo lo da el servidor: municipio que no es de Jalisco, líder fuera de tu mando…
+        // El motivo lo da el servidor: un líder que no puede serlo, un nombre repetido…
         const datos = await res.json().catch(() => null);
         setErrorDelFormulario(datos?.error || "No se pudo guardar el equipo.");
       }
@@ -219,7 +209,7 @@ export default function TeamsClient({ teams, users, esAdministracion = false, mu
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Buscar por nombre de equipo, líder o sección..."
+            placeholder="Buscar por nombre de equipo o líder…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
@@ -273,11 +263,6 @@ export default function TeamsClient({ teams, users, esAdministracion = false, mu
                           Mi equipo
                         </span>
                       )}
-                      <p className="text-xs text-gray-600 flex items-center gap-1 mt-1">
-                        <MapPin size={12} className="text-rose-500 shrink-0" />
-                        {t.municipio?.nombre || t.municipality || "Sin municipio"}
-                      </p>
-                      {t.section ? <p className="text-xs text-gray-600 mt-0.5 break-words">Secciones: {t.section}</p> : null}
                     </div>
                   </div>
 
@@ -419,53 +404,11 @@ export default function TeamsClient({ teams, users, esAdministracion = false, mu
                   disabled={liderBloqueado}
                   helperText={
                     liderBloqueado
-                      ? "Es un equipo desde el que mandas: si cambia de líder, perderías el mando sobre su estructura. Pídeselo a administración."
-                      : esAdministracion
-                        ? municipioFijo
-                          ? "Una persona activa de tu municipio."
-                          : undefined
-                        : puedeCrear
-                          ? "Tú o alguien de un equipo bajo tu mando."
-                          : undefined
+                      ? "No puedes cambiar el líder de este equipo: pídeselo a administración."
+                      : "Una persona activa de BAM: un cliente no lidera equipos."
                   }
                   icon={<User size={13} className="text-blue-600" />}
                 />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="equipo-municipio" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                    <MapPin size={13} className="inline -mt-0.5 mr-1 text-rose-500" aria-hidden="true" />
-                    Municipio
-                  </label>
-                  <input
-                    id="equipo-municipio"
-                    type="text"
-                    value={form.municipality}
-                    onChange={(e) => setForm({ ...form, municipality: e.target.value })}
-                    disabled={Boolean(municipioFijo)}
-                    aria-describedby={municipioFijo ? "equipo-municipio-ayuda" : undefined}
-                    className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none shadow-sm disabled:bg-gray-50 disabled:text-gray-500"
-                  />
-                  {municipioFijo ? (
-                    <p id="equipo-municipio-ayuda" className="text-[11px] text-gray-500 mt-1">
-                      Administras {municipioFijo}: tus equipos son de ahí.
-                    </p>
-                  ) : null}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                    Sección Electoral (Opcional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ej. 2704"
-                    value={form.section}
-                    onChange={(e) => setForm({ ...form, section: e.target.value })}
-                    className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none shadow-sm"
-                  />
-                </div>
               </div>
 
               {errorDelFormulario && (

@@ -59,8 +59,8 @@ export default async function AdminIncidenciasPage({ searchParams }: { searchPar
       personas={personas}
       equipos={equipos}
       clientes={clientes.map((c) => ({ id: c.id, nombre: c.nombre, empresa: c.empresa }))}
-      puedeAsignar={alcance.isAdmin || esPm || alcance.isLeader}
-      puedeCrearTicket={puedeAbrir("/reportes", alcance.roleKey)}
+      puedeAsignar={alcance.permisos.coordina}
+      puedeCrearTicket={puedeAbrir("/reportes", alcance.roleKey) && alcance.permisos.coordina}
     />
   );
 }

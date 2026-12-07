@@ -1,39 +1,72 @@
 "use client";
 
 import { useState } from "react";
-import { MoreVertical, Ban, Edit2, Check, KeyRound, UserCheck, X, Loader2, LogOut, Trash2 } from "lucide-react";
+import { MoreVertical, Ban, Edit2, Check, KeyRound, UserCheck, X, Loader2, LogOut, Trash2, ShieldCheck } from "lucide-react";
 import {
   deactivateUserAction,
   activateUserAction,
   updateUserAction,
   resetUserPasswordAction,
   closeSessionsAction,
-  deleteUserWithoutDataAction
+  deleteUserWithoutDataAction,
+  updatePermissionsAction
 } from "./actions";
 import { avisar } from "@/lib/avisos";
+import type { InterruptoresDeLaFila } from "@/lib/usuarios-consulta";
+
+type ClaveDePermiso = keyof InterruptoresDeLaFila;
 
 /**
- * Las acciones sobre una cuenta que esta sesión gobierna (etapa 6). Cambiar de municipio y eliminar
- * una cuenta sin datos son del administrador maestro; el resto, también de la administración del
- * municipio de esa persona. Las acciones devuelven el motivo cuando no se puede.
+ * Los permisos extra que da administración (Fase 4 del plan de limpieza), con las palabras de la pantalla.
+ * Cada uno existe para un rol: el de equipos, para PM; los de pedidos, para especialista.
+ */
+const PERMISOS: ReadonlyArray<{ clave: ClaveDePermiso; rol: string; nombre: string; corto: string; explica: string }> = [
+  {
+    clave: "editaEquipos",
+    rol: "pm",
+    nombre: "Edita equipos",
+    corto: "Edita equipos",
+    explica: "Crea equipos, cambia su líder y suma o quita integrantes. Borrar un equipo sigue siendo de administración."
+  },
+  {
+    clave: "abrePedidos",
+    rol: "especialista",
+    nombre: "Abre pedidos y registra actividades",
+    corto: "Abre pedidos",
+    explica: "Abre pedidos a nombre de BAM, registra actividades en la Agenda y los asigna. Sus pedidos esperan a que BAM los acepte."
+  },
+  {
+    clave: "aceptaSusPedidos",
+    rol: "especialista",
+    nombre: "Acepta sus propios pedidos",
+    corto: "Acepta los suyos",
+    explica: "Los pedidos que abre empiezan aceptados, sin esperar a administración o a un PM. Necesita el permiso de abrir pedidos."
+  }
+];
+
+/** Los permisos encendidos que cuentan con el rol de hoy, con su nombre corto (para la tabla). */
+export function permisosVisibles(roleKey: string, permisos: InterruptoresDeLaFila): string[] {
+  return PERMISOS.filter((p) => p.rol === roleKey && permisos[p.clave] && (p.clave !== "aceptaSusPedidos" || permisos.abrePedidos)).map((p) => p.corto);
+}
+
+/**
+ * Las acciones sobre una cuenta que esta sesión gobierna. Con una sola sede (Fase 4 del plan de limpieza)
+ * ya no se cambia a nadie de municipio. Las acciones devuelven el motivo cuando no se puede.
  */
 export function UserActions({
   user,
-  puedeCambiarMunicipio = false,
   puedeEliminar = false
 }: {
-  user: { userId: string; displayName: string; status: string; municipality?: string | null };
-  puedeCambiarMunicipio?: boolean;
+  user: { userId: string; displayName: string; status: string; roleKey: string; permisos: InterruptoresDeLaFila };
   puedeEliminar?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [newName, setNewName] = useState(user.displayName);
-  // El municipio decide qué marca ve la persona al entrar y en qué municipio le abre el mapa.
-  // Sin esto solo podía fijarse al crear la cuenta, así que quienes ya estaban dados de alta
-  // se quedaban sin territorio para siempre.
-  const [newMunicipality, setNewMunicipality] = useState(user.municipality ?? "");
+  const [editandoPermisos, setEditandoPermisos] = useState(false);
+  const [permisos, setPermisos] = useState<InterruptoresDeLaFila>(user.permisos);
+  const permisosDelRol = PERMISOS.filter((p) => p.rol === user.roleKey);
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -79,12 +112,12 @@ export function UserActions({
     const formData = new FormData();
     formData.append("userId", user.userId);
     formData.append("displayName", newName);
-    // Solo si cambió respecto a lo que muestra la fila: el estado local puede ser de antes de que
-    // cambiara su municipio, y mandarlo lo pisaría.
-    if (puedeCambiarMunicipio && newMunicipality !== (user.municipality ?? "")) {
-      formData.append("municipality", newMunicipality);
-    }
     if (await ejecutar(() => updateUserAction(formData))) setIsEditing(false);
+  };
+
+  const handleSavePermisos = async () => {
+    const cambios = Object.fromEntries(permisosDelRol.map((p) => [p.clave, permisos[p.clave]]));
+    if (await ejecutar(() => updatePermissionsAction(user.userId, cambios))) setEditandoPermisos(false);
   };
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -127,17 +160,6 @@ export function UserActions({
           disabled={loading}
           autoFocus
         />
-        {puedeCambiarMunicipio && (
-          <input
-            type="text"
-            value={newMunicipality}
-            onChange={(e) => setNewMunicipality(e.target.value)}
-            placeholder="Sin sede"
-            className="border border-gray-200 rounded-md px-2 py-1 text-xs w-40 focus:ring-1 focus:ring-blue-500 outline-none bg-white"
-            disabled={loading}
-            aria-label="Sede o municipio"
-          />
-        )}
         <button onClick={handleSaveName} disabled={loading} className="text-emerald-600 p-1 hover:bg-emerald-50 rounded">
           <Check size={16} />
         </button>
@@ -168,14 +190,26 @@ export function UserActions({
                   onClick={() => {
                     // Se parte de lo que muestra la fila ahora, no de lo que había al montar.
                     setNewName(user.displayName);
-                    setNewMunicipality(user.municipality ?? "");
                     setIsEditing(true);
                     setIsOpen(false);
                   }}
                   className="w-full flex items-center px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 transition-colors font-medium"
                 >
-                  <Edit2 size={14} className="mr-2.5 text-gray-400" /> {puedeCambiarMunicipio ? "Editar nombre y municipio" : "Editar nombre"}
+                  <Edit2 size={14} className="mr-2.5 text-gray-400" /> Editar nombre
                 </button>
+                {permisosDelRol.length > 0 && (
+                  <button
+                    onClick={() => {
+                      // Se parte de lo que muestra la fila ahora.
+                      setPermisos(user.permisos);
+                      setEditandoPermisos(true);
+                      setIsOpen(false);
+                    }}
+                    className="w-full flex items-center px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 transition-colors font-medium"
+                  >
+                    <ShieldCheck size={14} className="mr-2.5 text-emerald-600" /> Permisos
+                  </button>
+                )}
                 <button
                   onClick={() => { setIsResettingPassword(true); setIsOpen(false); }}
                   className="w-full flex items-center px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 transition-colors font-medium"
@@ -223,6 +257,87 @@ export function UserActions({
           </>
         )}
       </div>
+
+      {/* Permisos extra: solo los del rol de la persona. */}
+      {editandoPermisos && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm" onClick={() => setEditandoPermisos(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`permisos-${user.userId}`}
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 text-left whitespace-normal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
+              <h2 id={`permisos-${user.userId}`} className="flex items-center gap-2 font-bold text-gray-900 text-sm">
+                <ShieldCheck size={18} className="text-emerald-600" />
+                Permisos de {user.displayName}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditandoPermisos(false)}
+                className="w-11 h-11 shrink-0 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors cursor-pointer"
+                title="Cerrar ventana"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 overflow-y-auto overscroll-contain flex-1">
+              <p className="text-xs text-gray-600">
+                Solo administración los da, y nacen apagados. Liderar un equipo no da ninguno. Cuentan desde su siguiente clic.
+              </p>
+              {permisosDelRol.map((p) => {
+                const bloqueado = p.clave === "aceptaSusPedidos" && !permisos.abrePedidos;
+                return (
+                  <label
+                    key={p.clave}
+                    className={`flex items-start gap-3 rounded-2xl border p-3 min-h-[44px] ${bloqueado ? "border-gray-100 bg-gray-50 opacity-60" : "border-gray-200 cursor-pointer hover:bg-gray-50"}`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600"
+                      checked={permisos[p.clave] && !bloqueado}
+                      disabled={loading || bloqueado}
+                      onChange={(e) => {
+                        const encendido = e.target.checked;
+                        setPermisos((antes) => ({
+                          ...antes,
+                          [p.clave]: encendido,
+                          // Sin abrir pedidos no hay pedidos propios que aceptar.
+                          ...(p.clave === "abrePedidos" && !encendido ? { aceptaSusPedidos: false } : {})
+                        }));
+                      }}
+                    />
+                    <span>
+                      <span className="block text-sm font-bold text-gray-900">{p.nombre}</span>
+                      <span className="block text-xs text-gray-600 mt-0.5">{p.explica}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-gray-100 shrink-0">
+              <button
+                type="button"
+                onClick={() => setEditandoPermisos(false)}
+                disabled={loading}
+                className="min-h-[44px] px-4 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => { void handleSavePermisos(); }}
+                disabled={loading}
+                className="min-h-[44px] flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-4 rounded-xl text-xs cursor-pointer"
+              >
+                {loading && <Loader2 size={12} className="animate-spin" />}
+                Guardar permisos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal para restablecer contraseña */}
       {isResettingPassword && (

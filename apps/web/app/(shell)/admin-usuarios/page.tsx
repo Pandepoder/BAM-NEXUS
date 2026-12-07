@@ -4,7 +4,7 @@ import { UserCog, Users, UserCheck, Clock, UserX } from "lucide-react";
 import { requirePageAccess } from "@/lib/authorization";
 import { getDatabaseClient } from "@/lib/db-client";
 import { schema } from "@tonala/shared/database";
-import { condicionDeCuentasGobernadas, nombreDeMunicipio } from "@/lib/alcance-municipal";
+import { condicionDeCuentasGobernadas } from "@/lib/alcance-municipal";
 import { rolesQuePuedeDar } from "@/lib/gobierno-de-cuentas";
 import { listarInvitacionesPendientes } from "@/lib/invitaciones";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
@@ -26,10 +26,9 @@ import { TablaDeUsuarios } from "./TablaDeUsuarios";
  * base: 25 filas por página, con búsqueda por nombre o correo y filtros de rol y estado. Las
  * solicitudes pendientes van aparte y completas: son pocas y hay que atenderlas todas.
  *
- * Etapa 6: el administrador maestro ve todas las cuentas y puede filtrar por municipio; un
- * administrador municipal, las de su municipio. Las acciones solo salen en las cuentas que esa sesión
- * gobierna (`gobierno-de-cuentas.ts`): ningún administrador toca a otro, y la cuenta del maestro se
- * gobierna desde el servidor.
+ * Una sola sede (Fase 4 del plan de limpieza): toda cuenta de administración ve todas las cuentas, sin filtro de
+ * municipio. Las acciones solo salen en las cuentas que esa sesión gobierna (`gobierno-de-cuentas.ts`): nadie se
+ * gobierna a sí mismo y la cuenta del maestro se gobierna desde el servidor.
  *
  * La tabla (`TablaDeUsuarios.tsx`) busca con `POST /api/admin/usuarios/consulta`: el texto buscado ya no va en
  * la dirección web (observación O2 del plan de auditoría de menús). La primera página sale de aquí. Ver
@@ -45,18 +44,16 @@ export default async function AdminUsuariosPage({
   const alcance = await resolveUserNetworkScope(session.userId);
 
   const pedidos = leerFiltrosDeUsuarios(await searchParams);
-  const { visibles, filtroMunicipio } = cuentasVisibles(alcance, pedidos.municipio);
-  const filtros = { ...pedidos, municipio: filtroMunicipio };
+  const visibles = cuentasVisibles(alcance);
+  const filtros = pedidos;
 
   const db = getDatabaseClient();
   const { userProfiles, roles } = schema;
-  const municipioPropio = alcance.isMaster ? null : alcance.adminMunicipalityId;
   const gobernable = sql<boolean>`(${condicionDeCuentasGobernadas(alcance)})`;
 
-  const [allRoles, opciones, nombreDelMunicipioPropio, porEstado, pendientes, inicial, invitaciones, sedes] = await Promise.all([
+  const [allRoles, opciones, porEstado, pendientes, inicial, invitaciones] = await Promise.all([
     db.select({ id: roles.id, key: roles.key, name: roles.name }).from(roles).orderBy(asc(roles.name)),
     rolesQuePuedeDar(alcance),
-    municipioPropio ? nombreDeMunicipio(municipioPropio) : Promise.resolve(null),
     db.select({ status: userProfiles.status, total: count() }).from(userProfiles).where(visibles).groupBy(userProfiles.status),
     db
       .select({
@@ -73,14 +70,7 @@ export default async function AdminUsuariosPage({
       .where(and(eq(userProfiles.status, "pending"), visibles, gobernable))
       .orderBy(asc(userProfiles.createdAt)),
     consultarUsuarios(alcance, filtros),
-    listarInvitacionesPendientes(alcance),
-    alcance.isMaster
-      ? db
-          .select({ name: schema.municipalities.name })
-          .from(schema.municipalities)
-          .where(eq(schema.municipalities.kind, "municipio"))
-          .orderBy(asc(schema.municipalities.name))
-      : Promise.resolve([] as { name: string }[])
+    listarInvitacionesPendientes(alcance)
   ]);
   const roleOptions = opciones.map((r) => ({ id: r.id, key: r.key, name: r.name }));
 
@@ -97,27 +87,15 @@ export default async function AdminUsuariosPage({
             <UserCog className="text-blue-600 h-8 w-8" /> Usuarios y permisos
           </h1>
           <p className="text-gray-500 mt-1.5 text-sm">
-            {alcance.isMaster
-              ? "Administrador maestro: todas las cuentas de BAM, su equipo y sus clientes."
-              : nombreDelMunicipioPropio
-                ? `Las cuentas de la sede ${nombreDelMunicipioPropio}. A los administradores los gobierna el administrador maestro.`
-                : "Cuentas del equipo de BAM y de sus clientes."}
+            Las cuentas del equipo de BAM y de sus clientes. Aquí das roles y, persona por persona, los permisos extra.
           </p>
         </div>
 
-        {(alcance.isMaster || municipioPropio) && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <InviteUserModal roles={roleOptions} municipioFijo={nombreDelMunicipioPropio} sedes={sedes.map((s) => s.name)} />
-            <CreateUserModal roles={roleOptions} municipioFijo={nombreDelMunicipioPropio} />
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <InviteUserModal roles={roleOptions} />
+          <CreateUserModal roles={roleOptions} />
+        </div>
       </div>
-
-      {!alcance.isMaster && !municipioPropio && (
-        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
-          Tu cuenta de administración todavía no tiene municipio, así que no gobierna ninguna cuenta. El administrador maestro te lo asigna.
-        </p>
-      )}
 
       {/* Metrics Bar */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

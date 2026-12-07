@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { redirect } from "next/navigation";
 
 import { schema } from "@tonala/shared/database";
+import { getHomePathForRole } from "@tonala/ui";
 import { condicionDeEquipos } from "@/lib/alcance-municipal";
 import { requirePageAccess } from "@/lib/authorization";
 import { getDatabaseClient } from "@/lib/db-client";
@@ -19,6 +21,8 @@ export default async function ReportesPage() {
   const db = getDatabaseClient();
   const session = await getServerSession();
   const alcance = await resolveUserNetworkScope(session.userId);
+  // El rol abre la pantalla; al especialista, además, le hace falta el permiso «Abre pedidos» (el mismo que pide la API).
+  if (!alcance.permisos.coordina) redirect(getHomePathForRole(alcance.roleKey));
   const esPm = esAlcancePm(alcance);
 
   const [usersRaw, teams, clientes] = await Promise.all([
@@ -61,6 +65,7 @@ export default async function ReportesPage() {
       teams={teams}
       clientes={clientes}
       usuarioActualId={session.userId}
+      pedidosEsperan={!alcance.permisos.aceptaSusPedidos}
     />
   );
 }

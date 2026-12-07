@@ -17,8 +17,10 @@ import { crearEstructuraDePrueba, type EstructuraDePrueba, type Persona } from "
  * Pedidos «por aceptar», de punta a punta contra la API con la sesión de cada perfil. Sustituye a la prueba
  * de «Avisar de una incidencia», que salió en la Fase 1 del plan de limpieza (diciembre de 2026).
  *
- * - Administración abre pedidos ya aceptados; el especialista que lidera un equipo, «por aceptar»; el
- *   especialista que no lidera ningún equipo ya no abre pedidos (antes «avisaba»).
+ * - Administración abre pedidos ya aceptados. El especialista abre pedidos solo si administración le encendió
+ *   «Abre pedidos» (Fase 4 del plan de limpieza: liderar un equipo ya no lo da), y entran «por aceptar» salvo que
+ *   también tenga «Acepta sus propios pedidos». Los aceptan administración o un PM, no quien lidera.
+ *   Aquí: L1 abre; L2 abre y acepta los suyos; D lidera la cascada de L1 sin ningún interruptor.
  * - Solo entran los 5 departamentos de BAM u «Otro».
  * - El pedido de un cliente (CL) entra «por aceptar», sin asignar. El cliente lo corrige mientras espera,
  *   no lo acepta, no lo asigna ni lo borra: solo lo retira, y queda rechazado con el motivo. Lo acepta BAM.
@@ -91,6 +93,8 @@ async function idsVisibles(p: Quien): Promise<string[]> {
 beforeAll(async () => {
   base = await crearBaseDesechable("por_aceptar");
   x = await crearEstructuraDePrueba(await db());
+  await x.encender(["L1"], { canOpenOrders: true });
+  await x.encender(["L2"], { canOpenOrders: true, canAcceptOwnOrders: true });
   const [rolCliente] = await (await db()).select({ id: schema.roles.id }).from(schema.roles).where(eq(schema.roles.key, "cliente"));
   await (await db()).insert(schema.userProfiles).values(
     Object.entries(clientes).map(([clave, idCliente]) => ({
@@ -108,11 +112,17 @@ afterAll(async () => {
 });
 
 describe("abrir un pedido", () => {
-  it("el especialista que lidera un equipo lo abre «por aceptar»", async () => {
+  it("el especialista con «Abre pedidos» lo abre «por aceptar»", async () => {
     const { estado, cuerpo } = await pedir("L1");
     expect(estado).toBe(201);
     expect(cuerpo.status).toBe("pendiente");
     expect(cuerpo.createdByUserId).toBe(x.u.L1);
+  });
+
+  it("con «Acepta sus propios pedidos», entra ya aceptado", async () => {
+    const { estado, cuerpo } = await pedir("L2");
+    expect(estado).toBe(201);
+    expect(cuerpo.status).toBe("active");
   });
 
   it("administración lo abre ya aceptado", async () => {
@@ -123,8 +133,8 @@ describe("abrir un pedido", () => {
     }
   });
 
-  it("el especialista que no lidera ningún equipo ya no abre pedidos (se retiró «Avisar de una incidencia»)", async () => {
-    for (const p of ["M1", "K1"] as const) expect((await pedir(p)).estado, p).toBe(403);
+  it("el especialista sin el permiso no abre pedidos, lidere o no (se retiró «Avisar de una incidencia»)", async () => {
+    for (const p of ["M1", "K1", "D", "L4"] as const) expect((await pedir(p)).estado, p).toBe(403);
   });
 
   it("solo entran los 5 departamentos de BAM u «Otro»; una categoría del sistema anterior no", async () => {
@@ -189,9 +199,20 @@ describe("quién lo acepta", () => {
     expect((await cambiar("M1", cuerpo.id, { status: "in_progress" })).estado).toBe(200);
   });
 
-  it("el pedido de un especialista lo acepta quien lo lidera", async () => {
+  it("el pedido de un especialista lo aceptan administración o un PM; ni quien lo abrió ni quien lo lidera", async () => {
     const { cuerpo } = await pedir("L1");
-    expect((await cambiar("D", cuerpo.id, { status: "active" })).estado).toBe(200);
+    for (const p of ["L1", "D"] as const) {
+      const r = await cambiar(p, cuerpo.id, { status: "active" });
+      expect(r.estado, p).toBe(403);
+      expect(r.cuerpo.code, p).toBe("por_aceptar");
+    }
+    expect((await cambiar("AT", cuerpo.id, { status: "active" })).estado).toBe(200);
+  });
+
+  it("quien lo abrió lo retira mientras espera; quien lo lidera, no", async () => {
+    const { cuerpo } = await pedir("L1");
+    expect((await cambiar("D", cuerpo.id, { status: "rechazada" })).estado).toBe(403);
+    expect((await cambiar("L1", cuerpo.id, { status: "rechazada" })).estado).toBe(200);
   });
 });
 
@@ -227,5 +248,8 @@ describe("el número junto a «Pedidos»", () => {
     expect(await contarPorAceptar(alcanceAT)).toBe(antes + 1);
     expect(await contarPorAceptar(alcanceAT)).toBe((await consultarIncidencias(alcanceAT, leerFiltrosDeIncidencias({}))).indicadores.porAceptar);
     expect(await contarPorAceptar(await resolveUserNetworkScope(x.u.L2))).toBe(0);
+    // Hay pedidos de L1 esperando, pero ni L1 ni quien lo lidera pueden aceptarlos: no se les cuentan.
+    await pedir("L1");
+    for (const p of ["L1", "D"] as const) expect(await contarPorAceptar(await resolveUserNetworkScope(x.u[p])), p).toBe(0);
   });
 });

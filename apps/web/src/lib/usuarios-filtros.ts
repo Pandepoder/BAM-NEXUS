@@ -1,8 +1,9 @@
 /**
  * Los filtros de «Usuarios y permisos», sin base: la pantalla, la dirección web y
  * `POST /api/admin/usuarios/consulta` los leen igual. El texto del buscador (un nombre, un correo) viaja en el
- * cuerpo del `POST` y **nunca** en la dirección (observación O2 del plan de auditoría de menús); rol, estado,
- * municipio y página sí, para que «atrás» y recargar los conserven.
+ * cuerpo del `POST` y **nunca** en la dirección (observación O2 del plan de auditoría de menús); rol, estado y
+ * página sí, para que «atrás» y recargar los conserven. Con una sola sede (Fase 4 del plan de limpieza) ya no
+ * hay filtro de municipio: un `municipio=` de un enlace viejo se ignora.
  */
 
 export const POR_PAGINA_USUARIOS = 25;
@@ -21,12 +22,10 @@ export type FiltrosDeUsuarios = {
   /** Clave del rol; si existe lo decide el servidor. */
   rol: string;
   estado: EstadoDeUsuarios;
-  /** Nombre del municipio o `general`; solo lo usa el maestro y lo valida el servidor. */
-  municipio: string;
   pagina: number;
 };
 
-export const FILTROS_DE_USUARIOS_VACIOS: FiltrosDeUsuarios = { q: "", rol: "", estado: "todos", municipio: "", pagina: 1 };
+export const FILTROS_DE_USUARIOS_VACIOS: FiltrosDeUsuarios = { q: "", rol: "", estado: "todos", pagina: 1 };
 
 const uno = (v: unknown): string => {
   const s = Array.isArray(v) ? v[0] : v;
@@ -42,7 +41,6 @@ export function leerFiltrosDeUsuarios(fuente: Record<string, unknown>): FiltrosD
     q: uno(fuente.q).slice(0, LARGO_MAXIMO_BUSQUEDA_USUARIOS),
     rol: /^[a-z_]{2,40}$/.test(rol) ? rol : "",
     estado: estado in ESTADOS_DE_USUARIOS ? (estado as EstadoDeUsuarios) : "todos",
-    municipio: uno(fuente.municipio).slice(0, 80),
     pagina: Math.max(1, Math.min(10_000, pagina))
   };
 }
@@ -52,7 +50,6 @@ export function direccionDeUsuarios(f: FiltrosDeUsuarios): string {
   const p = new URLSearchParams();
   if (f.rol) p.set("rol", f.rol);
   if (f.estado !== "todos") p.set("estado", f.estado);
-  if (f.municipio) p.set("municipio", f.municipio);
   if (f.pagina > 1) p.set("page", String(f.pagina));
   const s = p.toString();
   return s ? `?${s}` : "";

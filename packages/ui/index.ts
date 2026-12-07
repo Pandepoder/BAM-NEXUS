@@ -5,6 +5,7 @@ export {
   esRolDelSistema,
   puedeAbrir,
   ROL_MAESTRO,
+  ROLES_DEL_EQUIPO_BAM,
   ROLES_DEL_SISTEMA,
   rolesDeAcceso,
   rolesDePantalla,

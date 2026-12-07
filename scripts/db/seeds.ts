@@ -3,12 +3,11 @@ import { randomBytes } from "node:crypto";
 import pg from "pg";
 
 import { confirmDestructiveOperation } from "./confirm-destructive.js";
-import { catalogSeed, colonySeeds, userSeeds, roleSeeds, electoralSectionSeeds } from "./seed-data.js";
+import { userSeeds, roleSeeds } from "./seed-data.js";
 
 export type SeedResult = {
   readonly roles: number;
   readonly users: number;
-  readonly colonies: number;
   /** Contrasena con la que quedaron los usuarios sembrados, para poder entrar en local. */
   readonly userPassword: string;
 };
@@ -71,82 +70,16 @@ export async function seedDatabase(connectionString: string): Promise<SeedResult
       );
     }
 
-    const catalog = await pool.query<{ id: string }>(
-      `
-        INSERT INTO catalog_versions (catalog_type, source_name, source_version)
-        VALUES ($1, $2, $3)
-        ON CONFLICT (catalog_type, source_name, source_version)
-        DO UPDATE SET imported_at = catalog_versions.imported_at
-        RETURNING id
-      `,
-      [catalogSeed.catalogType, catalogSeed.sourceName, catalogSeed.sourceVersion]
-    );
-    const catalogVersionId = catalog.rows[0]?.id;
-    if (!catalogVersionId) {
-      throw new Error("Catalog version seed did not return an id");
-    }
-
-    const colonyIdMap = new Map<string, string>();
-
-    for (const colony of colonySeeds) {
-      const res = await pool.query<{ id: string }>(
-        `
-          INSERT INTO colonies (catalog_version_id, name, postal_code, municipality)
-          VALUES ($1, $2, $3, $4)
-          ON CONFLICT (catalog_version_id, name, municipality) DO UPDATE 
-          SET status = 'active', postal_code = EXCLUDED.postal_code, municipality = EXCLUDED.municipality
-          RETURNING id
-        `,
-        [catalogVersionId, colony.name, colony.postalCode, colony.municipality]
-      );
-      if (res.rows[0]) {
-        colonyIdMap.set(colony.name, res.rows[0].id);
-      }
-    }
-
-    for (const section of electoralSectionSeeds) {
-      const secRes = await pool.query<{ id: string }>(
-        `
-          INSERT INTO electoral_sections (section_num, municipality, geom_json)
-          VALUES ($1, $2, $3)
-          ON CONFLICT (section_num) DO UPDATE
-          -- El municipio y la geometría de estas semillas son aproximados. Si la sección ya los
-          -- tiene (los oficiales que pone «pnpm db:load-jalisco», por clave del INE), se conservan:
-          -- antes cada «pnpm db:seed» los sustituía, y las incidencias caían en secciones y
-          -- municipios equivocados.
-          SET municipality = COALESCE(electoral_sections.municipality, EXCLUDED.municipality),
-              geom_json = COALESCE(electoral_sections.geom_json, EXCLUDED.geom_json)
-          RETURNING id
-        `,
-        [section.sectionNum, section.municipality, JSON.stringify(section.geom)]
-      );
-      
-      const sectionId = secRes.rows[0]?.id;
-      if (sectionId) {
-        for (const colonyName of section.colonies) {
-          const colonyId = colonyIdMap.get(colonyName);
-          if (colonyId) {
-            await pool.query(
-              `
-                INSERT INTO section_colonies (section_id, colony_id)
-                VALUES ($1, $2)
-                ON CONFLICT (section_id, colony_id) DO NOTHING
-              `,
-              [sectionId, colonyId]
-            );
-          }
-        }
-      }
-    }
+    // Sin cartografía (Fase 4 del plan de limpieza): ni colonias ni secciones electorales.
 
     // Hashear la contraseña una sola vez antes de la transacción.
     // argon2id es intencionalmente lento: hacerlo dentro del transaction
     // mantendría el lock de BD durante ~200ms por usuario.
     const passwordHash = await argon2.hash(userPassword, { type: argon2.argon2id });
 
-    // Etapa 6: una cuenta de administración activa es el maestro o tiene municipio (la base lo exige,
-    // migración 0023). La de pruebas es el maestro si todavía no hay uno —así una base recién sembrada,
-    // la de CI o una desechable, tiene quien lo vea todo—; si ya lo hay, es administradora de Tonalá.
+    // La de pruebas es el administrador maestro si todavía no hay uno —así una base recién sembrada, la de
+    // CI o una desechable, tiene quien gobierne su cuenta desde el servidor—; si ya lo hay, es administración
+    // a secas. Con una sola sede (Fase 4, migración 0037) ninguna necesita municipio.
     const { rows: [otroMaestro] } = await pool.query<{ email: string }>(
       "SELECT email FROM user_profiles WHERE is_master_admin AND lower(email) <> ALL($1::text[])",
       [userSeeds.filter((u) => u.roleKey === "admin").map((u) => u.email.toLowerCase())]
@@ -155,7 +88,7 @@ export async function seedDatabase(connectionString: string): Promise<SeedResult
     for (const user of userSeeds) {
       const esAdministracion = user.roleKey === "admin";
       const maestro = esAdministracion && !otroMaestro;
-      const municipio = esAdministracion && !maestro ? "Tonalá" : null;
+      const municipio: string | null = null;
       await pool.query(
         `
           INSERT INTO user_profiles (email, display_name, role_id, password_hash, municipality, is_master_admin)
@@ -180,7 +113,6 @@ export async function seedDatabase(connectionString: string): Promise<SeedResult
     return {
       roles: await countTable(pool, "roles"),
       users: await countTable(pool, "user_profiles"),
-      colonies: await countTable(pool, "colonies"),
       userPassword
     };
   } catch (error) {

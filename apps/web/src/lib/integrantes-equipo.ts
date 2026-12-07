@@ -1,53 +1,50 @@
-import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import { schema } from "@tonala/shared/database";
 
 import { condicionDeEquipos } from "@/lib/alcance-municipal";
 import { getDatabaseClient } from "@/lib/db-client";
 import { resolveUserNetworkScope, type UserNetworkScope } from "@/lib/network-hierarchy";
-import { puedeEditarEquipo } from "@/lib/permisos-equipos";
+import { gestionaEquipos, puedeEditarEquipo } from "@/lib/permisos-equipos";
 
 /**
  * Quién puede sumar o quitar integrantes de un equipo, y a quién. Una sola regla para la API
  * (`/api/admin/teams/[id]/members`) y para el tablero de /admin-equipos, que solo ofrece lo que la API
  * va a aceptar:
  *
- * - administración, sobre los equipos que gobierna (el maestro, todos; un administrador municipal, los
- *   de su municipio), y solo con personas de su alcance (el maestro, cualquiera);
- * - el líder de un equipo, sobre ese equipo, y solo con personas activas que él invitó.
+ * - administración, sobre todos los equipos (hay una sola sede), y el PM al que administración le dio el
+ *   permiso de editar equipos, también sobre todos;
+ * - solo con personas activas de su alcance que no sean clientes (el maestro, cualquiera de BAM).
+ *
+ * El líder de un equipo ya no suma ni quita integrantes por su cuenta (Fase 4 del plan de limpieza).
  */
 
 export type PermisoSobreIntegrantes = { ok: boolean; esAdmin: boolean; scope: UserNetworkScope };
 
 export async function permisoSobreIntegrantes(actorId: string, teamId: string, scope?: UserNetworkScope): Promise<PermisoSobreIntegrantes> {
   const alcance = scope ?? (await resolveUserNetworkScope(actorId));
-  if (alcance.isAdmin) return { ok: puedeEditarEquipo(alcance, teamId), esAdmin: true, scope: alcance };
-  const equipo = await getDatabaseClient().query.teams.findFirst({ where: eq(schema.teams.id, teamId), columns: { leaderId: true } });
-  return { ok: Boolean(equipo && equipo.leaderId === actorId), esAdmin: false, scope: alcance };
+  return { ok: puedeEditarEquipo(alcance, teamId), esAdmin: alcance.isAdmin, scope: alcance };
 }
 
 /** Las personas que alguien puede sumar a un equipo que gobierna, como condición sobre `user_profiles`. */
-export function condicionDePersonasQuePuedeSumar(scope: UserNetworkScope, actorId: string): SQL | undefined {
+export function condicionDePersonasQuePuedeSumar(scope: UserNetworkScope): SQL {
   const u = schema.userProfiles;
-  if (scope.isAdmin) {
-    if (scope.isMaster) return undefined;
-    const alcance = scope.allowedUserIds ?? [];
-    return alcance.length ? inArray(u.id, alcance) : sql`false`;
-  }
-  return and(eq(u.status, "active"), or(eq(u.invitedByUserId, actorId), eq(u.parentEnlaceId, actorId)));
+  if (!gestionaEquipos(scope)) return sql`false`;
+  // La subconsulta va en SQL literal: dentro de `db.query` Drizzle reescribe las columnas de otra tabla con el
+  // alias de `user_profiles`, y `roles.key` saldría como "userProfiles"."key".
+  const noEsCliente = sql`${u.roleId} NOT IN (SELECT r.id FROM roles r WHERE r.key = 'cliente')`;
+  if (scope.isMaster) return noEsCliente;
+  const alcance = scope.allowedUserIds ?? [];
+  return alcance.length ? and(inArray(u.id, alcance), noEsCliente)! : sql`false`;
 }
 
 /** Por qué no se puede sumar a esta persona a un equipo sobre el que ya se tiene permiso; `null` si se puede. */
-export async function motivoParaNoSumar(permiso: PermisoSobreIntegrantes, actorId: string, userId: string): Promise<string | null> {
-  if (permiso.esAdmin) {
-    if (permiso.scope.isMaster || (permiso.scope.allowedUserIds ?? []).includes(userId)) return null;
-    return "Solo puedes sumar a personas activas de tu municipio.";
-  }
+export async function motivoParaNoSumar(permiso: PermisoSobreIntegrantes, userId: string): Promise<string | null> {
   const persona = await getDatabaseClient().query.userProfiles.findFirst({
-    where: and(eq(schema.userProfiles.id, userId), condicionDePersonasQuePuedeSumar(permiso.scope, actorId)),
+    where: and(eq(schema.userProfiles.id, userId), eq(schema.userProfiles.status, "active"), condicionDePersonasQuePuedeSumar(permiso.scope)),
     columns: { id: true }
   });
-  return persona ? null : "Solo puedes agregar a personas activas que tú invitaste";
+  return persona ? null : "Solo puedes sumar a personas activas de BAM que veas: un cliente no entra a un equipo.";
 }
 
 export type PersonaDelTablero = {
@@ -73,7 +70,8 @@ export type Tablero = { columnas: ColumnaDelTablero[]; disponibles: PersonaDelTa
  * El tablero de /admin-equipos: los equipos cuyos integrantes puede cambiar quien lo abre (una columna
  * cada uno) y las personas que puede sumar. Vacío si no gobierna ningún equipo.
  */
-export async function tableroDeEquipos(scope: UserNetworkScope, actorId: string): Promise<Tablero> {
+export async function tableroDeEquipos(scope: UserNetworkScope): Promise<Tablero> {
+  if (!gestionaEquipos(scope) && !scope.isMaster) return { columnas: [], disponibles: [] };
   const db = getDatabaseClient();
   const t = schema.teams;
   const u = schema.userProfiles;
@@ -88,9 +86,9 @@ export async function tableroDeEquipos(scope: UserNetworkScope, actorId: string)
       })
       .from(t)
       .innerJoin(schema.municipalities, eq(schema.municipalities.id, t.municipalityId))
-      .where(scope.isAdmin ? condicionDeEquipos(scope) : eq(t.leaderId, actorId))
+      .where(condicionDeEquipos(scope))
       .orderBy(t.name)
-  ).filter((e) => (scope.isAdmin ? puedeEditarEquipo(scope, e.id) : e.liderId === actorId));
+  ).filter((e) => puedeEditarEquipo(scope, e.id));
   if (equipos.length === 0) return { columnas: [], disponibles: [] };
 
   const [integrantes, disponibles] = await Promise.all([
@@ -104,7 +102,7 @@ export async function tableroDeEquipos(scope: UserNetworkScope, actorId: string)
       .select({ id: u.id, nombre: u.displayName, foto: u.photoUrl, rol: schema.roles.name })
       .from(u)
       .leftJoin(schema.roles, eq(schema.roles.id, u.roleId))
-      .where(and(eq(u.status, "active"), condicionDePersonasQuePuedeSumar(scope, actorId)))
+      .where(and(eq(u.status, "active"), condicionDePersonasQuePuedeSumar(scope)))
       .orderBy(u.displayName)
   ]);
 

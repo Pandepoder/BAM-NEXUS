@@ -27,7 +27,7 @@ async function assertCanManageMembers(actor: Actor | null | undefined, teamId: s
   // Administración, sobre los equipos que gobierna: el maestro, todos; un administrador municipal, los
   // de su municipio (etapa 6).
   if (scope.isAdmin) {
-    if (!puedeEditarEquipo(scope, teamId)) throw new Error("Ese equipo no es de tu municipio.");
+    if (!puedeEditarEquipo(scope, teamId)) throw new Error("No puedes editar ese equipo.");
     return { scope, esAdmin: true };
   }
 

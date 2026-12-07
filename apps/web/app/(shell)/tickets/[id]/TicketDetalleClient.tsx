@@ -236,7 +236,7 @@ export function TicketDetalleClient({
           className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimson"
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          {permisos.esCliente ? "Volver a Mis tickets" : "Volver a la bandeja de tickets"}
+          {permisos.esCliente ? "Volver a Mis pedidos" : "Volver a la bandeja de pedidos"}
         </Link>
         <div className="flex items-center gap-2">
           {ticket.folio ? (
@@ -458,7 +458,7 @@ export function TicketDetalleClient({
                 className="w-full px-3 py-2.5 rounded-xl border border-bam-line bg-bam-paper/60 text-sm font-bold text-bam-petrol"
               >
                 {Object.entries(ESTADOS_INCIDENCIA)
-                  .filter(([k]) => k !== "cancelada")
+                  .filter(([k]) => k !== "cancelada" && permisos.estadosPermitidos.includes(k))
                   .map(([k, info]) => (
                     <option key={k} value={k}>{info.label}</option>
                   ))}

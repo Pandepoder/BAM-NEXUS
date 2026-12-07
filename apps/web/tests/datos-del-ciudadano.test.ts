@@ -23,7 +23,7 @@ import { crearBaseDesechable } from "./base-desechable";
  *   versión y la auditoría sin datos cifrados en claro;
  * - el teléfono repetido en el alta del panel avisa y deja seguir si se confirma;
  * - el año de nacimiento que no se capturó ya no se da por cierto (D4);
- * - territorio, notas y asignación: municipio coherente con la sección, texto válido, solo a su gente;
+ * - notas y asignación: texto válido, solo a su gente (la corrección de territorio salió con la Fase 4);
  * - incidencias: al levantarlas y al editarlas se validan categoría, fecha, sección y municipio;
  * - las acciones en bloque que no usaba nadie ya no existen.
  */
@@ -37,7 +37,6 @@ vi.mock("@/lib/api-helpers", async (importarOriginal) => {
 
 const ficha = await import("../app/api/crm/contacts/[id]/route");
 const alta = await import("../app/api/crm/contacts/route");
-const territorio = await import("../app/api/crm/contacts/[id]/territory/route");
 const notas = await import("../app/api/crm/contacts/[id]/notes/route");
 const asignacion = await import("../app/api/crm/contacts/[id]/assignment/route");
 const incidencias = await import("../app/api/incidencias/route");
@@ -65,8 +64,8 @@ function como(userId: string, rol: string) {
 }
 // Roles de BAM (Fase 1 del plan de limpieza): las altas, las correcciones, el territorio y la asignación
 // son de PM y administración; el especialista consulta lo que le toca. L y K son PM (ven lo de todo el
-// equipo de BAM, no lo que registra administración); L2 es la administración de Zapopan (corrige, pero
-// solo ve su municipio); B y B2 son especialistas.
+// equipo de BAM, no lo que registra administración); L2 es otra cuenta de administración (con una sola sede,
+// Fase 4, ve todo como el maestro); B y B2 son especialistas.
 const lider = () => como(u.L, "pm");
 const brigadista = () => como(u.B, "especialista");
 const capturista = () => como(u.K, "pm");
@@ -111,7 +110,7 @@ beforeAll(async () => {
     persona(u.L, "pm", "zz-pm", SLUG),
     persona(u.B, "especialista", "zz-especialista"),
     persona(u.K, "pm", "zz-otro-pm"),
-    persona(u.L2, "admin", "zz-admin-zapopan", null, "Zapopan"),
+    persona(u.L2, "admin", "zz-otra-admin", null, "Zapopan"),
     persona(u.B2, "especialista", "zz-otro-especialista")
   ]);
   const [m] = await db().select({ id: schema.userProfiles.id }).from(schema.userProfiles).where(eq(schema.userProfiles.isMasterAdmin, true));
@@ -207,8 +206,8 @@ describe("corregir los datos personales de un ciudadano", () => {
   });
 
   it("quien no ve al ciudadano recibe 404, como si no existiera", async () => {
-    otroLider();
-    expect((await editar(c1, { version: 2, email: "x@ejemplo.mx" })).status).toBe(404);
+    lider(); // un PM no ve lo que registró administración
+    expect((await editar(c3, { version: 1, email: "x@ejemplo.mx" })).status).toBe(404);
     expect((await editar("no-es-un-id", { version: 1, email: "x@ejemplo.mx" })).status).toBe(404);
   });
 
@@ -292,7 +291,9 @@ describe("alta del panel con un teléfono que ya existe", () => {
 
   it("a quien no ve la otra ficha no se le dice de quién es", async () => {
     otroLider();
-    const aviso = await registrar({ firstName: "zz-Vecino", phone: "3322220001" });
+    expect((await registrar({ firstName: "zz-Vecina", phone: "3322220005" })).status).toBe(201);
+    lider(); // un PM no ve lo que registró administración
+    const aviso = await registrar({ firstName: "zz-Vecino", phone: "3322220005" });
     expect(aviso.status).toBe(409);
     expect(aviso.cuerpo.contactoExistenteId).toBeUndefined();
   });
@@ -301,27 +302,19 @@ describe("alta del panel con un teléfono que ya existe", () => {
 describe("año de nacimiento no capturado (D4)", () => {
   it("el alta del panel lo marca como desconocido; con año, conocido", async () => {
     lider();
-    const sinAnio = await registrar({ firstName: "zz-SinAño", birthDay: 1, birthMonth: 6 });
-    const conAnio = await registrar({ firstName: "zz-ConAño", birthDay: 1, birthMonth: 6, birthYear: 1990 });
+    const sinAnio = await registrar({ firstName: "zz-SinAño", email: "sin-anio@ejemplo.mx", birthDay: 1, birthMonth: 6 });
+    const conAnio = await registrar({ firstName: "zz-ConAño", email: "con-anio@ejemplo.mx", birthDay: 1, birthMonth: 6, birthYear: 1990 });
     expect((await fila(sinAnio.cuerpo.contactId)).birthYearKnown).toBe(false);
     expect((await fila(conAnio.cuerpo.contactId)).birthYearKnown).toBe(true);
   });
 });
 
-describe("territorio, notas y asignación desde la ficha", () => {
+// La corrección de sección y colonia (`/territory`) salió con la Fase 4 del plan de limpieza.
+describe("notas y asignación desde la ficha", () => {
   let c = "";
   beforeAll(async () => {
     lider();
-    c = (await registrar({ firstName: "zz-Territorio", phone: "3355550001", sectionNum: 990101 })).cuerpo.contactId;
-  });
-
-  it("una sección de un municipio con otro municipio escrito se rechaza diciendo cuál es", async () => {
-    lider();
-    const mal = await territorio.POST(json(`/api/crm/contacts/${c}/territory`, "POST", { sectionNum: 990101, municipality: "Zapopan" }), conId(c));
-    expect(mal.status).toBe(400);
-    expect((await mal.json()).error).toContain("es de Tonalá");
-    const bien = await territorio.POST(json(`/api/crm/contacts/${c}/territory`, "POST", { sectionNum: 990101, municipality: "Tonalá" }), conId(c));
-    expect(bien.status).toBe(200);
+    c = (await registrar({ firstName: "zz-Notas", phone: "3355550001" })).cuerpo.contactId;
   });
 
   it("una nota que no es texto, vacía o enorme se rechaza sin error del servidor", async () => {
@@ -342,11 +335,12 @@ describe("territorio, notas y asignación desde la ficha", () => {
     expect((await asignar(u.B)).status).toBeLessThan(300);
   });
 
-  it("el especialista ve la ficha que le asignaron, sin corregir datos ni territorio", async () => {
+  it("el especialista ve la ficha que le asignaron, sin corregir datos ni asignar", async () => {
     brigadista();
     const { status, cuerpo } = await verFicha(c);
     expect(status).toBe(200);
-    expect(cuerpo).toMatchObject({ canEditData: false, canEditTerritory: false, canAssign: false });
+    expect(cuerpo).toMatchObject({ canEditData: false, canAssign: false });
+    expect(cuerpo).not.toHaveProperty("canEditTerritory");
   });
 });
 

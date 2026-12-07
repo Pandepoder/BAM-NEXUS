@@ -31,7 +31,7 @@ export async function registrarConsultaDelMaestro(
     entityId: id,
     correlationId: actor.correlationId,
     beforeData: null,
-    afterData: { consulta: entidad === "contact" ? "ficha de ciudadano" : "perfil de persona" }
+    afterData: { consulta: entidad === "contact" ? "ficha de contacto" : "perfil de persona" }
   });
 }
 

@@ -20,7 +20,6 @@ export default async function ProblemasReportadosPage() {
     <ProblemasReportadosClient
       reportes={r.ok ? r.reportes : []}
       resumen={r.ok ? r.resumen : { porEstado: { nuevo: 0, en_revision: 0, resuelto: 0, descartado: 0 }, lugaresConMas: [] }}
-      esMaestro={alcance.isMaster}
     />
   );
 }

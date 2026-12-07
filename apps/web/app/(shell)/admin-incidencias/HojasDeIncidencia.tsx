@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, MapPin } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { HojaInferior } from "@/components/HojaInferior";
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
@@ -120,21 +120,15 @@ export function HojaAsignar({
 }
 
 /**
- * «Más»: la sección registrada (solo lectura) y el estado detallado.
+ * «Más»: el estado detallado, para lo que no es el siguiente paso (reabrir, archivar, rechazar).
  */
 export function HojaMas({ fila, onCerrar, onGuardado }: { fila: FilaDeIncidencia | null; onCerrar: () => void; onGuardado: () => void }) {
   return (
-    <HojaInferior abierta={Boolean(fila)} titulo="Sección y estado" subtitulo={fila?.titulo} onCerrar={onCerrar}>
-      <section className="space-y-2">
-        <h3 className="text-sm font-extrabold text-gray-900 flex items-center gap-1.5">
-          <MapPin size={15} className="text-gray-500" aria-hidden="true" /> Sección{fila?.seccion ? ` ${fila.seccion}` : " sin registrar"}
-        </h3>
-      </section>
+    <HojaInferior abierta={Boolean(fila)} titulo="Cambiar estado" subtitulo={fila?.titulo} onCerrar={onCerrar}>
       {fila && (
-        <section className="space-y-2 pt-3 border-t border-gray-100">
-          <h3 className="text-sm font-extrabold text-gray-900">Estado</h3>
+        <section className="space-y-2">
           <p className="text-xs text-gray-600">Para cualquier cambio que no sea el siguiente paso: reabrir, archivar, rechazar.</p>
-          <StatusSelector key={fila.estado} reportId={fila.id} currentStatus={fila.estado} modo="desplegable" onCambio={onGuardado} />
+          <StatusSelector key={fila.estado} reportId={fila.id} currentStatus={fila.estado} modo="desplegable" onCambio={onGuardado} puedeAceptar={fila.puedeAceptar} esSuyo={fila.esSuya} />
         </section>
       )}
     </HojaInferior>

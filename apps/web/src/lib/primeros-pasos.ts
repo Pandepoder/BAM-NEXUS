@@ -21,14 +21,14 @@ export const PASOS: Readonly<Record<string, readonly Paso[]>> = {
   pm: [
     { texto: "El Inicio te dice tu siguiente movimiento y el pulso de carga de tu equipo." },
     { texto: "En la Bandeja de pedidos recibes lo que piden los clientes, asignas departamento o especialista y defines prioridad y fecha compromiso.", enlace: { href: "/admin-incidencias", etiqueta: "Abrir la bandeja" } },
-    { texto: "El botón + de abajo a la derecha registra un contacto, levanta una incidencia (un pedido o aviso) o crea una actividad desde cualquier pantalla." },
+    { texto: "El botón + de abajo a la derecha registra un contacto, abre un pedido o crea una actividad desde cualquier pantalla." },
     { texto: "En Equipos organizas los departamentos BAM y sus especialistas.", enlace: { href: "/admin-equipos", etiqueta: "Ir a Equipos" } }
   ],
   admin: [
     { texto: "El Inicio te da el pulso del día; el Análisis, tus indicadores en números." },
     { texto: "En Usuarios y permisos invitas clientes y especialistas, cambias roles y gestionas accesos.", enlace: { href: "/admin-usuarios", etiqueta: "Ir a Usuarios" } },
     { texto: "En Equipos armas los departamentos BAM y sus integrantes.", enlace: { href: "/admin-equipos?vista=tablero", etiqueta: "Abrir el tablero" } },
-    { texto: "El botón + de abajo a la derecha registra un contacto, levanta una incidencia (un pedido o aviso) o crea una actividad, desde cualquier pantalla." }
+    { texto: "El botón + de abajo a la derecha registra un contacto, abre un pedido o crea una actividad desde cualquier pantalla." }
   ]
 };
 

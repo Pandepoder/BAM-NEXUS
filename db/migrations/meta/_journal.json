@@ -253,6 +253,20 @@
       "when": 1790900300000,
       "tag": "0035_citas_con_clientes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1790900400000,
+      "tag": "0036_permisos_por_persona",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1790900500000,
+      "tag": "0037_una_sola_sede",
+      "breakpoints": true
     }
   ]
 }

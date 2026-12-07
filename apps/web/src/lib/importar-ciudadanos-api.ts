@@ -18,7 +18,7 @@ export async function abrirImportacion(): Promise<{ actor: ActorContext; context
   const actor = await actorFromSession();
   if (!actor) return NextResponse.json({ code: "unauthorized", message: "Inicia sesión para continuar." }, { status: 401 });
   if (!requirePermission(actor, Permission.ContactsCreate, permissionChecker).ok) {
-    return NextResponse.json({ code: "forbidden", message: "Solo administración puede importar ciudadanos." }, { status: 403 });
+    return NextResponse.json({ code: "forbidden", message: "Solo administración puede importar contactos." }, { status: 403 });
   }
   const abierto = await contextoDeImportacion(await resolveUserNetworkScope(actor.actorId));
   if (!abierto.ok) return NextResponse.json({ code: "forbidden", message: abierto.message }, { status: abierto.status });
@@ -48,6 +48,5 @@ export const esquemaRenglon = z.object({
 });
 
 export const esquemaOpciones = {
-  municipio: z.string().max(100).nullish(),
   responsableId: z.string().max(40).nullish()
 };

@@ -2,7 +2,7 @@ import { cache } from "react";
 
 import { getDatabaseClient } from "./db-client.js";
 import { schema } from "@tonala/shared/database";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 export type AccessType = "coordinacion" | "enlace" | "conexion";
 
@@ -21,7 +21,10 @@ export interface UserNetworkScope {
    * las ~50 llamadas que lo usaban siguiera leyendo «ve todo» donde ya no lo es (A1).
    */
   isAdmin: boolean;
-  /** Solo el administrador maestro (0023): ve los 125 municipios sin recorte. */
+  /**
+   * Lo ve todo, sin recorte. Desde la Fase 4 del plan de limpieza (una sola sede), toda cuenta de
+   * administración; antes, solo el administrador maestro (0023), y los demás veían su municipio.
+   */
   isMaster: boolean;
   /**
    * La llave del municipio que gobierna un administrador municipal. `null` para el maestro, para
@@ -62,6 +65,51 @@ export interface UserNetworkScope {
   isClient?: boolean;
   /** Project Manager BAM: coordina tickets de clientes y departamentos BAM. */
   isPm?: boolean;
+  /**
+   * Lo que puede HACER además de ver (Fase 4 del plan de limpieza): sale del rol y de los interruptores
+   * que enciende administración en «Usuarios y permisos». Liderar un equipo ya no da ningún poder: solo
+   * amplía lo que se ve (`isLeader` y la cascada de mando).
+   */
+  permisos: PermisosExtra;
+}
+
+export type PermisosExtra = {
+  /** Crea y edita equipos (borrarlos es de administración): administración, o un PM con su interruptor. */
+  editaEquipos: boolean;
+  /**
+   * Abre pedidos, registra actividades y asigna dentro de lo que ve: administración, PM, o un especialista
+   * con su interruptor.
+   */
+  coordina: boolean;
+  /**
+   * Acepta los pedidos que abrió, sin esperar a que BAM los acepte: administración, PM, o un especialista
+   * que además de abrir pedidos tiene este interruptor.
+   */
+  aceptaSusPedidos: boolean;
+};
+
+/** Los interruptores de `user_profiles` (0036), tal como están en la base. */
+export type InterruptoresDePermisos = {
+  canEditTeams: boolean | null;
+  canOpenOrders: boolean | null;
+  canAcceptOwnOrders: boolean | null;
+};
+
+export const SIN_PERMISOS: PermisosExtra = { editaEquipos: false, coordina: false, aceptaSusPedidos: false };
+
+/**
+ * Los permisos efectivos de una persona. Cada interruptor cuenta solo con el rol para el que existe: el de
+ * equipos, con PM; los de pedidos, con especialista. Si la persona cambia de rol, el interruptor se queda
+ * guardado y deja de aplicar.
+ */
+export function permisosDeLaPersona(roleKey: string, interruptores: InterruptoresDePermisos): PermisosExtra {
+  if (roleKey === "admin") return { editaEquipos: true, coordina: true, aceptaSusPedidos: true };
+  if (roleKey === "pm") return { editaEquipos: Boolean(interruptores.canEditTeams), coordina: true, aceptaSusPedidos: true };
+  if (roleKey === "especialista") {
+    const abre = Boolean(interruptores.canOpenOrders);
+    return { editaEquipos: false, coordina: abre, aceptaSusPedidos: abre && Boolean(interruptores.canAcceptOwnOrders) };
+  }
+  return SIN_PERMISOS;
 }
 
 /**
@@ -73,12 +121,8 @@ const MAX_NIVELES_DE_MANDO = 8;
 /**
  * Resuelve el alcance de un usuario: a qué otros usuarios y equipos puede ver.
  *
- * - Administrador maestro: todo el sistema, los 125 municipios. Es el único.
- * - Administrador municipal: todo lo que tiene la llave de su municipio, y lo que registró o tiene
- *   asignado su gente (las personas con esa llave) aunque sea de otro municipio —lo mismo que ve el
- *   líder de una brigada de lo suyo—. Ver `condicion*` en contact-visibility, incident-visibility y
- *   alcance-municipal.
- * - Administrador sin municipio (lo que la 0022 dejó en General): solo lo suyo.
+ * - Administración: todo el sistema. BAM tiene una sola sede (Fase 4 del plan de limpieza), así que ya no
+ *   hay administradores por municipio: toda cuenta de administración ve lo que veía el maestro.
  * - Project Manager: todas las personas activas que no son administración, y todos los equipos.
  * - Cliente: solo su cuenta.
  * - Mando (especialista que lidera un equipo): los equipos que lidera y, en cascada, los que lideran
@@ -112,7 +156,10 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
       roleKey: schema.roles.key,
       isMasterAdmin: schema.userProfiles.isMasterAdmin,
       municipalityId: schema.userProfiles.municipalityId,
-      municipioTipo: schema.municipalities.kind
+      municipioTipo: schema.municipalities.kind,
+      canEditTeams: schema.userProfiles.canEditTeams,
+      canOpenOrders: schema.userProfiles.canOpenOrders,
+      canAcceptOwnOrders: schema.userProfiles.canAcceptOwnOrders
     })
     .from(schema.userProfiles)
     .leftJoin(schema.roles, eq(schema.userProfiles.roleId, schema.roles.id))
@@ -143,10 +190,12 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
       adminMunicipalityId: null,
       isLeader: false,
       isClient: false,
-      isPm: false
+      isPm: false,
+      permisos: SIN_PERMISOS
     };
   }
 
+  const permisos = permisosDeLaPersona(roleKey, userRow[0]);
   const municipioPropio = userRow[0].municipioTipo === "municipio" ? userRow[0].municipalityId : null;
 
   // 0. Cliente externo BAM: aislamiento absoluto — solo su propia cuenta, sin equipos ni terceros.
@@ -167,7 +216,8 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
       adminMunicipalityId: null,
       isLeader: false,
       isClient: true,
-      isPm: false
+      isPm: false,
+      permisos
     };
   }
 
@@ -202,48 +252,33 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
       adminMunicipalityId: null,
       isLeader: true,
       isClient: false,
-      isPm: true
+      isPm: true,
+      permisos
     };
   }
 
-  // 1. Administración: el maestro lo ve todo; un administrador municipal, su municipio.
+  // 1. Administración. BAM tiene una sola sede (Fase 4 del plan de limpieza): toda cuenta de administración
+  //    lo ve y lo gobierna todo, como el maestro. Ya no hay administradores por municipio; la marca
+  //    `is_master_admin` solo sigue abriendo la Auditoría (`master_admin` en `actorFromSession`).
   if (roleKey === "admin") {
-    const base = {
-      userMunicipalityId: municipioPropio,
+    return {
       userId,
-      accessType: "coordinacion" as const,
+      accessType: "coordinacion",
       roleKey,
-      isAdmin: true,
+      allowedUserIds: null,
+      userMunicipalityId: municipioPropio,
+      teammateUserIds: [userId],
+      commandUserIds: null,
+      teamIds: [],
+      commandTeamIds: [],
       commandRootTeamIds: [],
+      isAdmin: true,
+      isMaster: true,
+      adminMunicipalityId: null,
       isLeader: true,
       isClient: false,
-      isPm: false
-    };
-    if (userRow[0].isMasterAdmin) {
-      return { ...base, isMaster: true, adminMunicipalityId: null, allowedUserIds: null, teammateUserIds: [userId], commandUserIds: null, teamIds: [], commandTeamIds: [] };
-    }
-    const municipio = municipioPropio;
-    if (!municipio) {
-      return { ...base, isMaster: false, adminMunicipalityId: null, allowedUserIds: [userId], teammateUserIds: [userId], commandUserIds: [userId], teamIds: [], commandTeamIds: [] };
-    }
-    const [gente, equipos] = await Promise.all([
-      db
-        .select({ id: schema.userProfiles.id })
-        .from(schema.userProfiles)
-        .where(and(eq(schema.userProfiles.municipalityId, municipio), eq(schema.userProfiles.status, "active"))),
-      db.select({ id: schema.teams.id }).from(schema.teams).where(eq(schema.teams.municipalityId, municipio))
-    ]);
-    const personas = [userId, ...gente.map((g) => g.id).filter((id) => id !== userId)];
-    const idsDeEquipos = equipos.map((e) => e.id);
-    return {
-      ...base,
-      isMaster: false,
-      adminMunicipalityId: municipio,
-      allowedUserIds: personas,
-      teammateUserIds: personas,
-      commandUserIds: personas,
-      teamIds: idsDeEquipos,
-      commandTeamIds: idsDeEquipos
+      isPm: false,
+      permisos
     };
   }
 
@@ -316,7 +351,8 @@ async function resolverAlcance(userId: string): Promise<UserNetworkScope> {
     adminMunicipalityId: null,
     isLeader,
     isClient: false,
-    isPm: false
+    isPm: false,
+    permisos
   };
 }
 

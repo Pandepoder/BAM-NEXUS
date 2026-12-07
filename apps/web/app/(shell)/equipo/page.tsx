@@ -1,4 +1,5 @@
 import { schema } from "@tonala/shared/database";
+import { ROLES_DEL_EQUIPO_BAM } from "@tonala/ui";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { requirePageAccess } from "@/lib/authorization";
@@ -39,6 +40,7 @@ export default async function AgendaPage({
 
   // Personas del alcance, para asignar y filtrar. Con alcance vacío (cuenta dada de baja),
   // `inArray([])` resuelve a falso y no se ve a nadie, en lugar de caer sin filtro.
+  // Solo el equipo de BAM: un cliente no abre la Agenda, y los roles retirados ya no entran al sistema.
   const usuarios = await db
     .select({
       id: schema.userProfiles.id,
@@ -49,7 +51,11 @@ export default async function AgendaPage({
     })
     .from(schema.userProfiles)
     .leftJoin(schema.roles, eq(schema.userProfiles.roleId, schema.roles.id))
-    .where(and(eq(schema.userProfiles.status, "active"), ctx.veTodo ? undefined : inArray(schema.userProfiles.id, alcance.teammateUserIds)))
+    .where(and(
+      eq(schema.userProfiles.status, "active"),
+      inArray(schema.roles.key, [...ROLES_DEL_EQUIPO_BAM]),
+      ctx.veTodo ? undefined : inArray(schema.userProfiles.id, alcance.teammateUserIds)
+    ))
     .orderBy(schema.userProfiles.displayName);
 
   let pagina: PaginaBitacora | null = null;
@@ -102,8 +108,8 @@ export default async function AgendaPage({
       contactoNombre={contactoNombre}
       usuarioActualId={session.userId}
       puedeAsignar={ctx.puedeAsignar}
-      // Mismo criterio que exige el servidor para crear actividades y opciones (lidera un equipo o es administración).
-      puedeCrear={ctx.esAdministracion || alcance.isLeader}
+      // Mismo criterio que exige el servidor para crear actividades y opciones (`permisos.coordina`).
+      puedeCrear={alcance.permisos.coordina}
       esAdmin={ctx.esAdministracion}
       recordatorios={recordatorios}
     />

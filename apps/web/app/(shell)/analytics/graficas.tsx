@@ -100,7 +100,7 @@ const estiloDelTooltip = {
 };
 
 /** Dona con el total al centro y la leyenda con porcentajes. */
-export function Dona({ datos, unidad = "ciudadanos", colores = COLORES }: { datos: Conteo[]; unidad?: string; colores?: string[] }) {
+export function Dona({ datos, unidad = "contactos", colores = COLORES }: { datos: Conteo[]; unidad?: string; colores?: string[] }) {
   const quieto = useMovimientoReducido();
   const total = datos.reduce((n, d) => n + d.total, 0);
   if (total === 0) return <SinDatos />;
@@ -184,7 +184,7 @@ export function BarrasConEtiqueta({
 }
 
 /** Columnas verticales con degradado (edades, calificaciones). */
-export function Columnas({ datos, color = "#0C3148", alto = 220, unidad = "ciudadanos" }: { datos: { etiqueta: string; total: number }[]; color?: string; alto?: number; unidad?: string }) {
+export function Columnas({ datos, color = "#0C3148", alto = 220, unidad = "contactos" }: { datos: { etiqueta: string; total: number }[]; color?: string; alto?: number; unidad?: string }) {
   const quieto = useMovimientoReducido();
   if (datos.every((d) => d.total === 0)) return <SinDatos />;
   const idDegradado = `degradado-${color.replace("#", "")}`;

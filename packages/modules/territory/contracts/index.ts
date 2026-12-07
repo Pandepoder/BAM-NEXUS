@@ -19,14 +19,6 @@ export type TerritoryListItem = Readonly<{
   contactsCount: number;
 }>;
 
-export type SectionStatsDto = Readonly<{
-  sectionNum: number;
-  contactCount: number;
-  visitScheduledCount: number;
-  visitCompletedCount: number;
-  colonies: string[];
-}>;
-
 export type LinkContactToColonyResult = Readonly<{
   contactTerritory: ContactTerritorySummary;
   changed: boolean;
@@ -61,5 +53,4 @@ export type ContactLinkedToColonyV1 = Readonly<{
 export interface TerritoryReader {
   getContactTerritory(contactId: EntityId): Promise<ContactTerritorySummary | null>;
   listActiveColonies(): Promise<TerritoryListItem[]>;
-  getSectionStats(sectionNum: number): Promise<SectionStatsDto | null>;
 }

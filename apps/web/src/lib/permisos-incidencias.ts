@@ -36,6 +36,8 @@ export type ContextoIncidencia = {
   equipos: string[];
   personas: string[];
   coordina: boolean;
+  /** ¿Asigna y reasigna? Administración, PM y el especialista con «abre pedidos» (la regla del PATCH). */
+  asigna: boolean;
 };
 
 const CONTEXTO_VACIO: ContextoIncidencia = {
@@ -46,7 +48,8 @@ const CONTEXTO_VACIO: ContextoIncidencia = {
   rolKey: "",
   equipos: [],
   personas: [],
-  coordina: false
+  coordina: false,
+  asigna: false
 };
 
 /**
@@ -89,7 +92,10 @@ export async function cargarContextoIncidencia(id: string, actorId: string): Pro
     rolKey: alcance.roleKey,
     equipos: alcance.teamIds,
     personas: alcance.commandUserIds ?? [],
-    coordina: !esCliente && (alcance.isAdmin || esPm || alcance.isLeader)
+    // Quien abrió un pedido lo mueve sin esperar a BAM solo si puede aceptar los suyos; una actividad de la
+    // Agenda, si coordina (Fase 4 del plan de limpieza: liderar un equipo ya no da ninguna de las dos).
+    coordina: !esCliente && (incidencia.activityTypeId ? alcance.permisos.coordina : alcance.permisos.aceptaSusPedidos),
+    asigna: !esCliente && alcance.permisos.coordina
   };
 }
 
@@ -194,6 +200,26 @@ export function motivoSiAvisoPorAceptar(
   return incidencia.status === "pendiente" ? MOTIVO_AVISO_POR_ACEPTAR : MOTIVO_AVISO_REVISADO;
 }
 
+export const MOTIVO_ACEPTAR = "Un pedido por aceptar lo aceptan administración o un PM.";
+
+/**
+ * Sacar un pedido de «por aceptar» es de administración y de PM (Fase 4 del plan de limpieza): liderar un equipo
+ * ya no lo da, aunque el pedido sea de alguien de su equipo. Quien abrió el pedido sigue con su propia regla
+ * (`motivoSiAvisoPorAceptar`: lo retira, o lo acepta si tiene «Acepta sus propios pedidos»), y el cliente, con la
+ * suya. La misma regla cuenta lo que cada quien tiene «por revisar» (`pedidosQuePuedeAceptar`).
+ */
+export function motivoSiNoPuedeAceptar(
+  incidencia: Pick<Incidencia, "status" | "createdByUserId">,
+  actorId: string,
+  quien: { esAdmin: boolean; esPm: boolean; esCliente: boolean },
+  nuevoEstado: string | undefined
+): string | null {
+  if (quien.esAdmin || quien.esPm || quien.esCliente) return null;
+  if (incidencia.status !== "pendiente" || nuevoEstado === undefined || nuevoEstado === "pendiente") return null;
+  if (incidencia.createdByUserId === actorId) return null;
+  return MOTIVO_ACEPTAR;
+}
+
 export const MOTIVO_BORRAR_AVISO = "Un pedido no se elimina: puedes retirarlo mientras está pendiente y queda registrado como cancelado/rechazado.";
 export const MOTIVO_ACTUALIZAR =
   "No puedes modificar un ticket que no es tuyo ni está asignado a ti o a tu equipo.";
@@ -210,7 +236,7 @@ export function motivoAsignacionFueraDeAlcance(
   const equipo = typeof destino.assignedTeamId === "string" ? destino.assignedTeamId : "";
 
   if (persona && !(alcance.allowedUserIds ?? []).includes(persona)) {
-    return "Solo puedes asignar el ticket a alguien de tu estructura.";
+    return "Solo puedes asignar el pedido a alguien de tu equipo.";
   }
   if (equipo && !alcance.teamIds.includes(equipo)) {
     return "Solo puedes asignar el ticket a uno de tus equipos.";

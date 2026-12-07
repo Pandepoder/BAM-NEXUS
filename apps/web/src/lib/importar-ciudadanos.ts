@@ -2,9 +2,9 @@
  * Importar ciudadanos desde un Excel: lo que no toca la base. Lo usan la pantalla (`/crm/importar`, que lee
  * el archivo en el navegador) y el servidor (`importar-ciudadanos-servicio.ts`, que vuelve a validar todo).
  *
- * Decisiones del dueño (2026-11-21): importa solo administración; cada renglón trae nombre, teléfono y
- * domicilio; los repetidos y los renglones con error se reportan y no se guardan; quien no trae sección ni
- * ubicación se busca después por su domicilio.
+ * Decisiones del dueño: importa solo administración; los repetidos y los renglones con error se reportan y no
+ * se guardan (2026-11-21). Desde la Fase 4 del plan de limpieza (diciembre de 2026) cada renglón trae nombre y
+ * teléfono o correo; la calle es opcional y ya no se leen colonia, sección ni ubicación en el mapa.
  */
 
 /** Más renglones que esto se piden en dos archivos: la revisión los compara todos contra el padrón. */
@@ -23,12 +23,7 @@ export type CampoImportable =
   | "correo"
   | "calle"
   | "numero"
-  | "colonia"
   | "municipio"
-  | "seccion"
-  | "latitud"
-  | "longitud"
-  | "coordenadas"
   | "nacimiento"
   | "nota";
 
@@ -48,12 +43,8 @@ export const COLUMNAS: readonly Columna[] = [
   { campo: "calle", etiqueta: "Calle", encabezados: ["calle", "domicilio", "direccion", "calle y numero"] },
   // Sin «No.» ni «Núm.» a secas: en muchas listas es el número consecutivo (1, 2, 3…), no el de la casa.
   { campo: "numero", etiqueta: "Número", encabezados: ["numero", "numero exterior", "num ext", "no ext", "no exterior", "exterior", "numero de casa"] },
-  { campo: "colonia", etiqueta: "Colonia", encabezados: ["colonia", "col", "fraccionamiento", "barrio"] },
-  { campo: "municipio", etiqueta: "Municipio", encabezados: ["municipio", "mpio"] },
-  { campo: "seccion", etiqueta: "Sección", encabezados: ["seccion", "seccion electoral", "secc", "sec"] },
-  { campo: "latitud", etiqueta: "Latitud", encabezados: ["latitud", "lat"] },
-  { campo: "longitud", etiqueta: "Longitud", encabezados: ["longitud", "lng", "lon", "long"] },
-  { campo: "coordenadas", etiqueta: "Coordenadas", encabezados: ["coordenadas", "ubicacion gps", "gps"] },
+  // Una sola sede (Fase 4): la ciudad es un dato de la ficha, escrito como venga; no decide quién la ve.
+  { campo: "municipio", etiqueta: "Ciudad", encabezados: ["ciudad", "municipio", "mpio", "localidad"] },
   { campo: "nacimiento", etiqueta: "Fecha de nacimiento", encabezados: ["fecha de nacimiento", "nacimiento", "fecha nacimiento", "cumpleanos"] },
   { campo: "nota", etiqueta: "Nota", encabezados: ["nota", "notas", "observaciones", "comentarios"] }
 ];
@@ -69,15 +60,11 @@ export const TITULOS_DE_LA_PLANTILLA = [
   "Apellido paterno",
   "Apellido materno",
   "Teléfono",
+  "Correo",
   "Calle",
   "Número",
-  "Colonia",
-  "Municipio",
-  "Sección",
-  "Correo",
+  "Ciudad",
   "Fecha de nacimiento",
-  "Latitud",
-  "Longitud",
   "Nota"
 ] as const;
 
@@ -150,18 +137,17 @@ export function leerRenglones(hoja: readonly (readonly unknown[])[]): LecturaDel
     if (conocidas > mejor.conocidas) mejor = { fila: i, conocidas };
   });
   if (mejor.fila < 0) {
-    return { ok: false, error: "No encontramos los títulos de las columnas. La primera fila debe decir Nombre, Teléfono, Calle…" };
+    return { ok: false, error: "No encontramos los títulos de las columnas. La primera fila debe decir Nombre, Teléfono, Correo…" };
   }
 
   const { columnas, ignoradas } = emparejarEncabezados(hoja[mejor.fila] ?? []);
   const campos = new Set(columnas.values());
+  // Nombre, y cómo localizarle: teléfono o correo (con uno basta). La calle ya no se pide.
   const faltan: string[] = [];
-  if (!campos.has("nombre") && !campos.has("nombreCompleto")) faltan.push("Nombre");
-  if (!campos.has("telefono")) faltan.push("Teléfono");
-  if (!campos.has("calle")) faltan.push("Calle");
+  if (!campos.has("nombre") && !campos.has("nombreCompleto")) faltan.push("la columna «Nombre»");
+  if (!campos.has("telefono") && !campos.has("correo")) faltan.push("una columna «Teléfono» o «Correo»");
   if (faltan.length > 0) {
-    const lista = faltan.map((f) => `«${f}»`).join(", ");
-    return { ok: false, error: `Al archivo le falta${faltan.length > 1 ? "n las columnas" : " la columna"} ${lista}. Revisa los títulos de la primera fila.` };
+    return { ok: false, error: `Al archivo le falta ${faltan.join(" y ")}. Revisa los títulos de la primera fila.` };
   }
 
   const renglones: RenglonDelArchivo[] = [];
@@ -207,45 +193,6 @@ export function nombreDelRenglon(d: DatosDelRenglon): { firstName: string; lastN
   return { firstName, lastName, maternalLastName, displayName: partes || (d.nombreCompleto?.trim() ?? "") };
 }
 
-/** Un número del Excel, con punto o con coma decimal. */
-export function numeroDelExcel(texto: string | undefined): number | null {
-  if (!texto) return null;
-  const limpio = texto.trim().replace(/\s/g, "");
-  const conPunto = limpio.includes(".") ? limpio.replace(/,/g, "") : limpio.replace(",", ".");
-  if (!/^-?\d+(\.\d+)?$/.test(conPunto)) return null;
-  const n = Number(conPunto);
-  return Number.isFinite(n) ? n : null;
-}
-
-/**
- * Latitud y longitud de un renglón: de sus dos columnas o de una sola («20.62, -103.24»). `null` si no trae;
- * `"invalida"` si trae algo que no se entiende.
- */
-export function coordenadasDelRenglon(d: DatosDelRenglon): { lat: number; lng: number } | null | "invalida" {
-  let lat: number | null;
-  let lng: number | null;
-  if (d.latitud || d.longitud) {
-    lat = numeroDelExcel(d.latitud);
-    lng = numeroDelExcel(d.longitud);
-  } else if (d.coordenadas) {
-    const partes = d.coordenadas.split(/[,;]\s*|\s+/).filter(Boolean);
-    if (partes.length !== 2) return "invalida";
-    lat = numeroDelExcel(partes[0]);
-    lng = numeroDelExcel(partes[1]);
-  } else {
-    return null;
-  }
-  if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180) return "invalida";
-  return { lat, lng };
-}
-
-/** El número de sección, si es un entero positivo. */
-export function seccionDelRenglon(texto: string | undefined): number | null | "invalida" {
-  if (!texto) return null;
-  const n = numeroDelExcel(texto.replace(/^secci[oó]n\s*/i, ""));
-  return n !== null && Number.isInteger(n) && n > 0 ? n : "invalida";
-}
-
 /**
  * La fecha de nacimiento: AAAA-MM-DD (una celda con formato de fecha llega así), día/mes/año con «/», «-» o
  * «.», o el número de serie de Excel (una fecha sin formato). Año de dos cifras: el siglo que la hace pasada.
@@ -281,18 +228,22 @@ const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const esCorreo = (texto: string): boolean => texto.length <= 160 && CORREO.test(texto);
 
 /**
- * El mismo teléfono dos veces en el archivo: del segundo en adelante, el renglón donde apareció primero. Se
- * usa en la pantalla y en el servidor, para que digan lo mismo.
+ * El mismo teléfono o el mismo correo dos veces en el archivo: del segundo en adelante, el renglón donde apareció
+ * primero. Se usa en la pantalla y en el servidor, para que digan lo mismo.
  */
 export function repetidosEnElArchivo(renglones: readonly RenglonDelArchivo[]): Map<number, number> {
   const primero = new Map<string, number>();
   const repetidos = new Map<number, number>();
   for (const r of renglones) {
     const tel = telefonoDeDiezDigitos(r.datos.telefono);
-    if (!tel) continue;
-    const antes = primero.get(tel);
-    if (antes === undefined) primero.set(tel, r.renglon);
-    else repetidos.set(r.renglon, antes);
+    const correo = r.datos.correo?.trim().toLowerCase();
+    const llaves = [tel ? `tel:${tel}` : null, correo ? `correo:${correo}` : null].filter((l): l is string => l !== null);
+    const antes = llaves.map((l) => primero.get(l)).find((n) => n !== undefined);
+    if (antes !== undefined) {
+      repetidos.set(r.renglon, antes);
+      continue;
+    }
+    for (const l of llaves) primero.set(l, r.renglon);
   }
   return repetidos;
 }

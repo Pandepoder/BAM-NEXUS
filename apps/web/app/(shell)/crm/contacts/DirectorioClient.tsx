@@ -4,12 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Search, Plus, Users, ChevronLeft, ChevronRight,
-  Download, Phone, Trash2, Loader2, FileSpreadsheet
+  Download, Phone, Mail, Trash2, Loader2, FileSpreadsheet
 } from "lucide-react";
 import { AccionesDeContacto } from "@/components/AccionesDeContacto";
 import { darDeBajaCiudadanoAction } from "../actions";
 import { avisar } from "@/lib/avisos";
-import { etiquetaDeArea } from "@/lib/areas-de-participacion";
 import type { PaginaDelDirectorio } from "@/lib/directorio-consulta";
 import { direccionDelDirectorio, LARGO_MAXIMO_BUSQUEDA_DIRECTORIO, type FiltrosDelDirectorio } from "@/lib/directorio-filtros";
 
@@ -78,7 +77,7 @@ export default function DirectorioClient({
   const irAPagina = (pagina: number) => setFiltros((f) => ({ ...f, pagina }));
 
   async function handleDelete(contactId: string, displayName: string) {
-    if (!confirm(`¿Dar de baja a "${displayName}"? Deja de aparecer en el directorio, el mapa y los conteos. Su historial de visitas y notas se conserva.`)) {
+    if (!confirm(`¿Dar de baja a "${displayName}"? Deja de aparecer en el Directorio y en los conteos. Sus notas se conservan.`)) {
       return;
     }
     setDeletingId(contactId);
@@ -100,8 +99,8 @@ export default function DirectorioClient({
   const filteredContacts = datos.filas;
   const { total: totalCount, totalPaginas: totalPages, pagina: currentPage, registro } = datos;
   const q = filtros.q;
-  const { soloAsignados, militancia } = filtros;
-  const hayFiltros = soloAsignados || militancia !== "" || registro !== null;
+  const { soloAsignados } = filtros;
+  const hayFiltros = soloAsignados || registro !== null;
   const claseChip = (activo: boolean) =>
     `min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border shadow-sm transition-colors whitespace-nowrap cursor-pointer ${
       activo
@@ -180,7 +179,7 @@ export default function DirectorioClient({
             enterKeyHint="search"
             autoComplete="off"
             aria-label="Buscar contacto"
-            placeholder="Nombre, teléfono, colonia o sección…"
+            placeholder="Nombre o teléfono…"
             className="w-full pl-9 pr-12 py-3 bg-white border border-gray-200 rounded-xl text-base md:text-sm font-medium text-gray-900 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm [&::-webkit-search-cancel-button]:hidden"
           />
           {(texto || q) && (
@@ -247,7 +246,7 @@ export default function DirectorioClient({
             <Users size={26} />
           </div>
           <h3 className="text-base font-bold text-gray-900">
-            {q ? `Sin resultados para "${q}"` : hayFiltros ? "Ningún contacto con esos filtros" : "No hay registros disponibles en tu red"}
+            {q ? `Sin resultados para "${q}"` : hayFiltros ? "Ningún contacto con esos filtros" : "Aún no hay contactos que puedas ver"}
           </h3>
           <p className="text-xs text-gray-500 max-w-sm mx-auto">
             {q || hayFiltros
@@ -278,13 +277,13 @@ export default function DirectorioClient({
                     <span className="flex items-start justify-between gap-2">
                       <span className="font-extrabold text-base text-gray-900 leading-tight">{c.displayName}</span>
                     </span>
-                    <span className="block text-sm font-semibold text-gray-700 mt-1">
-                      {c.colony || "Colonia por identificar"}
-                      <span className="text-gray-600 font-medium"> · {c.sectionNum ? `Secc. ${c.sectionNum}` : "sin sección"}</span>
-                    </span>
-                    <span className="flex items-center gap-1.5 flex-wrap text-xs text-gray-600 mt-0.5">
-                      <span>{c.municipioTipo === "general" ? "General" : c.municipio}</span>
-                      {c.phone ? <span className="font-semibold">· {c.phone}</span> : null}
+                    {(c.phone || c.email) && (
+                      <span className="block text-sm font-semibold text-gray-700 mt-1 break-words">
+                        {[c.phone, c.email].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                    <span className="block text-xs text-gray-600 mt-0.5">
+                      {c.asignadoA ? `Lo atiende ${c.asignadoA}` : "Sin asignar"}
                     </span>
                   </Link>
                   <div className="flex gap-2">
@@ -301,14 +300,13 @@ export default function DirectorioClient({
             })}
           </ul>
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse min-w-[800px]">
+            <table className="w-full text-left text-xs border-collapse min-w-[720px]">
               <thead>
                 <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-black uppercase tracking-wider text-gray-500">
-                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Contacto</th>
-                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Contacto</th>
-                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Colonia, sección y municipio</th>
-                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Ocupación / Área</th>
-                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Origen</th>
+                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Nombre</th>
+                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Teléfono</th>
+                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Correo</th>
+                  <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Asignado a</th>
                   <th className="py-2 px-3 md:py-3 md:px-4 text-right whitespace-nowrap">Acción</th>
                 </tr>
               </thead>
@@ -339,24 +337,23 @@ export default function DirectorioClient({
                         )}
                       </td>
 
-                      <td className="py-2 px-3 md:py-3.5 md:px-4">
-                        <div className="font-bold text-gray-800 whitespace-nowrap">{c.colony || "Por identificar"}</div>
-                        <div className="text-[11px] text-gray-500 whitespace-nowrap">
-                          {c.sectionNum ? `Secc. ${c.sectionNum}` : "Sin sección"}
-                          {" · "}
-                          <span>{c.municipioTipo === "general" ? "General" : c.municipio}</span>
-                        </div>
-                      </td>
-
-                      <td className="py-2 px-3 md:py-3.5 md:px-4">
-                        <div className="font-semibold text-gray-800 whitespace-nowrap">{c.profession || "Contacto"}</div>
-                        <div className="text-[11px] text-blue-600 font-bold whitespace-nowrap">{etiquetaDeArea(c.interests) || "Participación general"}</div>
+                      <td className="py-2 px-3 md:py-3.5 md:px-4 font-semibold text-gray-700 whitespace-nowrap">
+                        {c.email ? (
+                          <div className="flex items-center gap-1">
+                            <Mail size={12} className="text-gray-500" />
+                            <span>{c.email}</span>
+                          </div>
+                        ) : (
+                          <span className="text-gray-500">—</span>
+                        )}
                       </td>
 
                       <td className="py-2 px-3 md:py-3.5 md:px-4 whitespace-nowrap">
-                        <span className="px-2 py-0.5 bg-gray-100 rounded-md text-[11px] font-bold text-gray-600 uppercase">
-                          {c.origin ? c.origin.replace("_", " ") : "Toca toca"}
-                        </span>
+                        {c.asignadoA ? (
+                          <span className="font-semibold text-gray-800">{c.asignadoA}</span>
+                        ) : (
+                          <span className="text-gray-500">Sin asignar</span>
+                        )}
                       </td>
 
                       <td className="py-2 px-3 md:py-3.5 md:px-4 text-right whitespace-nowrap">

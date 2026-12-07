@@ -3,9 +3,6 @@ import "dotenv/config";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { handleAssignmentsRequest } from "../../apps/web/src/http/assignments-adapter.js";
-import { handleContactsRequest } from "../../apps/web/src/http/contacts-adapter.js";
-import { handleTerritoryRequest } from "../../apps/web/src/http/territory-adapter.js";
 import { Permission, PermissionChecker, createAuthenticatedActor } from "@tonala/shared/auth";
 import { loadAppEnv } from "@tonala/config";
 import { closePgPool, createDatabaseClient, createPgPool, type DatabasePool } from "@tonala/shared/database";
@@ -172,6 +169,16 @@ describe("assignments minimal integration", () => {
     );
     adminUserId = users.rows.find((row) => row.email === "admin@pruebas.local")?.id ?? "";
     coordinatorUserId = users.rows.find((row) => row.email === "especialista@pruebas.local")?.id ?? "";
+    // La semilla ya no trae cartografía (Fase 4 del plan de limpieza): la prueba siembra sus dos colonias.
+    const catalogo = await pool.query<{ id: string }>(
+      "INSERT INTO catalog_versions (catalog_type, source_name, source_version) VALUES ('colonies', 'pruebas', '1') RETURNING id::text AS id"
+    );
+    for (const nombre of ["Colonia A de prueba", "Colonia B de prueba"]) {
+      await pool.query(
+        "INSERT INTO colonies (catalog_version_id, name, postal_code, municipality) VALUES ($1, $2, '45400', 'Tonalá')",
+        [catalogo.rows[0]?.id, nombre]
+      );
+    }
     const colony = await pool.query<{ id: string }>("SELECT id::text AS id FROM colonies ORDER BY name LIMIT 1");
     colonyId = colony.rows[0]?.id ?? "";
 
@@ -198,7 +205,7 @@ describe("assignments minimal integration", () => {
       RETURNING id::text AS id
     `);
     inactiveUserId = inactive.rows[0]?.id ?? "";
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await closePgPool(pool);
@@ -368,61 +375,6 @@ describe("assignments minimal integration", () => {
     expect(row.rows[0]?.version).toBe(2);
   });
 
-  it("executes minimal HTTP E2E contact, territory, assignment and idempotent assignment", async () => {
-    const headers = {
-      "content-type": "application/json",
-      "x-tonala-actor-id": adminUserId,
-      "x-tonala-roles": "admin",
-      "x-tonala-permissions": "contacts:create,contacts:read,territory:link,assignments:create",
-      "x-correlation-id": "corr-assignments-http-e2e"
-    };
-    const envDeps = { env: { NEXT_PUBLIC_APP_ENV: "test" } };
-    const post = await handleContactsRequest(new Request("http://test.local/api/contacts", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ displayName: "HTTP Assignment" })
-    }), { ...contactDeps(), ...envDeps });
-    expect(post.status).toBe(201);
-    const created = await post.json() as { contactId: string };
-
-    const territory = await handleTerritoryRequest(new Request(`http://test.local/api/contacts/${created.contactId}/territory`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({ colonyId })
-    }), { ...territoryDeps(), ...envDeps });
-    expect(territory.status).toBe(200);
-
-    const put = await handleAssignmentsRequest(new Request(`http://test.local/api/contacts/${created.contactId}/assignment`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({ assignedUserId: coordinatorUserId })
-    }), { ...assignmentDeps(), ...envDeps });
-    expect(put.status).toBe(200);
-
-    const get = await handleAssignmentsRequest(new Request(`http://test.local/api/contacts/${created.contactId}/assignment`, {
-      method: "GET",
-      headers
-    }), { ...assignmentDeps(), ...envDeps });
-    expect(get.status).toBe(200);
-
-    const beforeEvents = await countRows(
-      "transactional_outbox",
-      `event_name = 'ResponsibleAssigned.v1' AND aggregate_id = '${created.contactId}'`
-    );
-    const same = await handleAssignmentsRequest(new Request(`http://test.local/api/contacts/${created.contactId}/assignment`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({ assignedUserId: coordinatorUserId })
-    }), { ...assignmentDeps(), ...envDeps });
-    expect(same.status).toBe(200);
-    const body = await same.json() as { idempotent: boolean; contactAssignment: { version: number } };
-    expect(body.idempotent).toBe(true);
-    expect(body.contactAssignment.version).toBe(1);
-    expect(await countRows(
-      "transactional_outbox",
-      `event_name = 'ResponsibleAssigned.v1' AND aggregate_id = '${created.contactId}'`
-    )).toBe(beforeEvents);
-  });
 });
 
 function twoPartyBarrier(): { wait: () => Promise<void> } {

@@ -59,18 +59,11 @@ export type EstadoDelSistema = Readonly<{
   estado: "ok" | "degradado" | "error";
   base: { ok: boolean; latenciaMs: number | null };
   migraciones: EstadoDeMigraciones | null;
-  outbox: { atascados: number; fallidos: number } | null;
   cifrado: { fallosDeDescifrado: number; valoresDistintos: number; ultimoFalloEn: string | null };
   huellasDeTelefonoPendientes: number | null;
   indiceDeCorreo: "unico" | "provisional" | "ninguno" | null;
   avisos: string[];
 }>;
-
-/**
- * Minutos sin procesar a partir de los cuales un evento del outbox se considera atascado. El
- * worker pasa cada 10 segundos: cinco minutos pendiente es que no está corriendo.
- */
-const MINUTOS_OUTBOX_ATASCADO = 5;
 
 /**
  * Revisión completa. No lanza: lo que falla se refleja en el resultado, porque el healthcheck
@@ -89,7 +82,6 @@ export async function revisarSistema(): Promise<EstadoDelSistema> {
       estado: "error",
       base: { ok: false, latenciaMs: null },
       migraciones: null,
-      outbox: null,
       cifrado,
       huellasDeTelefonoPendientes: null,
       indiceDeCorreo: null,
@@ -112,23 +104,6 @@ export async function revisarSistema(): Promise<EstadoDelSistema> {
 
   // Cada consulta va aparte y con su propio manejo: si una tabla todavía no existe porque faltan
   // migraciones, el resto de la revisión tiene que seguir saliendo.
-  let outbox: EstadoDelSistema["outbox"] = null;
-  try {
-    const { rows } = await db.execute<{ atascados: number; fallidos: number }>(sql`
-      SELECT
-        (SELECT count(*)::int FROM transactional_outbox
-          WHERE status = 'pending' AND created_at < now() - ${sql.raw(`interval '${MINUTOS_OUTBOX_ATASCADO} minutes'`)}) AS atascados,
-        (SELECT count(*)::int FROM transactional_outbox WHERE status = 'dead_letter') AS fallidos
-    `);
-    outbox = { atascados: rows[0]?.atascados ?? 0, fallidos: rows[0]?.fallidos ?? 0 };
-    if (outbox.atascados > 0) {
-      avisos.push(`${outbox.atascados} evento(s) del outbox llevan más de ${MINUTOS_OUTBOX_ATASCADO} min sin procesarse: ¿está corriendo el worker?`);
-    }
-    if (outbox.fallidos > 0) avisos.push(`${outbox.fallidos} evento(s) del outbox fallaron definitivamente (dead_letter).`);
-  } catch {
-    avisos.push("No se pudo revisar el outbox.");
-  }
-
   let huellasDeTelefonoPendientes: number | null = null;
   try {
     const { rows } = await db.execute<{ n: number }>(
@@ -137,7 +112,7 @@ export async function revisarSistema(): Promise<EstadoDelSistema> {
     huellasDeTelefonoPendientes = rows[0]?.n ?? 0;
     if (huellasDeTelefonoPendientes > 0) {
       avisos.push(
-        `${huellasDeTelefonoPendientes} ciudadano(s) sin huella de teléfono: el alta pública los revisa aparte y va más lenta. Corre \`pnpm db:migrate\`.`
+        `${huellasDeTelefonoPendientes} contacto(s) sin huella de teléfono: el alta pública los revisa aparte y va más lenta. Corre \`pnpm db:migrate\`.`
       );
     }
   } catch {
@@ -176,7 +151,7 @@ export async function revisarSistema(): Promise<EstadoDelSistema> {
   // Faltar migraciones es "error": el código espera tablas o columnas que no están, y las pantallas
   // que las usen van a fallar. Lo demás degrada, pero la aplicación funciona.
   const estado = migraciones && migraciones.pendientes.length > 0 ? "error" : avisos.length > 0 ? "degradado" : "ok";
-  return { estado, base: { ok: true, latenciaMs }, migraciones, outbox, cifrado, huellasDeTelefonoPendientes, indiceDeCorreo, avisos };
+  return { estado, base: { ok: true, latenciaMs }, migraciones, cifrado, huellasDeTelefonoPendientes, indiceDeCorreo, avisos };
 }
 
 /**
@@ -195,7 +170,7 @@ export async function revisarAlArrancar(): Promise<void> {
       [
         "",
         "=".repeat(78),
-        "[arranque] LLAVE DE CIFRADO INVÁLIDA: no se podrá guardar ningún ciudadano ni cuenta nueva.",
+        "[arranque] LLAVE DE CIFRADO INVÁLIDA: no se podrá guardar ningún contacto ni cuenta nueva.",
         `           ${error instanceof Error ? error.message : String(error)}`,
         "           Genera una con `openssl rand -hex 16`, ponla en DATABASE_ENCRYPTION_KEY y reinicia.",
         "=".repeat(78),

@@ -15,14 +15,14 @@ import {
 } from "@/lib/usuarios-filtros";
 
 import { RoleSelector } from "./RoleSelector";
-import { UserActions } from "./UserActions";
+import { UserActions, permisosVisibles } from "./UserActions";
 
 const ETIQUETA_DE_ESTADO: Record<string, string> = { active: "Activo", inactive: "Inactivo", rejected: "Rechazada" };
 
 /**
  * La tabla de cuentas con su buscador y filtros. La primera página llega del servidor; lo demás, de
- * `POST /api/admin/usuarios/consulta`, para que el texto buscado no quede en la dirección web (O2). Rol, estado,
- * municipio y página sí van en la dirección.
+ * `POST /api/admin/usuarios/consulta`, para que el texto buscado no quede en la dirección web (O2). Rol, estado
+ * y página sí van en la dirección.
  */
 export function TablaDeUsuarios({
   inicial,
@@ -96,7 +96,7 @@ export function TablaDeUsuarios({
     void consultar(filtrosActuales.current);
   }, [inicial, consultar]);
 
-  const hayFiltros = Boolean(filtros.q || filtros.rol || filtros.estado !== "todos" || filtros.municipio);
+  const hayFiltros = Boolean(filtros.q || filtros.rol || filtros.estado !== "todos");
   const poner = (parcial: Partial<FiltrosDeUsuarios>) => setBorrador((b) => ({ ...b, ...parcial }));
   const { filas, total, totalPaginas, pagina } = datos;
 
@@ -156,16 +156,6 @@ export function TablaDeUsuarios({
               <option key={clave} value={clave}>{etiqueta}</option>
             ))}
           </select>
-          {esMaestro && (
-            <input
-              type="text"
-              value={borrador.municipio}
-              onChange={(e) => poner({ municipio: e.target.value })}
-              placeholder="Filtrar sede / área…"
-              aria-label="Filtrar por sede o municipio"
-              className="min-h-[44px] py-2 px-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-900"
-            />
-          )}
           <button type="submit" className="min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm cursor-pointer">
             Buscar
           </button>
@@ -220,9 +210,6 @@ export function TablaDeUsuarios({
                       <span>{u.displayName}</span>
                     </div>
                     <div className="text-xs text-gray-500 mt-0.5 whitespace-nowrap">{u.email}</div>
-                    <div className="text-[11px] text-gray-500 mt-0.5 whitespace-nowrap">
-                      {u.municipioTipo === "general" ? "General" : u.municipio}
-                    </div>
                   </Link>
                 </td>
                 <td className="px-4 py-3 md:px-6 md:py-4 whitespace-nowrap">
@@ -235,6 +222,15 @@ export function TablaDeUsuarios({
                     {u.roleKey === "admin" && <ShieldAlert size={12} className="mr-1" />}
                     {u.esMaestro ? "Administrador maestro" : u.roleName}
                   </span>
+                  {permisosVisibles(u.roleKey, u.permisos).length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {permisosVisibles(u.roleKey, u.permisos).map((p) => (
+                        <span key={p} className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                          {p}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-3 md:px-6 md:py-4 whitespace-nowrap">
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
@@ -266,15 +262,15 @@ export function TablaDeUsuarios({
                             userId: u.userId,
                             displayName: u.displayName,
                             status: u.status,
-                            municipality: u.municipioTipo === "general" ? null : u.municipio
+                            roleKey: u.roleKey,
+                            permisos: u.permisos
                           }}
-                          puedeCambiarMunicipio={esMaestro}
                           puedeEliminar={esMaestro}
                         />
                       </>
                     ) : (
-                      <span className="text-[11px] font-semibold text-gray-400" title="Los administradores los gobierna el administrador maestro; la cuenta del maestro, la consola del servidor.">
-                        {u.esMaestro ? "Se gobierna desde el servidor" : "La gobierna el administrador maestro"}
+                      <span className="text-[11px] font-semibold text-gray-500" title="Tu propia cuenta se cambia desde Mi perfil; la del administrador maestro, desde la consola del servidor.">
+                        {u.esMaestro ? "Se gobierna desde el servidor" : "Tu cuenta: cámbiala en Mi perfil"}
                       </span>
                     )}
                   </div>

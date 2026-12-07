@@ -96,3 +96,16 @@ export function incidenciasQuePuedeTrabajar(scope: UserNetworkScope): SQL | unde
     scope.teamIds.length > 0 ? inArray(t.assignedTeamId, scope.teamIds) : undefined
   );
 }
+
+/**
+ * Los pedidos «por aceptar» que esta persona puede aceptar: administración y PM, todos los que ve; el especialista
+ * con «Acepta sus propios pedidos», los suyos. Nadie más: liderar un equipo ya no da el poder de aceptar (Fase 4
+ * del plan de limpieza), y el diálogo de permisos le dice a administración que esos pedidos esperan a BAM. Es la
+ * misma regla que aplica `motivoSiNoPuedeAceptar` al guardar, y la que cuentan el número junto a «Pedidos» y el
+ * filtro «Por revisar».
+ */
+export function pedidosQuePuedeAceptar(scope: UserNetworkScope): SQL | undefined {
+  if (scope.isAdmin || esAlcancePm(scope)) return incidentScopeCondition(scope);
+  if (esAlcanceCliente(scope) || !scope.permisos.aceptaSusPedidos) return sql`false`;
+  return eq(schema.eventReports.createdByUserId, scope.userId);
+}

@@ -6,6 +6,9 @@ import type { UserNetworkScope } from "./network-hierarchy";
 /**
  * Qué contactos puede ver cada quien.
  *
+ * Fase 4 del plan de limpieza (una sola sede): toda cuenta de administración resuelve como el maestro
+ * (`isMaster`), así que ve todo; la rama municipal de abajo queda para alcances que la base ya no produce.
+ *
  * Administración (etapa 6):
  *   - El administrador maestro ve todo.
  *   - Un administrador municipal ve los ciudadanos con la llave de su municipio y los que registró,

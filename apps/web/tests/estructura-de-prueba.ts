@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { createAuthenticatedActor } from "@tonala/shared/auth";
 import { schema } from "@tonala/shared/database";
@@ -12,17 +12,20 @@ import { permissionsForRole } from "@/lib/permissions";
  * La estructura con que se prueban las matrices de «quién ve y quién hace qué» del plan de auditoría de
  * menús (docs/PLAN_AUDITORIA_MENUS.md, §4). Se arma sobre una base desechable (`crearBaseDesechable`).
  * Desde la Fase 1 del plan de limpieza (diciembre de 2026) solo hay roles de BAM: quien no es
- * administración es especialista, y lo que ve sale de los equipos que lidera (cascada).
+ * administración es especialista, y lo que ve sale de los equipos que lidera (cascada). Desde la Fase 4 hay una sola sede: toda
+ * cuenta de administración ve todo (los municipios de abajo quedan como dato viejo), y liderar un equipo deja ver la
+ * cascada pero no da poderes: coordinar (abrir pedidos, asignar, «Todo mi equipo») pide el interruptor «abre
+ * pedidos» que enciende administración (`encender`).
  *
  *   Tonalá
- *     AT  administración municipal
+ *     AT  administración (antes, municipal)
  *     D   especialista   lidera C  ── L1, L2
  *     L1  especialista   lidera B1 ── K1, K2, M1, M2
  *     L2  especialista   lidera B2 ── M3
  *     DB  especialista   lidera CB ── L4      (dos cascadas paralelas en un mismo municipio: el hueco P1)
  *     L4  especialista   lidera B4 ── M4
  *   Zapopan
- *     AZ  administración municipal
+ *     AZ  administración (antes, municipal)
  *     DZ  especialista   lidera CZ ── L3
  *     L3  especialista   lidera B3 ── M5
  *   y el administrador maestro (MA) de la semilla.
@@ -50,7 +53,11 @@ export type EstructuraDePrueba = {
   /** El nombre corto («L1») de un id de persona, para que los mensajes de las pruebas se lean. */
   quien: (personaId: string) => string;
   actor: (p: Persona) => ReturnType<typeof createAuthenticatedActor>;
+  /** Enciende interruptores de «Usuarios y permisos» a estas personas, como lo haría administración. */
+  encender: (personas: Persona[], interruptores: Interruptores) => Promise<void>;
 };
+
+export type Interruptores = Partial<Record<"canEditTeams" | "canOpenOrders" | "canAcceptOwnOrders", boolean>>;
 
 export async function crearEstructuraDePrueba(db: ReturnType<typeof ClienteDb.getDatabaseClient>): Promise<EstructuraDePrueba> {
   const roles = Object.fromEntries((await db.select({ id: schema.roles.id, key: schema.roles.key }).from(schema.roles)).map((r) => [r.key, r.id]));
@@ -92,6 +99,9 @@ export async function crearEstructuraDePrueba(db: ReturnType<typeof ClienteDb.ge
     t,
     rol,
     quien: (personaId) => nombrePorId.get(personaId) ?? "otra",
+    encender: async (personas, interruptores) => {
+      await db.update(schema.userProfiles).set(interruptores).where(inArray(schema.userProfiles.id, personas.map((p) => u[p])));
+    },
     actor: (p) =>
       createAuthenticatedActor({
         actorId: u[p],

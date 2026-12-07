@@ -33,10 +33,9 @@ describe("ElApp v1 Enhancements Integration Tests", () => {
     adminId = admin.id;
   });
 
-  it("administración: solo el maestro lo ve todo (etapa 6)", async () => {
-    // Cualquier administrador es administración, pero ver todo es solo del maestro: un administrador
-    // municipal ve su municipio, y uno sin municipio, lo suyo. Se comprueba con cada administrador de
-    // la base, sea cual sea el caso de cada uno.
+  it("administración: toda cuenta de administración lo ve todo (una sola sede, Fase 4)", async () => {
+    // BAM tiene una sola sede: ya no hay administradores municipales, y toda cuenta de administración ve
+    // lo que ve el maestro. Se comprueba con cada administrador de la base.
     const db = getDatabaseClient();
     const administradores = await db
       .select({ id: schema.userProfiles.id, maestro: schema.userProfiles.isMasterAdmin })
@@ -49,9 +48,8 @@ describe("ElApp v1 Enhancements Integration Tests", () => {
       const scope = await resolveUserNetworkScope(admin.id);
       expect(scope.isAdmin).toBe(true);
       expect(scope.accessType).toBe("coordinacion");
-      expect(scope.isMaster).toBe(admin.maestro);
-      if (admin.maestro) expect(scope.allowedUserIds).toBeNull();
-      else expect(scope.allowedUserIds).toContain(admin.id);
+      expect(scope.isMaster).toBe(true);
+      expect(scope.allowedUserIds).toBeNull();
     }
   });
 

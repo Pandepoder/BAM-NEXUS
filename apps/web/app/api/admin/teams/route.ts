@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       {
         error: scope.isAdmin
           ? "Tu cuenta de administración aún no tiene municipio: el administrador maestro te lo asigna."
-          : "Tu rol no gestiona equipos."
+          : "Para crear equipos necesitas el permiso que da administración en «Usuarios y permisos»."
       },
       { status: 403 }
     );
@@ -52,10 +52,10 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: scope.isMaster
-          ? "Esa persona no tiene una cuenta activa."
+          ? "Al frente va una persona activa de BAM: esa cuenta no está activa o es de un cliente."
           : scope.isAdmin
-            ? "Solo puedes poner al frente a una persona activa de tu municipio."
-            : "Solo puedes poner al frente a alguien de tu estructura: tú o un integrante de un equipo bajo tu mando."
+            ? "Solo puedes poner al frente a una persona activa de tu sede."
+            : "Solo puedes poner al frente a una persona activa de BAM: un cliente no lidera equipos."
       },
       { status: 403 }
     );

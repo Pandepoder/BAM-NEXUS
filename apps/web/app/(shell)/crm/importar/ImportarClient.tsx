@@ -17,7 +17,7 @@ import {
 } from "@/lib/importar-ciudadanos";
 import type { RenglonGuardado, RenglonRevisado, Resumen } from "@/lib/importar-ciudadanos-servicio";
 
-type Persona = { id: string; nombre: string; nivel: string; municipio: string | null };
+type Persona = { id: string; nombre: string; rol: string };
 
 type Archivo = { nombre: string; renglones: RenglonDelArchivo[]; reconocidas: CampoImportable[]; ignoradas: string[] };
 
@@ -43,15 +43,7 @@ async function enviar<T>(url: string, cuerpo: unknown): Promise<{ ok: true; dato
  * renglones, en el cuerpo. Primero la vista previa (nada se guarda) y después el guardado en tandas. Ya no se
  * busca el domicilio en el mapa: CRM-BAM quitó la búsqueda en OpenStreetMap.
  */
-export default function ImportarClient({
-  municipioPropio,
-  personas
-}: {
-  /** El municipio que administra; `null` para el maestro. */
-  municipioPropio: string | null;
-  personas: Persona[];
-}) {
-  const [municipio, setMunicipio] = useState(municipioPropio ?? "");
+export default function ImportarClient({ personas }: { personas: Persona[] }) {
   const [responsableId, setResponsableId] = useState("");
   const [archivo, setArchivo] = useState<Archivo | null>(null);
   const [leyendo, setLeyendo] = useState(false);
@@ -65,10 +57,6 @@ export default function ImportarClient({
   const importacionId = useRef<string>(nuevaClave());
   const claves = useRef(new Map<number, string>());
 
-  const deEsteMunicipio = useMemo(
-    () => personas.filter((p) => !municipio || !p.municipio || p.municipio === municipio),
-    [personas, municipio]
-  );
   const porRenglon = useMemo(() => new Map((archivo?.renglones ?? []).map((r) => [r.renglon, r])), [archivo]);
   const listos = revision?.renglones.filter((r) => r.estado === "listo") ?? [];
 
@@ -82,13 +70,12 @@ export default function ImportarClient({
     if (entrada.current) entrada.current.value = "";
   }
 
-  async function revisar(a: Archivo, opciones = { municipio, responsableId }) {
+  async function revisar(a: Archivo) {
     setRevision(null);
     setError(null);
     setLeyendo(true);
     const r = await enviar<{ renglones: RenglonRevisado[]; resumen: Resumen }>("/api/crm/contacts/importar/revision", {
-      municipio: opciones.municipio || null,
-      responsableId: opciones.responsableId || null,
+      responsableId: responsableId || null,
       renglones: a.renglones
     });
     setLeyendo(false);
@@ -133,12 +120,6 @@ export default function ImportarClient({
     }
   }
 
-  function cambiarMunicipio(nuevo: string) {
-    setMunicipio(nuevo);
-    // Lo revisado dependía del municipio (el de quienes no lo dicen): se vuelve a revisar.
-    if (archivo && !guardado) void revisar(archivo, { municipio: nuevo, responsableId });
-  }
-
   async function guardar() {
     if (!revision || !archivo) return;
     const aGuardar = listos.map((l) => porRenglon.get(l.renglon)).filter((r): r is RenglonDelArchivo => Boolean(r));
@@ -150,7 +131,6 @@ export default function ImportarClient({
       const tanda = aGuardar.slice(i, i + RENGLONES_POR_TANDA);
       const r = await enviar<{ renglones: RenglonGuardado[] }>("/api/crm/contacts/importar", {
         importacionId: importacionId.current,
-        municipio: municipio || null,
         responsableId: responsableId || null,
         renglones: tanda.map((t) => ({ ...t, clientRequestId: claves.current.get(t.renglon) }))
       });
@@ -186,33 +166,15 @@ export default function ImportarClient({
         </Link>
         <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Importar desde Excel</h1>
         <p className="text-sm text-slate-600 mt-1">
-          Sube una lista de personas y quedan en el Directorio y en el mapa. Primero te enseñamos qué pasará con cada renglón: nada se guarda hasta que lo confirmes.
+          Sube una lista de personas y quedan en el Directorio. Primero te enseñamos qué pasará con cada renglón: nada se guarda hasta que lo confirmes.
         </p>
       </div>
 
-      {/* 1. De dónde son y quién los atiende */}
+      {/* 1. Quién los atiende. Una sola sede (Fase 4): nadie elige oficina. */}
       <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-4">
-        <h2 className="font-black text-slate-900">1. ¿De dónde son?</h2>
-        {municipioPropio ? (
-          <p className="text-sm text-slate-700">
-            Municipio: <strong>{municipioPropio}</strong>. Solo puedes importar personas de tu municipio.
-          </p>
-        ) : (
-          <label className="block text-sm font-bold text-slate-700">
-            Sede / municipio por omisión (si el renglón no lo indica)
-            <input
-              type="text"
-              value={municipio}
-              disabled={guardando || Boolean(guardado)}
-              onChange={(e) => cambiarMunicipio(e.target.value)}
-              placeholder="Ej. Guadalajara, Matriz..."
-              maxLength={100}
-              className="mt-1 block w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium"
-            />
-          </label>
-        )}
+        <h2 className="font-black text-slate-900">1. ¿Quién los atiende?</h2>
         <label className="block text-sm font-bold text-slate-700">
-          ¿Quién los atiende? <span className="font-medium text-slate-500">(opcional)</span>
+          Persona responsable <span className="font-medium text-slate-500">(opcional)</span>
           <select
             value={responsableId}
             disabled={guardando || Boolean(guardado)}
@@ -220,10 +182,9 @@ export default function ImportarClient({
             className="mt-1 block w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium"
           >
             <option value="">Yo</option>
-            {deEsteMunicipio.map((p) => (
+            {personas.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nombre} · {p.nivel}
-                {!municipioPropio && p.municipio ? ` · ${p.municipio}` : ""}
+                {p.nombre} · {p.rol}
               </option>
             ))}
           </select>
@@ -235,12 +196,8 @@ export default function ImportarClient({
       <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-3">
         <h2 className="font-black text-slate-900">2. Elige el archivo</h2>
         <p className="text-sm text-slate-700">
-          Cada renglón necesita <strong>nombre</strong>, <strong>teléfono</strong> (10 dígitos) y <strong>calle</strong>. También se usan apellidos,
-          número, colonia, municipio, sección, correo, fecha de nacimiento, latitud y longitud, y una nota.
-        </p>
-        <p className="text-sm text-slate-700">
-          Con <strong>latitud y longitud</strong> quedan en su punto del mapa. Los demás se guardan con su domicilio, sin punto; quien trae{" "}
-          <strong>sección</strong> se ve en el centro de su sección.
+          Cada renglón necesita <strong>nombre</strong> y <strong>teléfono</strong> (10 dígitos) o <strong>correo</strong>: con uno basta. Si vienen,
+          también se guardan apellidos, calle y número, ciudad, fecha de nacimiento y una nota.
         </p>
         <div className="flex flex-col sm:flex-row gap-2.5">
           <label
@@ -399,14 +356,7 @@ function Cifra({ valor, texto, color }: { valor: number; texto: string; color: s
 
 function RenglonDeLaLista({ revisado, nombre }: { revisado: RenglonRevisado; nombre: string }) {
   const r = revisado;
-  const detalle =
-    r.estado === "listo"
-      ? r.ubicacion === "punto"
-        ? `En su punto${r.seccion ? ` · sección ${r.seccion}` : ""} · ${r.municipio}`
-        : r.ubicacion === "seccion"
-          ? `En su sección (${r.seccion}) · ${r.municipio}`
-          : `Con su domicilio, sin punto en el mapa · ${r.municipio}`
-      : r.motivo;
+  const detalle = r.estado === "listo" ? `Listo para guardar${r.ciudad ? ` · ${r.ciudad}` : ""}` : r.motivo;
   const color = r.estado === "listo" ? "text-emerald-700" : r.estado === "repetido" ? "text-amber-800" : "text-red-700";
   return (
     <li className="px-3 py-2.5 text-sm">

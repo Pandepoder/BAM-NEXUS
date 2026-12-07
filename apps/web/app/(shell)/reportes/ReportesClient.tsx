@@ -6,7 +6,7 @@ import { AlertTriangle, Building2, Calendar, CheckCircle, ChevronRight, FileText
 
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
-import { CLAVES_DEPARTAMENTO_BAM, CLAVES_PRIORIDAD, OPCIONES_CATEGORIA, PRIORIDADES_TICKET, type PrioridadTicket } from "@/lib/categorias-incidencia";
+import { CLAVES_PRIORIDAD, OPCIONES_CATEGORIA, PRIORIDADES_TICKET, type PrioridadTicket } from "@/lib/categorias-incidencia";
 import { enviarOEncolar, nuevaClave, TEXTO_DE_ESPERA } from "@/lib/cola-de-envios";
 import type { ClienteActivo } from "@/lib/tickets-detalle";
 
@@ -14,16 +14,20 @@ export default function ReportesClient({
   users,
   teams = [],
   clientes = [],
-  usuarioActualId
+  usuarioActualId,
+  pedidosEsperan = false
 }: {
   users: Array<{ id: string; displayName: string; email: string }>;
   teams?: Array<{ id: string; name: string; zone: string | null; memberCount: number }>;
   clientes?: ClienteActivo[];
   usuarioActualId: string;
+  /** El especialista con «Abre pedidos» pero sin «Acepta sus propios pedidos»: lo suyo entra «por aceptar». */
+  pedidosEsperan?: boolean;
 }) {
   const [error, setError] = useState("");
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [porAceptar, setPorAceptar] = useState(false);
   const [enEspera, setEnEspera] = useState<string | null>(null);
   const [clave, setClave] = useState(() => nuevaClave());
   const [saving, setSaving] = useState(false);
@@ -79,8 +83,10 @@ export default function ReportesClient({
       if (r.estado === "enviado" || r.estado === "encolado") {
         if (r.estado === "enviado") {
           setSuccess(true);
-          const idRespuesta = (r as { datos?: { id?: string } }).datos?.id;
-          if (idRespuesta) setCreatedId(idRespuesta);
+          const datos = (r as { datos?: { id?: string; status?: string } }).datos;
+          if (datos?.id) setCreatedId(datos.id);
+          // Lo dice el servidor, no la pantalla: quien no acepta lo suyo lo deja «por aceptar».
+          setPorAceptar(datos?.status === "pendiente");
         } else {
           setEnEspera(TEXTO_DE_ESPERA[r.motivo]);
         }
@@ -141,6 +147,11 @@ export default function ReportesClient({
         </div>
       </div>
 
+      {pedidosEsperan && !success && (
+        <p className="p-4 bg-[#EAE2B7]/40 border border-bam-line text-bam-petrol text-sm rounded-2xl">
+          Los pedidos que abras entran <strong>«por aceptar»</strong>: administración o un PM los revisa antes de que se trabajen.
+        </p>
+      )}
       {enEspera && (
         <div role="status" className="p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl flex items-center gap-3">
           <AlertTriangle className="text-amber-600 shrink-0" size={20} />
@@ -155,8 +166,12 @@ export default function ReportesClient({
           <div className="flex items-center gap-3">
             <CheckCircle className="text-emerald-600 shrink-0" size={20} />
             <div>
-              <p className="font-bold">¡Ticket creado correctamente!</p>
-              <p className="text-sm">Ya está disponible en la bandeja de BAM{form.clientUserId ? " y en el portal del cliente" : ""}.</p>
+              <p className="font-bold">{porAceptar ? "¡Pedido enviado!" : "¡Ticket creado correctamente!"}</p>
+              <p className="text-sm">
+                {porAceptar
+                  ? "Queda «por aceptar»: administración o un PM lo revisa antes de que se trabaje."
+                  : "Ya está disponible en la bandeja de BAM."}
+              </p>
             </div>
           </div>
           <Link
@@ -176,26 +191,26 @@ export default function ReportesClient({
               <h2 className="text-lg font-bold text-bam-petrol">1. Detalle del ticket</h2>
             </div>
 
+            {/* Un solo control para el departamento (Fase 4 del plan de limpieza): antes había botones y,
+                más abajo, una lista «Categoría / Departamento» que decía lo mismo. */}
             <fieldset className="mb-5">
-              <legend className="text-sm font-semibold text-slate-600 mb-3">Departamento BAM *</legend>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                {categoryOptions
-                  .filter((c) => (CLAVES_DEPARTAMENTO_BAM as readonly string[]).includes(c.value))
-                  .map((c) => (
-                    <button
-                      type="button"
-                      key={c.value}
-                      aria-pressed={form.category === c.value}
-                      onClick={() => setForm((prev) => ({ ...prev, category: c.value }))}
-                      className={`min-h-[48px] px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer transition-all ${
-                        form.category === c.value
-                          ? "bg-bam-petrol text-white border-bam-petrol shadow-sm"
-                          : "bg-bam-paper text-bam-petrol border-bam-line hover:border-bam-petrol/40"
-                      }`}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
+              <legend className="text-sm font-semibold text-slate-600 mb-3">Departamento *</legend>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {categoryOptions.map((c) => (
+                  <button
+                    type="button"
+                    key={c.value}
+                    aria-pressed={form.category === c.value}
+                    onClick={() => setForm((prev) => ({ ...prev, category: c.value }))}
+                    className={`min-h-[48px] px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer transition-all ${
+                      form.category === c.value
+                        ? "bg-bam-petrol text-white border-bam-petrol shadow-sm"
+                        : "bg-bam-paper text-bam-petrol border-bam-line hover:border-bam-petrol/40"
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
               </div>
             </fieldset>
 
@@ -214,23 +229,6 @@ export default function ReportesClient({
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   className="w-full p-3 bg-bam-paper/60 border border-bam-line rounded-xl focus:bg-white focus:border-bam-petrol outline-none text-bam-petrol text-sm font-semibold"
                 />
-              </div>
-
-              <div>
-                <label htmlFor="incident-category" className="block text-xs font-bold text-bam-petrol uppercase tracking-wider mb-1.5">
-                  Categoría / Departamento *
-                </label>
-                <select
-                  id="incident-category"
-                  required
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="w-full p-3 bg-white border border-bam-line rounded-xl text-sm font-semibold text-bam-petrol"
-                >
-                  {categoryOptions.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
               </div>
 
               <div>
@@ -291,7 +289,7 @@ export default function ReportesClient({
                     onChange={(val) => setForm({ ...form, clientUserId: val })}
                     options={clientOptions}
                     icon={<Building2 size={13} className="text-bam-flameDark" />}
-                    helperText="Si eliges un cliente, este ticket aparecerá automáticamente en su portal «Mis tickets»."
+                    helperText="Si eliges un cliente, el pedido aparece en su «Mis pedidos» y puede seguir su avance."
                   />
                 </div>
               ) : null}
@@ -310,7 +308,7 @@ export default function ReportesClient({
 
               <div className="md:col-span-2">
                 <PredictiveCombobox
-                  label="Asignar a Departamento / Equipo"
+                  label="Equipo responsable"
                   allowCustom={false}
                   placeholder="Buscar equipo BAM…"
                   value={form.assignedTeamId}

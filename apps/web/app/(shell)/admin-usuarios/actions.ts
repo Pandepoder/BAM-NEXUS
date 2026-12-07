@@ -6,12 +6,14 @@ import { actorFromSession } from "@/lib/api-helpers";
 import {
   aprobarSolicitudDeCuenta,
   cambiarEstado,
+  cambiarPermisos,
   cerrarSesiones,
   crearCuenta,
   editarCuenta,
   eliminarCuentaSinDatos,
   rechazarSolicitudDeCuenta,
   restablecerContrasena,
+  type CambioDePermisos,
   type Resultado
 } from "@/lib/gobierno-de-cuentas";
 import { esUuid } from "@/lib/ids";
@@ -170,4 +172,22 @@ export async function updateUserAction(formData: FormData): Promise<Respuesta> {
       ...(campo !== null ? { municipio: texto(campo) } : {})
     })
   );
+}
+
+/**
+ * Los permisos extra de una persona (Fase 4 del plan de limpieza): al PM, editar equipos; al especialista,
+ * abrir pedidos y aceptar los suyos. Solo administración; ver `cambiarPermisos`.
+ */
+export async function updatePermissionsAction(userId: string, cambios: CambioDePermisos): Promise<Respuesta> {
+  const s = await sesion();
+  if (!s) return SIN_SESION;
+  if (!esUuid(userId)) return { ok: false, error: "Esa cuenta no existe." };
+  const limpio: CambioDePermisos = {};
+  for (const clave of ["editaEquipos", "abrePedidos", "aceptaSusPedidos"] as const) {
+    const valor = cambios?.[clave];
+    if (valor === undefined) continue;
+    if (typeof valor !== "boolean") return { ok: false, error: "Cada permiso se enciende o se apaga." };
+    limpio[clave] = valor;
+  }
+  return responder(await cambiarPermisos(s.actor, s.alcance, userId, limpio));
 }

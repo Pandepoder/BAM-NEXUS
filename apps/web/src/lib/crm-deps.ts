@@ -8,13 +8,11 @@
 import { type Database } from "@tonala/shared/database";
 import { type ContactsReader } from "@tonala/modules/contacts/contracts";
 import { type UsersReader } from "@tonala/modules/governance/contracts";
-
-import { type TerritoryCatalogReader } from "@tonala/modules/territory/application";
+import { SystemClock } from "@tonala/shared/kernel";
 
 export type CrmDependencies = Readonly<{
   contactsReader: ContactsReader;
   usersReader: UsersReader;
-  territoryCatalogReader: TerritoryCatalogReader;
 }>;
 
 export async function createCrmDependencies(db: Database): Promise<CrmDependencies> {
@@ -22,74 +20,36 @@ export async function createCrmDependencies(db: Database): Promise<CrmDependenci
   // intente resolver los módulos en tiempo de lint (solo se resuelven en runtime).
   const { DrizzleContactsReader } = await import("@tonala/modules/contacts/infrastructure");
   const { DrizzleUsersReader } = await import("@tonala/modules/governance/infrastructure");
-  const { DrizzleTerritoryCatalogReader } = await import("@tonala/modules/territory/infrastructure");
 
   return {
     contactsReader: new DrizzleContactsReader(db),
-    usersReader: new DrizzleUsersReader(db),
-    territoryCatalogReader: new DrizzleTerritoryCatalogReader(db)
+    usersReader: new DrizzleUsersReader(db)
   };
 }
 
-import { SystemClock } from "@tonala/shared/kernel";
+/**
+ * Los casos de uso de los módulos avisan de lo que pasó por su puerto `OutboxWriter`. Nadie lee ya esos eventos:
+ * el worker del outbox, el motor de proyecciones y el centro de mando salieron con la Fase 4 del plan de limpieza.
+ * Escribirlos solo llenaría `transactional_outbox` de pendientes (y `/api/health` avisaría de un worker parado), así
+ * que la aplicación les da este puerto, que no escribe nada. La tabla se queda en la base, sin uso.
+ */
+const sinEventos = {
+  writeContactRegistered: async (): Promise<void> => {},
+  writeResponsibleAssigned: async (): Promise<void> => {}
+};
 
 export async function createExtendedContactsMutationsDependencies(db: Database) {
   const {
     CryptoIdGenerator,
     DrizzleAuditWriter,
     DrizzleExtendedContactRepository,
-    DrizzleOutboxWriter,
     DrizzleTransactionManager
   } = await import("@tonala/modules/contacts/infrastructure");
 
   return {
     extendedContactRepository: new DrizzleExtendedContactRepository(),
     transactionManager: new DrizzleTransactionManager(db),
-    outboxWriter: new DrizzleOutboxWriter(),
-    auditWriter: new DrizzleAuditWriter(),
-    clock: new SystemClock(),
-    idGenerator: new CryptoIdGenerator()
-  };
-}
-
-export async function createContactsMutationsDependencies(db: Database) {
-  const {
-    CryptoIdGenerator,
-    DrizzleAuditWriter,
-    DrizzleContactRepository,
-    DrizzleOutboxWriter,
-    DrizzleTransactionManager
-  } = await import("@tonala/modules/contacts/infrastructure");
-
-  return {
-    contactRepository: new DrizzleContactRepository(db),
-    transactionManager: new DrizzleTransactionManager(db),
-    outboxWriter: new DrizzleOutboxWriter(),
-    auditWriter: new DrizzleAuditWriter(),
-    clock: new SystemClock(),
-    idGenerator: new CryptoIdGenerator()
-  };
-}
-
-export async function createTerritoryMutationsDependencies(db: Database) {
-  const {
-    CryptoIdGenerator,
-    DrizzleAuditWriter,
-    DrizzleContactTerritoryRepository,
-    DrizzleOutboxWriter,
-    DrizzleTerritoryCatalogReader,
-    DrizzleTerritoryReader,
-    DrizzleTransactionManager
-  } = await import("@tonala/modules/territory/infrastructure");
-  const { DrizzleContactsReader } = await import("@tonala/modules/contacts/infrastructure");
-
-  return {
-    contactsReader: new DrizzleContactsReader(db),
-    territoryCatalogReader: new DrizzleTerritoryCatalogReader(db),
-    territoryReader: new DrizzleTerritoryReader(db),
-    contactTerritoryRepository: new DrizzleContactTerritoryRepository(db),
-    transactionManager: new DrizzleTransactionManager(db),
-    outboxWriter: new DrizzleOutboxWriter(),
+    outboxWriter: sinEventos,
     auditWriter: new DrizzleAuditWriter(),
     clock: new SystemClock(),
     idGenerator: new CryptoIdGenerator()
@@ -101,7 +61,6 @@ export async function createAssignmentsMutationsDependencies(db: Database) {
     CryptoIdGenerator,
     DrizzleAuditWriter,
     DrizzleContactAssignmentRepository,
-    DrizzleOutboxWriter,
     DrizzleTransactionManager,
     DrizzleUserDirectoryReader
   } = await import("@tonala/modules/assignments/infrastructure");
@@ -112,7 +71,7 @@ export async function createAssignmentsMutationsDependencies(db: Database) {
     userDirectoryReader: new DrizzleUserDirectoryReader(db),
     contactAssignmentRepository: new DrizzleContactAssignmentRepository(db),
     transactionManager: new DrizzleTransactionManager(db),
-    outboxWriter: new DrizzleOutboxWriter(),
+    outboxWriter: sinEventos,
     auditWriter: new DrizzleAuditWriter(),
     clock: new SystemClock(),
     idGenerator: new CryptoIdGenerator()

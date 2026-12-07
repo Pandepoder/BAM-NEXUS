@@ -14,7 +14,6 @@ import { getDatabaseClient } from "@/lib/db-client";
 import { ESTADOS_INCIDENCIA, esEstadoValido } from "@/lib/estados-incidencia";
 import { esUuid } from "@/lib/ids";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
-import { withOutbox } from "@/lib/outbox-helper";
 import {
   MOTIVO_ACTUALIZAR,
   MOTIVO_BORRAR,
@@ -26,6 +25,7 @@ import {
   cargarContextoIncidencia,
   motivoAsignacionFueraDeAlcance,
   motivoSiAvisoPorAceptar,
+  motivoSiNoPuedeAceptar,
   puedeSobreIncidencia
 } from "@/lib/permisos-incidencias";
 import { registrarError } from "@/lib/registro";
@@ -103,6 +103,15 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
     if (motivoAviso) {
       return NextResponse.json({ error: motivoAviso, code: "por_aceptar" }, { status: 403 });
     }
+    const motivoAceptar = motivoSiNoPuedeAceptar(
+      incidencia,
+      actor.actorId,
+      { esAdmin, esPm, esCliente },
+      typeof body.status === "string" ? body.status : body.status === undefined ? undefined : ""
+    );
+    if (motivoAceptar) {
+      return NextResponse.json({ error: motivoAceptar, code: "por_aceptar" }, { status: 403 });
+    }
     if (incidencia.activityTypeId) {
       return NextResponse.json({ error: MOTIVO_ES_ACTIVIDAD, code: "es_actividad" }, { status: 409 });
     }
@@ -135,9 +144,9 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
     const reasigna = body.assignedToUserId !== undefined || body.assignedTeamId !== undefined;
     if (reasigna) {
       const alcance = await resolveUserNetworkScope(actor.actorId);
-      if (!esAdmin && !esPm && !alcance.isLeader) {
+      if (!alcance.permisos.coordina) {
         return NextResponse.json(
-          { error: "Solo administración, PM o el líder del equipo pueden reasignar un ticket." },
+          { error: "Solo administración, PM o quien tiene el permiso de abrir pedidos puede reasignar un ticket." },
           { status: 403 }
         );
       }
@@ -315,7 +324,7 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
 
     let updatedReport: typeof eventReports.$inferSelect | null = null;
 
-    await withOutbox("event_report", id, "EventReportUpdated.v1", { id, ...updatePayload }, actor.actorId, async (tx) => {
+    await getDatabaseClient().transaction(async (tx) => {
       const [updated] = await tx
         .update(eventReports)
         .set(updatePayload)
@@ -416,7 +425,7 @@ export async function DELETE(_request: Request, props: { params: Promise<{ id: s
 
     let deletedReport: typeof eventReports.$inferSelect | null = null;
 
-    await withOutbox("event_report", id, "EventReportDeleted.v1", { id }, actor.actorId, async (tx) => {
+    await getDatabaseClient().transaction(async (tx) => {
       const [deleted] = await tx
         .delete(eventReports)
         .where(eq(eventReports.id, id))

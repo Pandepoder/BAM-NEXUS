@@ -44,7 +44,7 @@ export async function PATCH(
     // Si el equipo está a la vista (es integrante), se dice por qué no; si no, responde igual que
     // uno inexistente: confirmar que existe ya dice algo de la estructura de otros.
     return scope.teamIds.includes(id)
-      ? SIN_PERMISO("Este equipo no está bajo tu mando: lo edita quien lo lidera o administración.")
+      ? SIN_PERMISO("Los equipos los edita administración, o un PM con el permiso que da administración.")
       : NO_ENCONTRADO();
   }
 
@@ -58,15 +58,15 @@ export async function PATCH(
   const cambiaLider = nuevoLider !== null;
   if (nuevoLider !== null) {
     if (!puedeCambiarLider(scope, id)) {
-      return SIN_PERMISO("Tu propio equipo no puede cambiar de líder desde aquí: quedarías sin mando sobre su estructura. Pídeselo a administración.");
+      return SIN_PERMISO("Para cambiar el líder necesitas el permiso de editar equipos, que da administración.");
     }
     if (!(await puedeSerLider(scope, nuevoLider))) {
       return SIN_PERMISO(
         scope.isMaster
-          ? "Esa persona no tiene una cuenta activa."
+          ? "Al frente va una persona activa de BAM: esa cuenta no está activa o es de un cliente."
           : scope.isAdmin
-            ? "Solo puedes poner al frente a una persona activa de tu municipio."
-            : "Solo puedes poner al frente a alguien de tu estructura: tú o un integrante de un equipo bajo tu mando."
+            ? "Solo puedes poner al frente a una persona activa de tu sede."
+            : "Solo puedes poner al frente a una persona activa de BAM: un cliente no lidera equipos."
       );
     }
   }
@@ -127,7 +127,7 @@ export async function DELETE(
     if (pendientes > 0) {
       return NextResponse.json(
         {
-          error: `Este equipo tiene ${pendientes} incidencia${pendientes === 1 ? "" : "s"} asignada${pendientes === 1 ? "" : "s"}. Reasígnalas a otro equipo antes de eliminarlo.`,
+          error: `Este equipo tiene ${pendientes} pedido${pendientes === 1 ? "" : "s"} asignado${pendientes === 1 ? "" : "s"}. Reasígnalo${pendientes === 1 ? "" : "s"} a otro equipo antes de eliminarlo.`,
           assignedIncidents: pendientes
         },
         { status: 409 }

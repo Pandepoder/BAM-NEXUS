@@ -65,23 +65,24 @@ describe("POST /api/admin/usuarios/consulta", () => {
     for (const p of ["D", "L1", "K1", "M1"] as const) expect((await consultar(p, { q: "zz" })).estado, p).toBe(403);
   });
 
-  it("el texto en el cuerpo busca solo en las cuentas de su municipio; el maestro, en todas", async () => {
-    expect(nombres((await consultar("AT", { q: "zz l" })).cuerpo)).toEqual(["zz L1", "zz L2", "zz L4"]);
-    expect(nombres((await consultar("AZ", { q: "zz l" })).cuerpo)).toEqual(["zz L3"]);
-    expect(nombres((await consultar("MA", { q: "zz l" })).cuerpo)).toEqual(["zz L1", "zz L2", "zz L3", "zz L4"]);
+  it("el texto en el cuerpo busca en todas las cuentas: toda administración las ve (una sola sede)", async () => {
+    for (const p of ["AT", "AZ", "MA"] as const) expect(nombres((await consultar(p, { q: "zz l" })).cuerpo), p).toEqual(["zz L1", "zz L2", "zz L3", "zz L4"]);
     // Por correo, también.
     expect(nombres((await consultar("AT", { q: `zz-m4-${x.u.M4.slice(0, 6)}` })).cuerpo)).toEqual(["zz M4"]);
   });
 
-  it("el filtro de municipio es del maestro: a una administración municipal no le abre otro municipio", async () => {
-    expect(nombres((await consultar("AT", { q: "zz l", municipio: "Zapopan" })).cuerpo)).toEqual(["zz L1", "zz L2", "zz L4"]);
-    expect(nombres((await consultar("MA", { q: "zz l", municipio: "Zapopan" })).cuerpo)).toEqual(["zz L3"]);
+  it("ya no hay filtro de municipio: uno en el cuerpo se ignora", async () => {
+    for (const p of ["AT", "MA"] as const) {
+      expect(nombres((await consultar(p, { q: "zz l", municipio: "Zapopan" })).cuerpo), p).toEqual(["zz L1", "zz L2", "zz L3", "zz L4"]);
+    }
   });
 
-  it("las acciones salen solo en las cuentas que esa administración gobierna (ninguna administración toca a otra)", async () => {
+  it("las acciones salen en las cuentas que esa administración gobierna: todas menos la suya y la del maestro", async () => {
     const r = await consultar("AT", { q: "zz" });
     const gobernables = new Map((r.cuerpo.filas ?? []).map((f) => [f.displayName, f.gobernable]));
     expect(gobernables.get("zz L1")).toBe(true);
+    expect(gobernables.get("zz L3")).toBe(true);
+    expect(gobernables.get("zz AZ")).toBe(true);
     expect(gobernables.get("zz AT")).toBe(false);
   });
 });

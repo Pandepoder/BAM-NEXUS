@@ -60,9 +60,10 @@ describe("«Primeros pasos» por rol", () => {
       for (const { texto } of pasosDe(rol) ?? []) {
         if (/botón \+/.test(texto)) expect(tieneBoton, `${rol}: «${texto}»`).toBe(true);
         if (/registra (a un ciudadano|un contacto)|Para registrar a alguien/.test(texto)) expect(registra, `${rol}: «${texto}»`).toBe(true);
-        if (/levanta una incidencia/.test(texto)) expect(coordina, `${rol}: «${texto}»`).toBe(true);
-        // Los avisos de campo salieron en la Fase 1 del plan de limpieza: ningún paso los menciona.
-        expect(texto, rol).not.toMatch(/avisar de una incidencia/i);
+        if (/abre un pedido/.test(texto)) expect(coordina && puedeAbrir("/reportes", rol), `${rol}: «${texto}»`).toBe(true);
+        // Los avisos de campo salieron en la Fase 1 del plan de limpieza, y en BAM se habla de pedidos: ningún
+        // paso dice «incidencia».
+        expect(texto, rol).not.toMatch(/incidencia/i);
       }
     }
   });
@@ -98,11 +99,11 @@ describe("botón «+»", () => {
     }
   });
 
-  it("el especialista sin equipo no tiene «+»; si lidera un equipo, solo crea actividades", () => {
+  it("el especialista sin el permiso «Abre pedidos» no tiene «+»; con él, abre pedidos y crea actividades", () => {
     const de = (coordina: boolean) =>
       opcionesDelBotonMas(coordina, puedeAbrir("/crm/nuevo", "especialista"), puedeAbrir("/reportes", "especialista")).map((o) => o.href);
     expect(de(false)).toEqual([]);
-    expect(de(true)).toEqual(["/equipo?crear=evento"]);
+    expect(de(true)).toEqual(["/reportes", "/equipo?crear=evento"]);
     // El PM conserva el alta de contacto a un toque en su menú.
     const menu = Object.values(primaryNavItems).flat().filter((i) => i.allowedRoles.includes("pm"));
     expect(itemsDeBarraMovil("pm", menu).length).toBeGreaterThan(0);

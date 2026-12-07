@@ -142,9 +142,8 @@ function Reporte({ r, alCambiar }: { r: ReporteParaRevisar; alCambiar: (nuevo: R
 
 export default function ProblemasReportadosClient({
   reportes: iniciales,
-  resumen,
-  esMaestro
-}: Readonly<{ reportes: ReporteParaRevisar[]; resumen: ResumenDeProblemas; esMaestro: boolean }>) {
+  resumen
+}: Readonly<{ reportes: ReporteParaRevisar[]; resumen: ResumenDeProblemas }>) {
   const [reportes, setReportes] = useState(iniciales);
   const [filtro, setFiltro] = useState<Filtro>("abiertos");
 
@@ -181,7 +180,7 @@ export default function ProblemasReportadosClient({
           <Bug className="text-rose-600 shrink-0" size={28} aria-hidden="true" /> Problemas reportados
         </h1>
         <p className="text-sm text-slate-600">
-          Lo que reporta {esMaestro ? "la gente de todos los municipios" : "la gente de tu municipio"} desde «Reportar un problema». Cámbiale el estado
+          Lo que reportan el equipo y los clientes desde «Reportar un problema». Cámbiale el estado
           y contéstale: lo ve en sus reportes.
         </p>
       </header>

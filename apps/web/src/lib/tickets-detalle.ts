@@ -4,7 +4,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { schema } from "@tonala/shared/database";
 
 import { getDatabaseClient } from "@/lib/db-client";
-import { cargarContextoIncidencia, puedeSobreIncidencia } from "@/lib/permisos-incidencias";
+import { ESTADOS_INCIDENCIA } from "@/lib/estados-incidencia";
+import { cargarContextoIncidencia, motivoSiAvisoPorAceptar, motivoSiNoPuedeAceptar, puedeSobreIncidencia } from "@/lib/permisos-incidencias";
 
 export type AdjuntoTicket = {
   url: string;
@@ -57,6 +58,8 @@ export type RespuestaDetalleTicket = {
     esCliente: boolean;
     esEquipoBam: boolean;
     puedeCambiarEstado: boolean;
+    /** Los estados que el servidor le acepta a esta persona (incluido el actual): «Gestión operativa» no ofrece otros. */
+    estadosPermitidos: string[];
     puedeAsignar: boolean;
     puedeComentarInterno: boolean;
     puedeAprobarORechazarEntrega: boolean;
@@ -194,6 +197,13 @@ export async function obtenerDetalleTicket(ticketId: string, actorId: string): P
     ctx.personas,
     { esCliente: ctx.esCliente, esPm: ctx.esPm }
   );
+  // Las mismas reglas de «por aceptar» que `PATCH /api/incidencias/[id]`, estado por estado.
+  const incidencia = ctx.incidencia;
+  const estadosPermitidos = Object.keys(ESTADOS_INCIDENCIA).filter(
+    (k) =>
+      k === incidencia.status ||
+      (!motivoSiAvisoPorAceptar(incidencia, actorId, ctx.coordina, k, ctx.equipos, ctx.esCliente) && !motivoSiNoPuedeAceptar(incidencia, actorId, ctx, k))
+  );
 
   return {
     ticket: {
@@ -235,7 +245,8 @@ export async function obtenerDetalleTicket(ticketId: string, actorId: string): P
       esCliente: ctx.esCliente,
       esEquipoBam: !ctx.esCliente,
       puedeCambiarEstado: !ctx.esCliente && puedeTrabajar,
-      puedeAsignar: !ctx.esCliente && (ctx.esAdmin || ctx.esPm || ctx.coordina),
+      estadosPermitidos,
+      puedeAsignar: ctx.asigna,
       puedeComentarInterno: !ctx.esCliente,
       puedeAprobarORechazarEntrega: ctx.esCliente && fila.estado === "en_revision",
       puedeRetirar: ctx.esCliente && fila.estado === "pendiente"

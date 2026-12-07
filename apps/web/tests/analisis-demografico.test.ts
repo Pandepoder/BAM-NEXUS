@@ -84,13 +84,13 @@ describe("Análisis demográfico", () => {
     const a = await analisisDe(u.L);
     expect(a.totales.ciudadanos).toBe(3);
     expect(a.origen).toEqual([
-      { clave: "toca_toca", etiqueta: "Toca a toca", total: 2 },
-      { clave: "evento", etiqueta: "Evento", total: 1 }
+      { clave: "toca_toca", etiqueta: "Prospección directa", total: 2 },
+      { clave: "evento", etiqueta: "Evento o presentación", total: 1 }
     ]);
     expect(a.totales.confirmados).toBe(1);
     const o = await analisisDe(u.O);
     expect(o.totales.ciudadanos).toBe(1);
-    expect(o.origen).toEqual([{ clave: "evento", etiqueta: "Evento", total: 1 }]);
+    expect(o.origen).toEqual([{ clave: "evento", etiqueta: "Evento o presentación", total: 1 }]);
   });
 
   it("las encuestas, solo de los ciudadanos que ve", async () => {

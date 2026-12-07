@@ -9,7 +9,7 @@ type OpcionApi = { id: string; name: string; description: string | null; scope: 
 const aSelector = (o: OpcionApi): OpcionSelector => ({
   id: o.id,
   nombre: o.name,
-  detalle: o.scope === "network" ? "Solo tu red" : o.description
+  detalle: o.scope === "network" ? "Solo tu equipo" : o.description
 });
 
 /** Busca en el catálogo (tipos de actividad o etiquetas). */
@@ -30,7 +30,7 @@ export function buscarCatalogo(kind: "type" | "tag") {
  */
 export function crearEnCatalogo(kind: "type" | "tag", nombreDeLaOpcion: string, esAdmin: boolean): AccionCrear {
   return {
-    etiqueta: (t) => `Crear ${nombreDeLaOpcion} «${t}»${esAdmin ? "" : " (solo para tu red)"}`,
+    etiqueta: (t) => `Crear ${nombreDeLaOpcion} «${t}»${esAdmin ? "" : " (solo para tu equipo)"}`,
     ejecutar: async (termino) => {
       const r = await llamar<{ estado: "creada" | "existente"; opcion: OpcionApi }>("/api/equipo/opciones", {
         cuerpo: { kind, name: termino }

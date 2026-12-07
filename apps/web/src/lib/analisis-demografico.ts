@@ -9,6 +9,7 @@ import { condicionDeEquipos } from "@/lib/alcance-municipal";
 import { contactIdRestriction, contactosVisibles } from "@/lib/contact-visibility";
 import { getDatabaseClient } from "@/lib/db-client";
 import type { UserNetworkScope } from "@/lib/network-hierarchy";
+import { ETIQUETAS_ORIGEN } from "@/lib/origenes-contacto";
 
 /**
  * Análisis demográfico: todo sobre el padrón que quien consulta puede ver (el mismo alcance que el
@@ -74,15 +75,7 @@ export type AnalisisDemografico = {
   equipos: EquipoEnAnalisis[];
 };
 
-export const ETIQUETAS_ORIGEN: Record<string, string> = {
-  toca_toca: "Toca a toca",
-  enlace_personal: "Enlace personal (QR)",
-  recomendacion: "Recomendación",
-  evento: "Evento",
-  visita: "Visita",
-  otro: "Otro",
-  importacion: "Lista de Excel"
-};
+export { ETIQUETAS_ORIGEN };
 
 export const ETIQUETAS_MILITANCIA: Record<string, string> = {
   no_registrada: "No registrada",
@@ -97,6 +90,8 @@ export const ORDEN_MILITANCIA = ["no_registrada", "simpatizante", "declarada", "
 export const ETIQUETAS_CANAL: Record<string, string> = {
   whatsapp: "WhatsApp",
   llamada: "Llamada",
+  correo: "Correo",
+  // Ya no se ofrece en el alta (Fase 4); se queda para leer fichas viejas.
   visita: "Visita",
   otro: "Otro"
 };

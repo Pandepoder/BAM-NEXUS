@@ -155,7 +155,7 @@ export function AdministrarOpciones({ onCerrar, esAdmin, usuarioActualId, onCamb
               {creando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Crear
             </button>
           </form>
-          {!esAdmin && <p className="text-[11px] text-gray-500">Lo que crees será visible solo para tu red. La administración puede crear opciones para toda la organización.</p>}
+          {!esAdmin && <p className="text-[11px] text-gray-500">Lo que crees será visible solo para tu equipo. La administración puede crear opciones para toda la organización.</p>}
           {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
           {aviso && <p role="status" className="text-sm font-bold text-emerald-700">{aviso}</p>}
         </div>

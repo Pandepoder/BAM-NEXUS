@@ -29,8 +29,12 @@ export type RolDeAcceso = RolDelSistema | typeof ROL_MAESTRO;
 const MAESTRO = [ROL_MAESTRO] as const;
 
 const TODOS = ROLES_DEL_SISTEMA;
-/** Personal interno de BAM (nunca clientes externos). */
-const INTERNOS = ["admin", "pm", "especialista"] as const;
+/**
+ * Personal interno de BAM (nunca clientes externos ni roles retirados): las pantallas internas y la gente que se
+ * ofrece para atender un contacto (alta e importación).
+ */
+export const ROLES_DEL_EQUIPO_BAM = ["admin", "pm", "especialista"] as const;
+const INTERNOS = ROLES_DEL_EQUIPO_BAM;
 /** Quien coordina operación y clientes: administración y PM. */
 const MANDO = ["admin", "pm"] as const;
 /** Bandeja operativa de tickets: mando + especialistas asignados. */
@@ -45,7 +49,9 @@ export const ACCESO_A_PANTALLAS = {
   "/equipo": INTERNOS,
   "/admin-equipos": MANDO,
   "/admin-incidencias": GESTION_TICKETS,
-  "/reportes": MANDO,
+  // Alta interna de pedidos: administración y PM; el especialista, solo con el permiso «Abre pedidos» que le da
+  // administración (la pantalla lo revisa con `permisos.coordina`, como la API).
+  "/reportes": INTERNOS,
   // Portal exclusivo para clientes externos: ven únicamente sus propios pedidos/tickets.
   "/mis-tickets": ["cliente"],
   "/mis-tickets/nuevo": ["cliente"],

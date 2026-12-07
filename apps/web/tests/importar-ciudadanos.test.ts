@@ -14,12 +14,14 @@ import { crearBaseDesechable } from "./base-desechable";
 import { crearEstructuraDePrueba, type EstructuraDePrueba, type Persona } from "./estructura-de-prueba";
 
 /**
- * Importar ciudadanos desde Excel (`/crm/importar`, decisión del dueño del 2026-11-21) contra una base desechable:
- * - solo administración importa: el maestro a cualquier municipio, la municipal al suyo (la matriz);
+ * Importar contactos desde Excel (`/crm/importar`, decisión del dueño del 2026-11-21; reglas de la Fase 4 del plan de
+ * limpieza, diciembre de 2026) contra una base desechable:
+ * - solo administración importa (la matriz); con una sola sede nadie elige municipio y toda administración lo ve;
+ * - cada renglón trae nombre y teléfono o correo; la calle, el número, la ciudad, el nacimiento y la nota son
+ *   opcionales (un Excel sin columna de calle ya no es un error);
  * - la vista previa dice qué pasaría con cada renglón y no guarda nada;
- * - se guarda con su sección, municipio y ubicación; los repetidos y los errores no se guardan; reenviar no duplica;
- * - la respuesta no trae nada de las fichas que ya existen (privacidad);
- * - quien solo trae domicilio se busca en el mapa (OpenStreetMap simulado), con sus límites.
+ * - los repetidos (en el padrón o en el archivo) y los errores no se guardan; reenviar no duplica;
+ * - la respuesta no trae nada de las fichas que ya existen (privacidad).
  */
 
 const sesion: { actor: ActorContext | null } = { actor: null };
@@ -33,15 +35,8 @@ let x: EstructuraDePrueba;
 const db = async () => (await import("@/lib/db-client")).getDatabaseClient();
 const id = (): string => crypto.randomUUID();
 
-// Cuadros en el mar, frente a la costa: la base desechable trae la cartografía real de Jalisco y aquí no hay ninguna sección.
-const SECCION = { t1: 990301, t2: 990302, z1: 990303 };
-const cuadro = (lng: number, lat: number) => ({
-  type: "Polygon",
-  coordinates: [[[lng - 0.01, lat - 0.01], [lng + 0.01, lat - 0.01], [lng + 0.01, lat + 0.01], [lng - 0.01, lat + 0.01], [lng - 0.01, lat - 0.01]]]
-});
-const seccionId = { t1: id(), t2: id(), z1: id() };
 const existente = id();
-const municipioId: Record<string, string> = {};
+const cliente = id();
 
 type Fila = { renglon: number; datos: Record<string, string> };
 const fila = (renglon: number, datos: Record<string, string>): Fila => ({ renglon, datos });
@@ -62,13 +57,11 @@ async function llamar(p: Persona | null, ruta: "revision" | "guardar", cuerpo: u
   return { estado: r.status, texto, cuerpo: respuesta };
 }
 
-const revisar = (p: Persona | null, renglones: Fila[], municipio: string | null = "Tonalá", responsableId: string | null = null) =>
-  llamar(p, "revision", { municipio, responsableId, renglones });
+const revisar = (p: Persona | null, renglones: Fila[], responsableId: string | null = null) => llamar(p, "revision", { responsableId, renglones });
 
-const guardar = (p: Persona | null, renglones: Array<Fila & { clientRequestId?: string }>, opciones: { municipio?: string | null; responsableId?: string | null; importacionId?: string } = {}) =>
+const guardar = (p: Persona | null, renglones: Array<Fila & { clientRequestId?: string }>, opciones: { responsableId?: string | null; importacionId?: string } = {}) =>
   llamar(p, "guardar", {
     importacionId: opciones.importacionId ?? id(),
-    municipio: opciones.municipio === undefined ? "Tonalá" : opciones.municipio,
     responsableId: opciones.responsableId ?? null,
     renglones: renglones.map((r) => ({ clientRequestId: id(), ...r }))
   });
@@ -78,19 +71,15 @@ const cuantosCiudadanos = async () => Number((await (await db()).execute(sql`SEL
 const alcanceDe = async (p: Persona) => (await import("@/lib/network-hierarchy")).resolveUserNetworkScope(x.u[p]);
 const ve = async (p: Persona, contactId: string) => (await import("@/lib/contact-visibility")).veCiudadano(await alcanceDe(p), contactId);
 
+const YA_REGISTRADO = "Ya está registrado en el CRM con ese teléfono.";
+
 beforeAll(async () => {
   base = await crearBaseDesechable("importar");
   const d = await db();
   x = await crearEstructuraDePrueba(d);
-  await d.insert(schema.electoralSections).values([
-    { id: seccionId.t1, sectionNum: SECCION.t1, municipality: "Tonalá", geomJson: cuadro(-106.5, 19.0) },
-    { id: seccionId.t2, sectionNum: SECCION.t2, municipality: "Tonalá", geomJson: cuadro(-106.48, 19.0) },
-    { id: seccionId.z1, sectionNum: SECCION.z1, municipality: "Zapopan", geomJson: cuadro(-106.3, 19.2) }
-  ]);
-  for (const m of await d.select({ id: schema.municipalities.id, name: schema.municipalities.name }).from(schema.municipalities).where(inArray(schema.municipalities.name, ["Tonalá", "Zapopan"]))) {
-    municipioId[m.name] = m.id;
-  }
-  // Un ciudadano que ya está en el padrón, de la brigada de L1 en Tonalá.
+  const [rolCliente] = await d.select({ id: schema.roles.id }).from(schema.roles).where(eq(schema.roles.key, "cliente"));
+  await d.insert(schema.userProfiles).values({ id: cliente, email: `zz-cliente-${cliente.slice(0, 6)}@prueba.local`, displayName: "zz Cliente", roleId: rolCliente!.id, status: "active" });
+  // Un contacto que ya está en el padrón, de la brigada de L1.
   await d.insert(schema.contacts).values({
     id: existente,
     displayName: "zz Existente Privado",
@@ -110,23 +99,23 @@ afterAll(async () => {
 describe("quién puede importar (la matriz)", () => {
   const una = [persona(2, "Matriz", "3300009999")];
 
-  it("sin sesión, 401; dirección, líder, capturista y brigadista, 403 en las dos rutas; y no se guarda nada", async () => {
+  it("sin sesión, 401; especialistas (lideren o no), 403 en las dos rutas; y no se guarda nada", async () => {
     const antes = await cuantosCiudadanos();
     for (const p of [null, "D", "DZ", "L1", "L3", "K1", "M1", "M5"] as const) {
       const esperado = p === null ? 401 : 403;
       const revision = await revisar(p, una);
       expect(revision.estado, `revisar · ${p}`).toBe(esperado);
-      if (p) expect(revision.cuerpo.message, p).toBe("Solo administración puede importar ciudadanos.");
+      if (p) expect(revision.cuerpo.message, p).toBe("Solo administración puede importar contactos.");
       expect((await guardar(p, una)).estado, `guardar · ${p}`).toBe(esperado);
     }
     expect(await cuantosCiudadanos()).toBe(antes);
   });
 
-  it("administración sí: el maestro y la administración de cada municipio", async () => {
-    for (const [p, municipio] of [["MA", "Tonalá"], ["AT", "Tonalá"], ["AZ", "Zapopan"]] as const) {
-      const r = await revisar(p, una, municipio);
+  it("administración sí: el maestro y cualquier otra cuenta de administración, sin elegir sede", async () => {
+    for (const p of ["MA", "AT", "AZ"] as const) {
+      const r = await revisar(p, una);
       expect(r.estado, p).toBe(200);
-      expect(r.cuerpo.renglones[0], p).toMatchObject({ estado: "listo", municipio });
+      expect(r.cuerpo.renglones[0], p).toEqual({ renglon: 2, estado: "listo", ciudad: null });
     }
   });
 
@@ -144,92 +133,67 @@ describe("la vista previa", () => {
   it("dice qué pasaría con cada renglón, sin guardar nada", async () => {
     const antes = await cuantosCiudadanos();
     const r = await revisar("MA", [
-      persona(2, "Ana", "3300000002", { seccion: String(SECCION.t1) }),
-      persona(3, "Beto", "3300000003", { latitud: "19.00", longitud: "-106.48" }),
-      persona(4, "Carla", "3300000004"),
+      persona(2, "Ana", "3300000002"),
+      persona(3, "Beto", "3300000003", { municipio: "Guadalajara" }),
+      // Sin teléfono ni calle: con el correo basta.
+      fila(4, { nombre: "zz Carla", correo: "carla@ejemplo.mx" }),
       persona(5, "Dora", "33 0000 0002"),
       persona(6, "Eva", null),
-      persona(7, "Fer", "3300000007", { municipio: "Tonalá", seccion: String(SECCION.z1) }),
+      fila(7, { nombre: "zz Fede", correo: "CARLA@ejemplo.mx" }),
       persona(8, "Gil", "+52 33 1111 2222"),
+      // Sin calle: ya no es un error.
       fila(10, { nombre: "zz Ivan", telefono: "3300000010" }),
       persona(11, "Juan", "330000011"),
-      persona(12, "Kim", "3300000012", { latitud: "25", longitud: "-90" }),
-      persona(13, "Lia", "3300000013", { seccion: String(SECCION.t1), latitud: "19.00", longitud: "-106.48" }),
-      persona(14, "Mar", "3300000014", { municipio: "zapopan" }),
       persona(15, "Nora", "3300000015", { correo: "no-es-correo" }),
-      persona(16, "Oto", "3300000016", { nacimiento: "31/02/1990" }),
-      persona(17, "Pia", "3300000017", { municipio: "Narnia" })
+      persona(16, "Oto", "3300000016", { nacimiento: "31/02/1990" })
     ]);
     expect(r.estado).toBe(200);
     const f = porRenglon(r.cuerpo);
-    expect(f.get(2)).toEqual({ renglon: 2, estado: "listo", ubicacion: "seccion", municipio: "Tonalá", seccion: SECCION.t1 });
-    // El punto se guarda tal cual: CRM-BAM quitó la cartografía electoral y la sección ya no sale del punto.
-    expect(f.get(3)).toEqual({ renglon: 3, estado: "listo", ubicacion: "punto", municipio: "Tonalá", seccion: null });
-    expect(f.get(4)).toEqual({ renglon: 4, estado: "listo", ubicacion: "domicilio", municipio: "Tonalá", seccion: null });
-    expect(f.get(5)).toMatchObject({ estado: "repetido", motivo: "El mismo teléfono está en el renglón 2." });
-    expect(f.get(6)).toMatchObject({ estado: "error", campo: "telefono", motivo: "Falta el teléfono." });
-    expect(f.get(7)).toMatchObject({ estado: "error", campo: "seccion", motivo: expect.stringContaining("es de Zapopan, no de Tonalá") });
+    expect(f.get(2)).toEqual({ renglon: 2, estado: "listo", ciudad: null });
+    expect(f.get(3)).toEqual({ renglon: 3, estado: "listo", ciudad: "Guadalajara" });
+    expect(f.get(4)).toEqual({ renglon: 4, estado: "listo", ciudad: null });
+    expect(f.get(5)).toMatchObject({ estado: "repetido", motivo: "El mismo teléfono o correo está en el renglón 2." });
+    expect(f.get(6)).toMatchObject({ estado: "error", campo: "telefono", motivo: "Falta el teléfono o el correo: con uno basta." });
+    // El correo se compara sin mayúsculas, solo dentro del archivo.
+    expect(f.get(7)).toMatchObject({ estado: "repetido", motivo: "El mismo teléfono o correo está en el renglón 4." });
     // «+52 33 1111 2222» es el mismo teléfono que la ficha guardó como 3311112222.
-    expect(f.get(8)).toMatchObject({ estado: "repetido", motivo: "Ya está registrado en el CRM con ese teléfono.", contactoExistenteId: existente });
-    expect(f.get(10)).toMatchObject({ estado: "error", campo: "calle" });
+    expect(f.get(8)).toMatchObject({ estado: "repetido", motivo: YA_REGISTRADO, contactoExistenteId: existente });
+    expect(f.get(10)).toEqual({ renglon: 10, estado: "listo", ciudad: null });
     expect(f.get(11)).toMatchObject({ estado: "error", campo: "telefono", motivo: "El teléfono debe tener 10 dígitos." });
-    // Sin cartografía tampoco se revisa dónde cae el punto: ni fuera de Jalisco ni en otra sección.
-    expect(f.get(12)).toMatchObject({ estado: "listo", ubicacion: "punto", seccion: null });
-    expect(f.get(13)).toMatchObject({ estado: "listo", ubicacion: "punto", seccion: SECCION.t1 });
-    // «zapopan», como se escribe a mano, es «Zapopan» del catálogo.
-    expect(f.get(14)).toMatchObject({ estado: "listo", ubicacion: "domicilio", municipio: "Zapopan" });
     expect(f.get(15)).toMatchObject({ estado: "error", campo: "correo" });
     expect(f.get(16)).toMatchObject({ estado: "error", campo: "nacimiento" });
-    expect(f.get(17)).toMatchObject({ estado: "error", campo: "municipio", motivo: expect.stringContaining("«Narnia» no coincide con un solo municipio") });
-    expect(r.cuerpo.resumen).toEqual({ renglones: 15, listos: 6, repetidos: 2, errores: 7 });
+    expect(r.cuerpo.resumen).toEqual({ renglones: 11, listos: 4, repetidos: 3, errores: 4 });
     expect(await cuantosCiudadanos()).toBe(antes);
   });
 
-  it("los topes del alta y los nombres de municipio como se escriben en la calle", async () => {
+  it("los topes del alta", async () => {
     const r = await revisar("MA", [
       persona(2, "X".repeat(130), "3300000070"),
       persona(3, "Numero Largo", "3300000071", { numero: "1".repeat(41) }),
-      persona(4, "Colonia Larga", "3300000072", { colonia: "C".repeat(151) }),
-      persona(5, "Tlaquepaque", "3300000073", { municipio: "Tlaquepaque" }),
-      persona(6, "Ambiguo", "3300000074", { municipio: "Ixtlahuacán" })
+      persona(4, "Ciudad Larga", "3300000072", { municipio: "C".repeat(101) })
     ]);
     const f = porRenglon(r.cuerpo);
     expect(f.get(2)).toMatchObject({ estado: "error", campo: "nombre", motivo: expect.stringContaining("hasta 120") });
     expect(f.get(3)).toMatchObject({ estado: "error", campo: "numero" });
-    expect(f.get(4)).toMatchObject({ estado: "error", campo: "colonia" });
-    // «Tlaquepaque» es «San Pedro Tlaquepaque» para el INE; «Ixtlahuacán» puede ser dos: no se adivina.
-    expect(f.get(5)).toMatchObject({ estado: "listo", municipio: "San Pedro Tlaquepaque" });
-    expect(f.get(6)).toMatchObject({ estado: "error", campo: "municipio" });
+    expect(f.get(4)).toMatchObject({ estado: "error", campo: "municipio", motivo: expect.stringContaining("hasta 100") });
   });
 
   it("encuentra también los teléfonos de fichas antiguas que aún no tienen huella", async () => {
     const vieja = id();
     // Como quedaron antes de la 0019: el teléfono en claro y sin huella.
     await (await db()).execute(
-      sql`INSERT INTO contacts (id, display_name, status, created_by_user_id, created_at, phone, municipality_id)
-          VALUES (${vieja}, 'zz Ficha Vieja', 'active', ${x.u.M1}, now(), '+52 (33) 2222-3333', ${municipioId["Tonalá"]!})`
+      sql`INSERT INTO contacts (id, display_name, status, created_by_user_id, created_at, phone)
+          VALUES (${vieja}, 'zz Ficha Vieja', 'active', ${x.u.M1}, now(), '+52 (33) 2222-3333')`
     );
     const r = await revisar("MA", [persona(2, "Nueva", "33 2222 3333")]);
     expect(r.cuerpo.renglones[0]).toMatchObject({ estado: "repetido", contactoExistenteId: vieja });
     await (await db()).execute(sql`UPDATE contacts SET status = 'inactive' WHERE id = ${vieja}`);
   });
 
-  it("sin municipio elegido, quien no lo dice en su renglón (ni su sección) es un error", async () => {
-    const r = await revisar("MA", [persona(2, "Sin", "3300000020"), persona(3, "Con", "3300000021", { seccion: String(SECCION.z1) })], null);
-    expect(porRenglon(r.cuerpo).get(2)).toMatchObject({ estado: "error", campo: "municipio", motivo: expect.stringContaining("Falta el municipio") });
-    expect(porRenglon(r.cuerpo).get(3)).toMatchObject({ estado: "listo", municipio: "Zapopan" });
-  });
-
-  it("la administración de Tonalá solo importa a Tonalá, diga lo que diga el cuerpo", async () => {
-    const r = await revisar(
-      "AT",
-      [persona(2, "Mar", "3300000030", { municipio: "Zapopan" }), persona(3, "Sec", "3300000031", { seccion: String(SECCION.z1) }), persona(4, "Sin", "3300000032")],
-      "Zapopan"
-    );
-    const f = porRenglon(r.cuerpo);
-    expect(f.get(2)).toMatchObject({ estado: "error", motivo: "Esta persona es de Zapopan y tú administras Tonalá." });
-    expect(f.get(3)).toMatchObject({ estado: "error", motivo: "Esta persona es de Zapopan y tú administras Tonalá." });
-    expect(f.get(4)).toMatchObject({ estado: "listo", municipio: "Tonalá" });
+  it("una sede o un municipio en el cuerpo se ignoran: ya no se elige", async () => {
+    const r = await llamar("AT", "revision", { municipio: "Zapopan", responsableId: null, renglones: [persona(2, "Sede", "3300000030")] });
+    expect(r.estado).toBe(200);
+    expect(r.cuerpo.renglones[0]).toEqual({ renglon: 2, estado: "listo", ciudad: null });
   });
 
   it("queda en la auditoría solo con números", async () => {
@@ -238,24 +202,18 @@ describe("la vista previa", () => {
       .from(schema.auditLogs)
       .where(and(eq(schema.auditLogs.action, "contacts.import_review"), eq(schema.auditLogs.actorUserId, x.u.MA)));
     expect(filas.length).toBeGreaterThan(0);
-    expect(filas.map((f) => f.despues)).toContainEqual({ renglones: 15, listos: 6, repetidos: 2, errores: 7, municipio: "Tonalá" });
+    expect(filas.map((f) => f.despues)).toContainEqual({ renglones: 11, listos: 4, repetidos: 3, errores: 4 });
     const todo = JSON.stringify(filas);
-    for (const prohibido of ["zz Ana", "3300000002", "Calle de", "3311112222"]) expect(todo).not.toContain(prohibido);
+    for (const prohibido of ["zz Ana", "3300000002", "Calle de", "3311112222", "carla@"]) expect(todo).not.toContain(prohibido);
   });
 });
 
 describe("privacidad: la respuesta no trae lo que no debe", () => {
-  it("nada de la ficha que ya existe; su id, solo a quien puede abrirla", async () => {
+  it("nada de la ficha que ya existe ni de lo que mandó el navegador; solo su id, que toda administración puede abrir", async () => {
     const renglon = [persona(2, "Copia", "3311112222")];
-    const deTonala = await revisar("AT", renglon);
-    expect(deTonala.cuerpo.renglones[0]).toMatchObject({ estado: "repetido", contactoExistenteId: existente });
-
-    // Zapopan no ve esa ficha: sabe que el teléfono ya está, como en el alta, pero no de quién.
-    const deZapopan = await revisar("AZ", renglon, "Zapopan");
-    expect(deZapopan.cuerpo.renglones[0]).toEqual({ renglon: 2, estado: "repetido", motivo: "Ya está registrado en el CRM con ese teléfono." });
-    expect(deZapopan.texto).not.toContain(existente);
-
-    for (const r of [deTonala, deZapopan]) {
+    for (const p of ["AT", "AZ"] as const) {
+      const r = await revisar(p, renglon);
+      expect(r.cuerpo.renglones[0], p).toEqual({ renglon: 2, estado: "repetido", motivo: YA_REGISTRADO, contactoExistenteId: existente });
       expect(r.texto).not.toContain("zz Existente Privado");
       // La respuesta no repite ni lo que mandó el navegador: nombres, teléfonos y calles se quedan allá.
       expect(r.texto).not.toContain("3311112222");
@@ -267,14 +225,14 @@ describe("privacidad: la respuesta no trae lo que no debe", () => {
 describe("guardar", () => {
   const importacionId = id();
   const listos = [
-    { ...persona(2, "Ana", "3300000002", { seccion: String(SECCION.t1), colonia: "Centro", nacimiento: "1990-03-15", nota: "Le interesa el deporte" }), clientRequestId: id() },
-    { ...persona(3, "Beto", "33 0000 0003", { latitud: "19.00", longitud: "-106.48", numero: "12" }), clientRequestId: id() },
+    { ...persona(2, "Ana", "3300000002", { nacimiento: "1990-03-15", nota: "Le interesa el deporte" }), clientRequestId: id() },
+    { ...persona(3, "Beto", "33 0000 0003", { numero: "12", municipio: "Guadalajara" }), clientRequestId: id() },
     { ...persona(4, "Carla", "+52 33 0000 0004"), clientRequestId: id() },
-    { ...persona(14, "Mar", "3300000014", { municipio: "Zapopan" }), clientRequestId: id() }
+    { ...fila(14, { nombre: "zz Mar", correo: "mar@ejemplo.mx" }), clientRequestId: id() }
   ];
   const ids: Record<number, string> = {};
 
-  it("guarda con su sección, municipio y ubicación; el teléfono en diez dígitos, cifrado y con su huella", async () => {
+  it("guarda con el alta de siempre: el teléfono en diez dígitos, cifrado y con su huella; sin teléfono, con el correo", async () => {
     const antes = await cuantosCiudadanos();
     const r = await guardar("MA", listos, { importacionId });
     expect(r.estado).toBe(200);
@@ -287,15 +245,15 @@ describe("guardar", () => {
 
     const c = schema.contacts;
     const filas = await (await db())
-      .select({ id: c.id, nombre: c.displayName, telefono: c.phone, huella: c.phoneHash, seccion: c.sectionId, municipio: c.municipalityId, lat: c.exactLatitude, lng: c.exactLongitude, origen: c.origin, calle: c.address, colonia: c.colony, nacimiento: c.birthDate })
+      .select({ id: c.id, nombre: c.displayName, telefono: c.phone, huella: c.phoneHash, correo: c.email, origen: c.origin, calle: c.address, numero: c.addressNumber, ciudad: c.municipality, nacimiento: c.birthDate })
       .from(c)
       .where(inArray(c.id, Object.values(ids)));
     const de = new Map(filas.map((f) => [f.id, f]));
-    expect(de.get(ids[2]!)).toMatchObject({ nombre: "zz Ana Importado", telefono: "3300000002", huella: huellaDeTelefono("3300000002"), seccion: seccionId.t1, municipio: municipioId["Tonalá"], lat: null, origen: "importacion", calle: "Calle de Ana", colonia: "Centro" });
+    expect(de.get(ids[2]!)).toMatchObject({ nombre: "zz Ana Importado", telefono: "3300000002", huella: huellaDeTelefono("3300000002"), origen: "importacion", calle: "Calle de Ana" });
     expect(de.get(ids[2]!)?.nacimiento?.toISOString().slice(0, 10)).toBe("1990-03-15");
-    expect(de.get(ids[3]!)).toMatchObject({ telefono: "3300000003", seccion: null, municipio: municipioId["Tonalá"], lat: 19, lng: -106.48 });
-    expect(de.get(ids[4]!)).toMatchObject({ telefono: "3300000004", seccion: null, municipio: municipioId["Tonalá"], lat: null });
-    expect(de.get(ids[14]!)).toMatchObject({ seccion: null, municipio: municipioId["Zapopan"] });
+    expect(de.get(ids[3]!)).toMatchObject({ telefono: "3300000003", numero: "12", ciudad: "Guadalajara" });
+    expect(de.get(ids[4]!)).toMatchObject({ telefono: "3300000004" });
+    expect(de.get(ids[14]!)).toMatchObject({ nombre: "zz Mar", telefono: null, huella: null, correo: "mar@ejemplo.mx", calle: null });
 
     // En la base, el teléfono y la calle van cifrados.
     const crudo = await (await db()).execute(sql`SELECT phone, address FROM contacts WHERE id = ${ids[2]!}`);
@@ -307,10 +265,10 @@ describe("guardar", () => {
     const altas = await (await db()).select({ id: a.id }).from(a).where(and(eq(a.action, "contacts.register"), inArray(a.entityId, Object.values(ids))));
     expect(altas).toHaveLength(4);
     const [tanda] = await (await db()).select({ despues: a.afterData }).from(a).where(and(eq(a.action, "contacts.import"), eq(a.entityId, importacionId)));
-    expect(tanda?.despues).toEqual({ renglones: 4, guardados: 4, repetidos: 0, errores: 0, municipio: "Tonalá", responsable: null });
+    expect(tanda?.despues).toEqual({ renglones: 4, guardados: 4, repetidos: 0, errores: 0, responsable: null });
   });
 
-  it("reenviar la misma tanda devuelve los mismos ciudadanos; con la clave de otra persona, no", async () => {
+  it("reenviar la misma tanda devuelve los mismos contactos; con la clave de otra persona, no", async () => {
     const antes = await cuantosCiudadanos();
     const r = await guardar("MA", listos, { importacionId });
     expect(r.cuerpo.renglones.map((g: { contactId: string }) => g.contactId)).toEqual([ids[2], ids[3], ids[4], ids[14]]);
@@ -327,26 +285,24 @@ describe("guardar", () => {
     const f = porRenglon(r.cuerpo);
     expect(f.get(2)).toMatchObject({ estado: "repetido", contactoExistenteId: ids[2] });
     expect(f.get(3)).toMatchObject({ estado: "guardado" });
-    expect(f.get(4)).toMatchObject({ estado: "repetido", motivo: "El mismo teléfono está en el renglón 3." });
+    expect(f.get(4)).toMatchObject({ estado: "repetido", motivo: "El mismo teléfono o correo está en el renglón 3." });
     expect(await cuantosCiudadanos()).toBe(antes + 1);
   });
 
   it("los renglones con error tampoco se guardan", async () => {
     const antes = await cuantosCiudadanos();
-    const r = await guardar("MA", [persona(2, "Sin Teléfono", null), persona(3, "De Ningún Lado", "3300000041", { municipio: "Narnia" })]);
+    const r = await guardar("MA", [persona(2, "Sin Teléfono", null), persona(3, "Fecha Mala", "3300000041", { nacimiento: "31/02/1990" })]);
     expect(r.cuerpo.renglones.map((g: { estado: string }) => g.estado)).toEqual(["error", "error"]);
     expect(await cuantosCiudadanos()).toBe(antes);
   });
 
-  it("los ve quien debe: la administración de su municipio sí, la de otro no", async () => {
-    expect(await ve("AT", ids[2]!)).toBe(true);
-    expect(await ve("AZ", ids[2]!)).toBe(false);
-    expect(await ve("AZ", ids[14]!)).toBe(true);
-    expect(await ve("AT", ids[14]!)).toBe(false);
+  it("los ve toda administración; un especialista sin relación con ellos, no", async () => {
+    for (const p of ["AT", "AZ"] as const) expect(await ve(p, ids[2]!), p).toBe(true);
+    expect(await ve("L1", ids[2]!)).toBe(false);
   });
 
-  it("«¿Quién los atiende?»: una persona de su gente, que los ve con su cadena; alguien de otro municipio, no", async () => {
-    const r = await guardar("AT", [persona(2, "Atendida", "3300000050", { seccion: String(SECCION.t1) })], { responsableId: x.u.L1 });
+  it("«¿Quién los atiende?»: alguien activo de BAM, que los ve con su cadena; un cliente o alguien que no existe, no", async () => {
+    const r = await guardar("AT", [persona(2, "Atendida", "3300000050")], { responsableId: x.u.L1 });
     const contactId = r.cuerpo.renglones[0].contactId as string;
     const [f] = await (await db()).select({ atiende: schema.contacts.actualContactUserId }).from(schema.contacts).where(eq(schema.contacts.id, contactId));
     expect(f?.atiende).toBe(x.u.L1);
@@ -354,8 +310,12 @@ describe("guardar", () => {
     expect(await ve("D", contactId)).toBe(true);
     expect(await ve("L2", contactId)).toBe(false);
 
-    const ajena = await guardar("AT", [persona(2, "Mal Atendida", "3300000051")], { responsableId: x.u.L3 });
-    expect(ajena.estado).toBe(400);
-    expect((await revisar("AT", [persona(2, "Mal Atendida", "3300000051")], null, x.u.L3)).estado).toBe(400);
+    // Una sola sede: alguien de otra cascada también puede atenderlos.
+    expect((await guardar("AT", [persona(2, "De Otra Cascada", "3300000052")], { responsableId: x.u.L3 })).estado).toBe(200);
+
+    for (const responsableId of [cliente, id()]) {
+      expect((await guardar("AT", [persona(2, "Mal Atendida", "3300000051")], { responsableId })).estado).toBe(400);
+      expect((await revisar("AT", [persona(2, "Mal Atendida", "3300000051")], responsableId)).estado).toBe(400);
+    }
   });
 });

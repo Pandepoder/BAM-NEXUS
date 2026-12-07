@@ -98,7 +98,7 @@ export async function POST(request: Request) {
   // El permiso va antes que los datos: quien no puede dar de alta recibe 403 aunque el formulario venga
   // incompleto, no la lista de lo que le falta (antes, un brigadista con el domicilio vacío recibía 400).
   if (!requirePermission(actor, Permission.ContactsCreate, permissionChecker).ok) {
-    return NextResponse.json({ code: "forbidden", message: "Tu rol no puede dar de alta ciudadanos." }, { status: 403 });
+    return NextResponse.json({ code: "forbidden", message: "Tu rol no puede registrar contactos." }, { status: 403 });
   }
 
   let cuerpo: unknown;
@@ -117,13 +117,12 @@ export async function POST(request: Request) {
     );
   }
 
-  // Calle y número, obligatorios en el alta del panel (decisión del dueño, 2026-09-26): quien captura
-  // está frente a la persona o marca su casa en el mapa. En el registro público por QR siguen siendo
-  // opcionales, para no frenar un evento. Va después del nombre, que es el error que se dice primero.
+  // Nombre y cómo localizarle: teléfono o correo, con uno basta (Fase 4 del plan de limpieza, igual que
+  // «Importar desde Excel»). El domicilio ya no se pide. Va después del nombre, que es el error que se dice primero.
   const tieneNombre = Boolean(a.data.firstName || a.data.lastName || a.data.displayName || a.data.fullName);
-  if (tieneNombre && !a.data.address) {
+  if (tieneNombre && !a.data.phone && !a.data.phoneNumber && !a.data.email) {
     return NextResponse.json(
-      { code: "domicilio_requerido", message: "Escribe la calle y el número del ciudadano (o márcalo en el mapa).", campo: "address" },
+      { code: "contacto_requerido", message: "Escribe un teléfono o un correo: con uno basta.", campo: "phone" },
       { status: 400 }
     );
   }
@@ -141,6 +140,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ contactId: r.contactId, repetido: r.repetido }, { status: r.repetido ? 200 : 201 });
   } catch (error) {
     registrarError("Error in POST /api/crm/contacts", error);
-    return NextResponse.json({ code: "internal_error", message: "No se pudo registrar al ciudadano. Intenta de nuevo." }, { status: 500 });
+    return NextResponse.json({ code: "internal_error", message: "No se pudo registrar el contacto. Intenta de nuevo." }, { status: 500 });
   }
 }

@@ -252,7 +252,7 @@ export async function crearActividad(actor: ActorActividad, entrada: EntradaActi
   // La actividad entra en el historial del ciudadano: se pide el mismo acceso que para su ficha.
   // Se responde como si no existiera para no confirmar que el identificador es real.
   if (entrada.contactId && !(await puedeVerContacto(entrada.contactId, actor.actorId, actor.roles))) {
-    return fallo(404, "contacto_no_encontrado", "Este ciudadano no pertenece a tu brigada.");
+    return fallo(404, "contacto_no_encontrado", "Ese contacto no existe o no está entre los que puedes ver.");
   }
 
   const tipo = await resolverTipo(alcance, entrada);
@@ -266,7 +266,7 @@ export async function crearActividad(actor: ActorActividad, entrada: EntradaActi
       .from(schema.electoralSections)
       .where(eq(schema.electoralSections.id, entrada.sectionId))
       .limit(1);
-    if (!seccion) return fallo(400, "seccion_invalida", "La sección electoral no existe.");
+    if (!seccion) return fallo(400, "seccion_invalida", "Esa sección no existe.");
   }
 
   if (entrada.followUpOfId) {
@@ -645,7 +645,7 @@ export async function editarActividad(actor: ActorActividad, id: string, entrada
     if (entrada.sectionId) {
       const db = getDatabaseClient();
       const [s] = await db.select({ id: schema.electoralSections.id }).from(schema.electoralSections).where(eq(schema.electoralSections.id, entrada.sectionId)).limit(1);
-      if (!s) return fallo(400, "seccion_invalida", "La sección electoral no existe.");
+      if (!s) return fallo(400, "seccion_invalida", "Esa sección no existe.");
     }
     set.sectionId = entrada.sectionId;
     cambios.sectionId = true;

@@ -8,7 +8,7 @@ import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { schema } from "@tonala/shared/database";
 import { actorFromSession, unauthorized } from "@/lib/api-helpers";
 import { motivoSiAdjuntosAjenos, urlsDeAdjuntos } from "@/lib/archivos";
-import { requireLiderParaIncidencias } from "@/lib/authorization";
+import { requierePermisoDeAbrirPedidos } from "@/lib/authorization";
 import { camposDeTextoDeIncidencia, seccionPorId } from "@/lib/campos-incidencia";
 import { esCategoriaDeAlta, esPrioridadValida } from "@/lib/categorias-incidencia";
 import { getDatabaseClient } from "@/lib/db-client";
@@ -17,7 +17,6 @@ import { crearUnaSolaVez } from "@/lib/idempotencia";
 import { esUuid } from "@/lib/ids";
 import { esAlcanceCliente, esAlcancePm, incidentScopeCondition } from "@/lib/incident-visibility";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
-import { withOutbox } from "@/lib/outbox-helper";
 import { motivoAsignacionFueraDeAlcance, puedeSobreIncidencia } from "@/lib/permisos-incidencias";
 import { registrarError } from "@/lib/registro";
 
@@ -138,7 +137,7 @@ export async function POST(request: Request) {
   if (!sesion) return unauthorized();
   const alcanceDeQuienLevanta = await resolveUserNetworkScope(sesion.actorId);
   const esCliente = esAlcanceCliente(alcanceDeQuienLevanta);
-  const actor = esCliente ? sesion : await requireLiderParaIncidencias();
+  const actor = esCliente ? sesion : await requierePermisoDeAbrirPedidos();
   if (actor instanceof NextResponse) return actor;
 
   try {
@@ -187,7 +186,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Faltan datos obligatorios del ticket (título, descripción y departamento)." }, { status: 400 });
     }
 
-    const puedeAceptar = !esCliente && (actor.roles.includes("admin") || actor.roles.includes("pm"));
+    // Administración, PM y el especialista con el permiso de aceptar sus pedidos: el pedido nace aceptado.
+    const puedeAceptar = !esCliente && alcanceDeQuienLevanta.permisos.aceptaSusPedidos;
 
     // Un pedido nuevo solo entra a uno de los 5 departamentos de BAM o a «Otro»; las categorías
     // municipales del sistema anterior quedan en el catálogo solo para leer los pedidos viejos.
@@ -260,23 +260,8 @@ export async function POST(request: Request) {
       creadaPor: (fila) => fila.createdByUserId,
       quien: actor.actorId,
       crear: async () => {
-        await withOutbox(
-          "event_report",
-          id,
-          "EventReportCreated.v1",
-          {
-            id,
-            title: textos.valores.title,
-            description: textos.valores.description,
-            category,
-            priority: finalPriority,
-            clientUserId,
-            dueAt: parsedDueAt,
-            assignedToUserId,
-            assignedTeamId,
-            mediaUrls: safeMediaUrls
-          },
-          actor.actorId,
+        // Sin evento de outbox: nadie lo leía (Fase 4 del plan de limpieza).
+        await getDatabaseClient().transaction(
           async (tx) => {
             const [inserted] = await tx
               .insert(eventReports)

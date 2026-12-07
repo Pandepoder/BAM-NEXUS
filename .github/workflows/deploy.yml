@@ -129,7 +129,7 @@ jobs:
           echo "Desplegando ${anterior} -> ${nuevo}"
 
           # El servicio "migrate" de compose aplica las migraciones pendientes y
-          # termina antes de que arranquen "web" y "outbox-worker", asi que la
+          # termina antes de que arranque "web", asi que la
           # aplicacion nunca sirve trafico contra un esquema sin migrar.
           docker compose up -d --build
           docker compose ps
