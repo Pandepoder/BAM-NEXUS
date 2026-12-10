@@ -67,7 +67,8 @@ SECCION 2 · CONFIGURACION CRITICA DE BASE DE DATOS, CIFRADO E INFRAESTRUCTURA
   - Motivo:
       Renombrar un volumen en docker-compose.yml sobre un servidor que ya tiene
       datos crea un volumen vacio nuevo y "desconecta" tu base de datos y tus
-      archivos subidos (/app/public/uploads).
+      archivos subidos (/app/apps/web/public/uploads; hasta el 2026-12-08 el
+      volumen se montaba por error en /app/public/uploads, donde nadie escribia).
   - Accion a verificar:
       Confirmar si el servidor destino ya usa esos volumenes (en cuyo caso NO
       se deben renombrar) o si es una instalacion nueva desde cero donde quieran

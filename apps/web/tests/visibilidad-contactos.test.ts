@@ -43,7 +43,11 @@ const c = {
 };
 
 let rolIds: Record<string, string> = {};
-let seccionTonalaId = "";
+// La sección de Tonalá la crea la prueba: una base nueva de BAM no trae secciones electorales, y
+// antes la prueba exigía tenerlas cargadas, así que en CI fallaba siempre. El número va lejos de
+// las secciones reales (en Jalisco no pasan de 4 cifras) y al azar, por si quedó una de otra corrida.
+const seccionTonalaId = id();
+const seccionTonalaNum = 970_000 + crypto.randomInt(10_000);
 
 async function visibles(userId: string) {
   const resultado = await contactosVisibles(await resolveUserNetworkScope(userId));
@@ -55,13 +59,7 @@ async function visibles(userId: string) {
 beforeAll(async () => {
   const roles = await db.select({ id: schema.roles.id, key: schema.roles.key }).from(schema.roles);
   rolIds = Object.fromEntries(roles.map((r) => [r.key, r.id]));
-  const [seccion] = await db
-    .select({ id: schema.electoralSections.id })
-    .from(schema.electoralSections)
-    .where(eq(schema.electoralSections.municipality, "Tonalá"))
-    .limit(1);
-  if (!seccion) throw new Error("La base de pruebas necesita secciones de Tonalá cargadas");
-  seccionTonalaId = seccion.id;
+  await db.insert(schema.electoralSections).values({ id: seccionTonalaId, sectionNum: seccionTonalaNum, municipality: "Tonalá" });
 
   const persona = (userId: string, rol: string, status = "active") => ({
     id: userId,
@@ -116,6 +114,7 @@ afterAll(async () => {
   await db.delete(schema.teamMembers).where(eq(schema.teamMembers.teamId, EQUIPO));
   await db.delete(schema.teams).where(eq(schema.teams.id, EQUIPO));
   await db.delete(schema.userProfiles).where(inArray(schema.userProfiles.id, [L, M, O, BAJA]));
+  await db.delete(schema.electoralSections).where(eq(schema.electoralSections.id, seccionTonalaId));
 });
 
 describe("visibilidad de contactos con territorio del equipo (Zapopan)", () => {
