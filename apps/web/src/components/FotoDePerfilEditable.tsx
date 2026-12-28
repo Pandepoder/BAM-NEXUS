@@ -90,11 +90,11 @@ export function FotoDePerfilEditable({
         <input ref={entrada} type="file" accept="image/*" onChange={alElegir} className="hidden" />
       </div>
       {foto && !ocupado && (
-        <button type="button" onClick={quitar} className="text-[11px] font-bold text-blue-200 hover:text-white inline-flex items-center gap-1 cursor-pointer">
+        <button type="button" onClick={quitar} className="text-xs font-bold text-blue-200 hover:text-white inline-flex items-center gap-1 cursor-pointer">
           <Trash2 size={11} /> Quitar foto
         </button>
       )}
-      {error && <p role="alert" className="text-[11px] font-bold text-rose-200 max-w-[10rem] text-center">{error}</p>}
+      {error && <p role="alert" className="text-xs font-bold text-rose-200 max-w-[10rem] text-center">{error}</p>}
     </div>
   );
 }

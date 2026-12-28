@@ -37,13 +37,9 @@ export type PantallaDeModulo = {
 export type ModuloDelNexo = {
   clave: string;
   nombre: string;
-  /** Una línea para la tarjeta del módulo en «Inicio». */
-  descripcion: string;
   grupo: GrupoDelMenu;
   /** Color de acento del módulo (paleta BAM): marca su entrada activa y su tarjeta. */
   acento: string;
-  /** ¿Sale como tarjeta en «Inicio»? Las pantallas de cuenta y el propio Inicio, no. */
-  enInicio: boolean;
   pantallas: readonly PantallaDeModulo[];
 };
 
@@ -59,19 +55,15 @@ export const MODULOS_DEL_NEXO: readonly ModuloDelNexo[] = [
   {
     clave: "inicio",
     nombre: "Inicio",
-    descripcion: "Lo que espera tu siguiente movimiento.",
     grupo: "operacion",
     acento: ACENTOS.flama,
-    enInicio: false,
     pantallas: [{ href: "/resumen", key: "resumen", label: "Inicio", corto: "Inicio" }]
   },
   {
     clave: "pedidos",
     nombre: "Pedidos",
-    descripcion: "Tickets de clientes y avisos internos, de la llegada a la entrega.",
     grupo: "operacion",
     acento: ACENTOS.flama,
-    enInicio: true,
     pantallas: [
       { href: "/admin-incidencias", key: "admin-incidencias", label: "Bandeja de pedidos", corto: "Bandeja" },
       { href: "/mis-tickets", key: "mis-tickets", label: "Mis pedidos", corto: "Pedidos" },
@@ -82,10 +74,8 @@ export const MODULOS_DEL_NEXO: readonly ModuloDelNexo[] = [
   {
     clave: "contactos",
     nombre: "Clientes y contactos",
-    descripcion: "El directorio de personas y empresas con las que trabaja BAM.",
     grupo: "operacion",
     acento: ACENTOS.dorado,
-    enInicio: true,
     pantallas: [
       { href: "/crm/contacts", key: "crm", label: "Directorio", corto: "Directorio" },
       { href: "/crm/nuevo", key: "crm-nuevo", label: "Registrar contacto", corto: "Registrar" }
@@ -94,10 +84,8 @@ export const MODULOS_DEL_NEXO: readonly ModuloDelNexo[] = [
   {
     clave: "equipo",
     nombre: "Equipo",
-    descripcion: "Agenda de actividades, citas con clientes y los equipos de cada departamento.",
     grupo: "operacion",
     acento: ACENTOS.rojo,
-    enInicio: true,
     pantallas: [
       { href: "/equipo", key: "equipo", label: "Agenda", corto: "Agenda" },
       { href: "/citas", key: "citas", label: "Citas con clientes", corto: "Citas" },
@@ -107,19 +95,15 @@ export const MODULOS_DEL_NEXO: readonly ModuloDelNexo[] = [
   {
     clave: "indicadores",
     nombre: "Indicadores",
-    descripcion: "Cómo va la operación, en números.",
     grupo: "control",
     acento: ACENTOS.cielo,
-    enInicio: true,
     pantallas: [{ href: "/analytics", key: "analytics", label: "Análisis", corto: "Análisis", ayuda: "Indicadores en números" }]
   },
   {
     clave: "control",
     nombre: "Control",
-    descripcion: "Cuentas, permisos, problemas reportados y auditoría.",
     grupo: "control",
     acento: ACENTOS.cielo,
-    enInicio: true,
     pantallas: [
       { href: "/admin-usuarios", key: "admin-usuarios", label: "Usuarios y permisos", corto: "Usuarios" },
       { href: "/problemas-reportados", key: "problemas-reportados", label: "Problemas reportados", corto: "Problemas" },
@@ -129,10 +113,8 @@ export const MODULOS_DEL_NEXO: readonly ModuloDelNexo[] = [
   {
     clave: "cuenta",
     nombre: "Mi cuenta",
-    descripcion: "Tu perfil y ayuda.",
     grupo: "configuracion",
     acento: ACENTOS.arena,
-    enInicio: false,
     pantallas: [
       { href: "/perfil", key: "perfil", label: "Mi perfil", corto: "Perfil" },
       { href: "/reportar-problema", key: "reportar-problema", label: "Reportar un problema", corto: "Reportar", ayuda: "Algo falla o no se entiende" }

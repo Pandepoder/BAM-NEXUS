@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { UserPlus, X, Loader2, KeyRound, Mail, Phone, User, ShieldCheck, Building2 } from "lucide-react";
+import { GuardaFoco } from "@tonala/ui";
 import { createUserAction } from "./actions";
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
+import { rolPorDefecto } from "@/lib/rol-por-defecto";
 
 interface RoleOption {
   id: string;
+  key: string;
   name: string;
 }
 
@@ -49,10 +52,11 @@ export function CreateUserModal({ roles }: { roles: RoleOption[] }) {
 
       {isOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsOpen(false)}>
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Alta de nuevo usuario" className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+            <GuardaFoco alCerrar={() => setIsOpen(false)} />
             {/* Header */}
             <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
-              <div className="flex items-center gap-2.5 font-bold text-gray-900 text-base sm:text-lg">
+              <div className="nx-titulo flex items-center gap-2.5 font-bold text-gray-900 text-base sm:text-lg">
                 <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
                   <UserPlus size={18} />
                 </div>
@@ -78,14 +82,14 @@ export function CreateUserModal({ roles }: { roles: RoleOption[] }) {
               )}
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-gray-600 mb-1.5">
                   Nombre Completo *
                 </label>
                 <div className="relative">
                   <User size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="text"
-                    name="displayName"
+                    name="displayName" aria-label="Nombre completo"
                     required
                     placeholder="Ej. María Elena González"
                     className="w-full pl-10 pr-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
@@ -94,14 +98,14 @@ export function CreateUserModal({ roles }: { roles: RoleOption[] }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-gray-600 mb-1.5">
                   Correo Institucional o Personal *
                 </label>
                 <div className="relative">
                   <Mail size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="email"
-                    name="email"
+                    name="email" aria-label="Correo institucional o personal"
                     required
                     placeholder="correo@ejemplo.com"
                     className="w-full pl-10 pr-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
@@ -110,14 +114,14 @@ export function CreateUserModal({ roles }: { roles: RoleOption[] }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-gray-600 mb-1.5">
                   Empresa / Marca (opcional)
                 </label>
                 <div className="relative">
                   <Building2 size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="text"
-                    name="companyName"
+                    name="companyName" aria-label="Empresa o marca (opcional)"
                     maxLength={120}
                     placeholder="Ej. Cafetería Sol, Grupo Norte..."
                     className="w-full pl-10 pr-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
@@ -126,14 +130,14 @@ export function CreateUserModal({ roles }: { roles: RoleOption[] }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-gray-600 mb-1.5">
                   Teléfono (opcional)
                 </label>
                 <div className="relative">
                   <Phone size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="tel"
-                    name="phone"
+                    name="phone" aria-label="Teléfono (opcional)"
                     inputMode="tel"
                     maxLength={20}
                     placeholder="33 1122 3344"
@@ -143,14 +147,14 @@ export function CreateUserModal({ roles }: { roles: RoleOption[] }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-gray-600 mb-1.5">
                   Contraseña Inicial *
                 </label>
                 <div className="relative">
                   <KeyRound size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="password"
-                    name="password"
+                    name="password" aria-label="Contraseña inicial"
                     required
                     minLength={6}
                     placeholder="Mínimo 6 caracteres"
@@ -166,7 +170,7 @@ export function CreateUserModal({ roles }: { roles: RoleOption[] }) {
                   required
                   allowCustom={false}
                   placeholder="Escribe o busca rol..."
-                  defaultValue={roles.find(r => r.name.toLowerCase().includes("colaborador") || r.name.toLowerCase().includes("brigadista") || r.name.toLowerCase().includes("visita"))?.id || roles[0]?.id}
+                  defaultValue={rolPorDefecto(roles)}
                   options={roles.map(r => ({
                     value: r.id,
                     label: r.name,

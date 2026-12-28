@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { FileClock, Lock, UsersRound, Zap } from "lucide-react";
+import { FileClock, Lock, UsersRound } from "lucide-react";
 
 import "../publico.css";
+import "../entrada.css";
 
 import { FormularioAcceso } from "./FormularioAcceso";
 import { MarcaAcceso } from "@/components/MarcaAcceso";
@@ -24,9 +25,7 @@ export default function LoginPage() {
       <section className="login-panel" aria-labelledby="login-title">
         <div className="login-panel-interior">
           <div className="login-encabezado">
-            <span className="login-escudo"><Zap size={22} aria-hidden="true" /></span>
-            <span className="login-etiqueta">BAM NEXUS</span>
-            <h1 id="login-title">Entra a tu <span>nexo.</span></h1>
+            <h1 id="login-title">Entra a <span>NEXUS</span></h1>
             <p>Tus pedidos, tu equipo y tus clientes te esperan.</p>
           </div>
 
@@ -40,8 +39,6 @@ export default function LoginPage() {
               </li>
             ))}
           </ul>
-
-          <footer className="login-pie">BAM NEXUS <span>Existimos para servir, creamos para vivir.</span></footer>
         </div>
       </section>
     </main>

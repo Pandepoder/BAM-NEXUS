@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diasEntre, direccionDeFiltros, haceCuanto, leerFiltrosDeIncidencias, urgenciaPorDias } from "./incidencias-filtros";
+import { CORTES_DE_PEDIDOS, corteConPeriodo, diasEntre, direccionDeCorte, direccionDeFiltros, haceCuanto, leerFiltrosDeIncidencias, urgenciaPorDias } from "./incidencias-filtros";
 
 describe("filtros de Incidencias", () => {
   it("lee la dirección e ignora lo que no entiende", () => {
@@ -19,6 +19,30 @@ describe("filtros de Incidencias", () => {
     const direccion = direccionDeFiltros(f);
     expect(direccion).toBe("?vista=todas&page=2");
     expect(direccion).not.toMatch(/Mar|P%C3%A9rez|q=/);
+  });
+
+  it("cada corte va y vuelve por la dirección; uno inventado se ignora", () => {
+    for (const corte of Object.keys(CORTES_DE_PEDIDOS) as Array<keyof typeof CORTES_DE_PEDIDOS>) {
+      const direccion = direccionDeCorte(corte);
+      const f = leerFiltrosDeIncidencias(Object.fromEntries(new URLSearchParams(direccion.split("?")[1])));
+      expect(f).toMatchObject({ corte, vista: corteConPeriodo(corte) ? "todas" : "atender" });
+      expect(`/admin-incidencias${direccionDeFiltros(f)}`).toBe(direccion);
+    }
+    for (const malo of ["ayer", "toString", "__proto__", ""]) expect(leerFiltrosDeIncidencias({ corte: malo }).corte).toBeNull();
+  });
+
+  it("el periodo solo acompaña a un corte que lo usa, y solo los que se ofrecen", () => {
+    const leer = (direccion: string) => leerFiltrosDeIncidencias(Object.fromEntries(new URLSearchParams(direccion.split("?")[1])));
+    expect(direccionDeCorte("cerrados", 12)).toBe("/admin-incidencias?vista=todas&corte=cerrados&semanas=12");
+    expect(leer(direccionDeCorte("cerrados", 12)).semanas).toBe(12);
+    expect(`/admin-incidencias${direccionDeFiltros(leer(direccionDeCorte("tarde", 26)))}`).toBe(direccionDeCorte("tarde", 26));
+    for (const malo of ["1", "7", "-4", "abc", "9999"]) expect(leer(`?corte=cerrados&semanas=${malo}`).semanas).toBeUndefined();
+    expect(leer("?corte=vencidos&semanas=4").semanas).toBeUndefined();
+  });
+
+  it("cliente: un uuid o «sin»; lo demás se ignora", () => {
+    expect(leerFiltrosDeIncidencias({ cliente: "sin" }).cliente).toBe("sin");
+    expect(leerFiltrosDeIncidencias({ cliente: "Acme" }).cliente).toBeUndefined();
   });
 
   it("los días se cuentan en hora de Jalisco", () => {

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, CalendarPlus, Loader2, Plus, Send, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Loader2, Plus, Send, X } from "lucide-react";
 
 import { CLASE_CAMPO, ICONO_MODALIDAD } from "@/components/citas/PiezasDeCita";
 import { avisar } from "@/lib/avisos";
@@ -21,7 +21,7 @@ import {
 import { celebrar } from "@/lib/celebraciones";
 import { nuevaClave } from "@/lib/cola-de-envios";
 
-const ETIQUETA = "block text-xs font-extrabold uppercase tracking-wider text-bam-petrol mb-1.5";
+const ETIQUETA = "block text-xs font-bold text-bam-petrol mb-1.5";
 const CAMPO_CORTO =
   "w-full min-h-[44px] px-3 rounded-xl border border-bam-line bg-bam-paper/60 focus:bg-white focus:border-bam-petrol text-sm font-semibold text-bam-petrol outline-none";
 
@@ -109,18 +109,13 @@ export function NuevaCitaClient({
 
   return (
     <div className="workspace-page max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
-      <Link href="/mis-citas" className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimson min-h-[44px]">
+      <Link href="/mis-citas" className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimsonDark min-h-[44px]">
         <ArrowLeft size={16} aria-hidden="true" /> Volver a Mis citas
       </Link>
 
-      <header className="workspace-hero rounded-3xl p-6 flex items-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-white/10 border border-[#FBBF48]/40 text-[#FBBF48] flex items-center justify-center shrink-0">
-          <CalendarPlus size={24} aria-hidden="true" />
-        </div>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Pedir una cita</h1>
-          <p className="text-sm text-[#EAE2B7] mt-0.5">Dinos de qué quieres hablar y cuándo te queda. BAM te confirma el horario.</p>
-        </div>
+      <header className="nx-encabezado">
+        <h1 className="sr-only">Pedir una cita</h1>
+        <p className="nx-encabezado__texto">Dinos de qué quieres hablar y cuándo te queda. BAM te confirma el horario.</p>
       </header>
 
       <form onSubmit={(e) => void enviar(e)} className="bg-white rounded-3xl border border-bam-line p-5 sm:p-7 shadow-sm space-y-6">
@@ -160,11 +155,11 @@ export function NuevaCitaClient({
                   type="button"
                   aria-pressed={activo}
                   onClick={() => setModalidad(m)}
-                  className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                    activo ? "bg-[#FAF5E8] border-bam-petrol ring-1 ring-bam-petrol shadow-sm" : "bg-bam-paper/60 border-bam-line hover:bg-bam-paper"
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    activo ? "bg-realce border-bam-petrol ring-1 ring-bam-petrol shadow-sm" : "bg-bam-paper/60 border-bam-line hover:bg-bam-paper"
                   }`}
                 >
-                  <span className="flex items-center gap-2 font-extrabold text-sm text-bam-petrol">
+                  <span className="flex items-center gap-2 font-bold text-sm text-bam-petrol">
                     <Icono size={16} aria-hidden="true" /> {MODALIDADES_CITA[m].etiqueta}
                   </span>
                   <span className="block text-xs text-slate-600 mt-1 leading-snug">{MODALIDADES_CITA[m].ayuda}</span>
@@ -175,7 +170,7 @@ export function NuevaCitaClient({
           {modalidad === "llamada" && !tieneTelefono ? (
             <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
               Tu perfil no tiene teléfono.{" "}
-              <Link href="/perfil" className="font-extrabold underline underline-offset-2">
+              <Link href="/perfil" className="font-bold underline underline-offset-2">
                 Agrégalo en Mi perfil
               </Link>{" "}
               para que BAM pueda llamarte.
@@ -256,7 +251,7 @@ export function NuevaCitaClient({
                 type="button"
                 aria-pressed={duracion === d}
                 onClick={() => setDuracion(d)}
-                className={`min-h-[44px] px-3 rounded-xl border text-sm font-extrabold cursor-pointer transition-all ${
+                className={`min-h-[44px] px-3 rounded-xl border text-sm font-bold cursor-pointer transition-all ${
                   duracion === d ? "bg-bam-night text-white border-bam-night" : "bg-white text-bam-petrol border-bam-line hover:bg-bam-paper"
                 }`}
               >
@@ -293,7 +288,7 @@ export function NuevaCitaClient({
           <button
             type="submit"
             disabled={enviando}
-            className="min-h-[48px] px-6 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
+            className="min-h-[48px] px-6 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
           >
             {enviando ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
             {enviando ? "Enviando…" : "Pedir la cita"}

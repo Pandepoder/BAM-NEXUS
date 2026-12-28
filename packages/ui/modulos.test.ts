@@ -15,7 +15,6 @@ describe("registro de módulos de BAM NEXUS", () => {
       expect(modulo.acento).toMatch(/^#[0-9A-F]{6}$/);
       expect(modulo.pantallas.length).toBeGreaterThan(0);
       expect(modulo.nombre.trim()).not.toBe("");
-      expect(modulo.descripcion.trim()).not.toBe("");
     }
   });
 

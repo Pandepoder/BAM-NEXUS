@@ -26,7 +26,7 @@ export default async function NuevaCitaPage({ searchParams }: { searchParams: Pr
       .where(eq(schema.userProfiles.id, session.userId))
       .limit(1)
   ]);
-  // Desde la ficha de un pedido («Agendar una reunión sobre este pedido»): ya elegido, si es uno suyo y abierto.
+  // Desde la ficha de un pedido («Agendar reunión»): ya elegido, si es uno suyo y abierto.
   const pedido = primero(parametros.ticket);
   const pedidoInicial = pedido && pedidos.some((p) => p.id === pedido) ? pedido : "";
   const ahora = Date.now();

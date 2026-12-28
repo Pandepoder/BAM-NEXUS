@@ -18,7 +18,7 @@ export default function TerminosPage() {
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-bam-petrol">Términos y Condiciones de Uso</h1>
               </div>
             </div>
-            <img src={MARCA.monograma.color} alt={MARCA.firma} width={40} height={40} className="h-10 w-10 object-contain shrink-0" />
+            <img src={MARCA.monograma.color} alt={MARCA.firma} width={56} height={56} className="h-14 w-14 object-contain shrink-0" />
           </div>
 
           <div className="max-w-none text-slate-600 space-y-6 text-sm sm:text-base leading-relaxed">
@@ -50,7 +50,7 @@ export default function TerminosPage() {
               <p>
                 El tratamiento de la información de clientes y colaboradores se rige por las políticas de seguridad de {MARCA.firma}.
                 Al utilizar el Sistema, usted acepta cumplir íntegramente con nuestra{" "}
-                <Link href="/privacidad" className="text-bam-crimson font-bold hover:underline">
+                <Link href="/privacidad" className="text-bam-crimsonDark font-bold hover:underline">
                   Política de Privacidad
                 </Link>
                 .

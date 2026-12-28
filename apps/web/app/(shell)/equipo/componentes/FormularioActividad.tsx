@@ -5,6 +5,7 @@ import { CalendarClock, CheckCircle2, ExternalLink, History, Loader2, X } from "
 
 import { aValorLocal, CLAVES_RESULTADO, proximaHoraLocal, RESULTADOS_ACTIVIDAD } from "@/lib/actividades";
 import type { ActividadItem, OpcionSelector } from "@/lib/bitacora-tipos";
+import { GuardaFoco } from "@tonala/ui";
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
 import { celebrar } from "@/lib/celebraciones";
 import { enviarOEncolar, nuevaClave, TEXTO_DE_ESPERA } from "@/lib/cola-de-envios";
@@ -69,7 +70,7 @@ function estadoInicial(responsableId: string, modo: "programar" | "registrar" = 
 
 const clase = (invalido: boolean) =>
   `w-full p-2.5 bg-white border rounded-xl text-sm font-semibold text-gray-900 focus:ring-2 focus:ring-blue-500 outline-none ${invalido ? "border-red-400" : "border-gray-200"}`;
-const etiquetaClase = "block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1";
+const etiquetaClase = "block text-xs font-bold text-gray-700 mb-1";
 
 export function FormularioActividad({
   abierto, onCerrar, onGuardada, usuarios, usuarioActualId, puedeAsignar, esAdmin, plantilla = null
@@ -129,15 +130,6 @@ export function FormularioActividad({
     if (capturado(f) !== capturadoAlAbrir.current && !window.confirm("¿Cerrar sin guardar? Lo que capturaste se perderá.")) return;
     onCerrar();
   };
-  const cerrarRef = useRef(cerrarConCuidado);
-  cerrarRef.current = cerrarConCuidado;
-
-  useEffect(() => {
-    if (!abierto) return;
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === "Escape") cerrarRef.current(); };
-    document.addEventListener("keydown", alTeclear);
-    return () => document.removeEventListener("keydown", alTeclear);
-  }, [abierto]);
 
   useEffect(() => {
     if (Object.keys(errores).length === 0) return;
@@ -260,12 +252,13 @@ export function FormularioActividad({
         onSubmit={(e) => { e.preventDefault(); void guardar(false); }}
         className="bg-white w-full sm:max-w-2xl max-h-[94dvh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
       >
+        <GuardaFoco alCerrar={cerrarConCuidado} />
         <div className="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-blue-900 to-indigo-900 text-white shrink-0">
           <div>
-            <h2 id="titulo-formulario" className="text-base font-extrabold">{f.modo === "programar" ? "Programar actividad" : "Registrar lo que ya ocurrió"}</h2>
-            <p className="text-[11px] text-blue-100">Lo esencial arriba; el resto, en «Más detalles».</p>
+            <h2 id="titulo-formulario" className="text-base font-bold">{f.modo === "programar" ? "Programar actividad" : "Registrar lo que ya ocurrió"}</h2>
+            <p className="text-xs text-blue-100">Lo esencial arriba; el resto, en «Más detalles».</p>
           </div>
-          <button type="button" onClick={cerrarConCuidado} disabled={guardando} aria-label="Cerrar" className="w-11 h-11 -mr-2 grid place-items-center rounded-xl hover:bg-white/15 cursor-pointer"><X size={20} /></button>
+          <button type="button" onClick={cerrarConCuidado} disabled={guardando} aria-label="Cerrar" className="w-11 h-11 -mr-2 grid place-items-center rounded-xl hover:bg-luz/15 cursor-pointer"><X size={20} /></button>
         </div>
 
         <div className="overflow-y-auto px-5 py-4 space-y-4 flex-1">
@@ -274,7 +267,7 @@ export function FormularioActividad({
             {([["programar", "Programar", CalendarClock], ["registrar", "Ya ocurrió", History]] as const).map(([valor, texto, Icono]) => (
               <button key={valor} type="button" role="radio" aria-checked={f.modo === valor}
                 onClick={() => setF((prev) => ({ ...prev, modo: valor, fecha: valor === "registrar" ? aValorLocal(new Date()) : proximaHoraLocal(60) }))}
-                className={`py-2 rounded-lg text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer ${f.modo === valor ? "bg-white text-blue-900 shadow" : "text-gray-600"}`}>
+                className={`py-2 rounded-lg text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${f.modo === valor ? "bg-white text-blue-900 shadow" : "text-gray-600"}`}>
                 <Icono size={14} aria-hidden="true" /> {texto}
               </button>
             ))}
@@ -301,7 +294,7 @@ export function FormularioActividad({
               onChange={(e) => { setF((prev) => ({ ...prev, titulo: e.target.value, tituloEditado: e.target.value !== "" })); setErrores((x) => { const { title: _t, ...r } = x; return r; }); }}
               className={clase(Boolean(err("title")))} />
             {err("title") && <p id="af-titulo-error" role="alert" className="mt-1 text-xs font-bold text-red-600">{err("title")}</p>}
-            {!f.tituloEditado && tituloSugerido && <p className="mt-1 text-[11px] text-gray-500">Título sugerido; escribe el tuyo para cambiarlo.</p>}
+            {!f.tituloEditado && tituloSugerido && <p className="mt-1 text-xs text-gray-500">Título sugerido; escribe el tuyo para cambiarlo.</p>}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -332,13 +325,13 @@ export function FormularioActividad({
           {/* Resultado, solo si ya ocurrió */}
           {f.modo === "registrar" && (
             <fieldset className="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
-              <legend className="px-1 text-xs font-extrabold uppercase tracking-wider text-emerald-800">Cómo salió</legend>
+              <legend className="px-1 text-xs font-bold text-emerald-800">Cómo salió</legend>
               <div>
                 <label htmlFor="af-resultado" className={etiquetaClase}>Resultado <span aria-hidden="true">*</span></label>
                 <select id="af-resultado" value={f.outcome} onChange={(e) => poner("outcome", e.target.value, "resultado")} className={clase(Boolean(err("resultado")))}>
                   {CLAVES_RESULTADO.map((k) => <option key={k} value={k}>{RESULTADOS_ACTIVIDAD[k]!.label}</option>)}
                 </select>
-                <p className="mt-1 text-[11px] text-gray-600">{RESULTADOS_ACTIVIDAD[f.outcome]?.ayuda}</p>
+                <p className="mt-1 text-xs text-gray-600">{RESULTADOS_ACTIVIDAD[f.outcome]?.ayuda}</p>
                 {err("resultado") && <p role="alert" className="mt-1 text-xs font-bold text-red-600">{err("resultado")}</p>}
               </div>
               <div>
@@ -349,14 +342,14 @@ export function FormularioActividad({
                 {err("conclusion") && <p role="alert" className="mt-1 text-xs font-bold text-red-600">{err("conclusion")}</p>}
               </div>
               {RESULTADOS_ACTIVIDAD[f.outcome]?.requiereSeguimiento && (
-                <p className="text-[11px] font-semibold text-amber-800">Al guardar podrás dejar el seguimiento desde la ficha de la actividad.</p>
+                <p className="text-xs font-semibold text-amber-800">Al guardar podrás dejar el seguimiento desde la ficha de la actividad.</p>
               )}
             </fieldset>
           )}
 
           {/* Detalles */}
           <details className="group rounded-2xl border border-gray-200">
-            <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-gray-800 list-none flex items-center justify-between">
+            <summary className="cursor-pointer select-none px-4 py-3 text-sm font-bold text-gray-800 list-none flex items-center justify-between">
               Más detalles <span className="text-xs font-semibold text-gray-500">contacto, asistentes, etiquetas, notas y evidencias</span>
             </summary>
             <div className="px-4 pb-4 pt-1 space-y-4">
@@ -367,10 +360,10 @@ export function FormularioActividad({
                   vacio="No hay contactos con ese nombre."
                   ayuda="Vincula a la persona con la que trabajaste."
                 />
-                <a href="/crm/nuevo" target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-700 hover:underline">
+                <a href="/crm/nuevo" target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
                   ¿No está? Registrar contacto nuevo <ExternalLink size={11} aria-hidden="true" />
                 </a>
-                <span className="text-[11px] text-gray-500"> (se abre aparte; tu captura se conserva).</span>
+                <span className="text-xs text-gray-500"> (se abre aparte; tu captura se conserva).</span>
               </div>
               <div>
                 <label htmlFor="af-asist" className={etiquetaClase}>Asistentes estimados</label>
@@ -396,10 +389,10 @@ export function FormularioActividad({
         {/* Acciones siempre visibles, también en móvil */}
         <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <button type="button" onClick={cerrarConCuidado} disabled={guardando} className="min-h-[48px] px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold cursor-pointer">Cancelar</button>
-          <button type="button" onClick={() => void guardar(true)} disabled={guardando} className="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-sm font-extrabold cursor-pointer inline-flex items-center justify-center gap-2">
+          <button type="button" onClick={() => void guardar(true)} disabled={guardando} className="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2">
             {guardando && agregarOtra && <Loader2 size={14} className="animate-spin" />} Guardar y agregar otra
           </button>
-          <button type="submit" disabled={guardando} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-extrabold shadow-md cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-70">
+          <button type="submit" disabled={guardando} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold shadow-md cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-70">
             {guardando && !agregarOtra && <Loader2 size={14} className="animate-spin" />} {guardando ? "Guardando…" : "Guardar"}
           </button>
         </div>

@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { Users, Plus, X, Edit, Trash, ArrowRight, User, Search, ChevronRight, LayoutGrid, Columns3 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { GuardaFoco } from "@tonala/ui";
 import Link from "next/link";
+import { Boton } from "@/components/ui/Boton";
+import { Vacio } from "@/components/ui/EstadosDeBloque";
+import { Segmentado } from "@/components/ui/Segmentado";
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
 import type { Tablero } from "@/lib/integrantes-equipo";
 import TableroEquipos from "./TableroEquipos";
@@ -161,32 +165,23 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-gray-100 pb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-black uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-md">
-              Estructura y redes de trabajo
-            </span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-blue-950 tracking-tight">Equipos y redes</h1>
-          <p className="text-gray-500 mt-1">
+          <h1 className="sr-only">Equipos y redes</h1>
+          <p className="nx-encabezado__texto">
             Cada usuario cuenta con su propio equipo y concentra los contactos que da de alta en campo.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {hayTablero && (
-            <div className="flex bg-slate-100 rounded-xl p-1" role="group" aria-label="Vista">
-              {([["tarjetas", "Tarjetas", LayoutGrid], ["tablero", "Tablero", Columns3]] as const).map(([clave, etiqueta, Icono]) => (
-                <button
-                  key={clave}
-                  type="button"
-                  onClick={() => cambiarVista(clave)}
-                  aria-pressed={vista === clave}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-all ${vista === clave ? "bg-white text-blue-800 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
-                >
-                  <Icono size={15} /> {etiqueta}
-                </button>
-              ))}
-            </div>
+            <Segmentado
+              etiqueta="Vista"
+              valor={vista}
+              onCambio={cambiarVista}
+              opciones={[
+                { clave: "tarjetas", texto: "Tarjetas", icono: <LayoutGrid size={15} aria-hidden="true" /> },
+                { clave: "tablero", texto: "Tablero", icono: <Columns3 size={15} aria-hidden="true" /> }
+              ]}
+            />
           )}
           {puedeCrear && (
             <button
@@ -210,6 +205,7 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
           <input
             type="text"
             placeholder="Buscar por nombre de equipo o líder…"
+            aria-label="Buscar equipo por nombre o líder"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
@@ -222,23 +218,12 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
 
       {/* TEAMS GRID */}
       {filteredTeams.length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-3xl p-12 text-center shadow-sm">
-          <div className="w-16 h-16 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Users size={32} />
-          </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">No se encontraron equipos</h2>
-          <p className="text-gray-500 max-w-sm mx-auto mb-6 text-sm">
-            {searchTerm ? "No hay equipos que coincidan con tu búsqueda." : "No hay equipos configurados en este momento."}
-          </p>
-          {puedeCrear && (
-            <button
-              onClick={openCreateModal}
-              className="px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all text-sm"
-            >
-              Crear Primer Equipo
-            </button>
-          )}
-        </div>
+        <Vacio
+          icono={Users}
+          titulo="No se encontraron equipos"
+          texto={searchTerm ? "No hay equipos que coincidan con tu búsqueda." : "No hay equipos configurados en este momento."}
+          accion={puedeCrear ? <Boton onClick={openCreateModal} icono={<Plus size={16} aria-hidden="true" />}>Crear primer equipo</Boton> : undefined}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredTeams.map((t) => (
@@ -259,7 +244,7 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
                     <div className="min-w-0">
                       <h3 className="text-base font-bold text-gray-900 leading-snug">{t.name}</h3>
                       {t.isMyTeam && (
-                        <span className="inline-block mt-1 bg-blue-100 text-blue-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                        <span className="inline-block mt-1 bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded-full ">
                           Mi equipo
                         </span>
                       )}
@@ -302,7 +287,7 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
                       <User size={14} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Líder Responsable</div>
+                      <div className="text-xs font-bold text-gray-400">Líder Responsable</div>
                       <div className="text-xs font-bold text-gray-900 group-hover:text-blue-700 truncate transition-colors flex items-center gap-1">
                         <span>{t.leaderName || "Sin líder"}</span>
                         <ChevronRight size={12} className="opacity-0 group-hover:opacity-100 text-blue-600 transition-opacity" />
@@ -315,7 +300,7 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
                       <User size={14} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Líder Responsable</div>
+                      <div className="text-xs font-bold text-gray-400">Líder Responsable</div>
                       <div className="text-xs font-bold text-gray-400 truncate">Sin líder asignado</div>
                     </div>
                   </div>
@@ -324,13 +309,13 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
                 {/* STATS BADGES */}
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <div className="bg-indigo-50/60 rounded-xl p-2.5 text-center border border-indigo-100/50">
-                    <div className="text-lg font-black text-indigo-900">{t.membersCount ?? 1}</div>
-                    <div className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">Integrantes</div>
+                    <div className="text-lg font-bold text-indigo-900">{t.membersCount ?? 1}</div>
+                    <div className="text-xs text-indigo-700 leading-tight">Integrantes</div>
                   </div>
 
                   <div className="bg-emerald-50/60 rounded-xl p-2.5 text-center border border-emerald-100/50">
-                    <div className="text-lg font-black text-emerald-900">{t.contactsCount ?? 0}</div>
-                    <div className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Contactos en su red</div>
+                    <div className="text-lg font-bold text-emerald-900">{t.contactsCount ?? 0}</div>
+                    <div className="text-xs text-emerald-700 leading-tight">Contactos en su red</div>
                   </div>
                 </div>
               </div>
@@ -357,10 +342,11 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
       {/* CREATE / EDIT MODAL */}
       {showModal && (
         <div className="fixed inset-0 bg-gray-950/60 backdrop-blur-sm z-[110] flex items-center justify-center p-3 sm:p-4 animate-in fade-in" onClick={() => setShowModal(false)}>
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-equipo" className="bg-white rounded-3xl w-full max-w-lg shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+            <GuardaFoco alCerrar={() => setShowModal(false)} />
             <div className="px-5 sm:px-6 py-4 bg-gradient-to-r from-blue-900 to-indigo-900 text-white flex justify-between items-center shrink-0">
               <div>
-                <h2 className="text-base sm:text-lg font-bold">
+                <h2 id="titulo-equipo" className="text-base sm:text-lg font-bold">
                   {editingId ? "Editar equipo" : "Crear Nuevo Equipo"}
                 </h2>
                 <p className="text-xs text-blue-200 mt-0.5">
@@ -370,7 +356,7 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
               <button 
                 type="button"
                 onClick={() => setShowModal(false)} 
-                className="w-11 h-11 shrink-0 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 shrink-0 rounded-full bg-luz/10 hover:bg-luz/20 text-white flex items-center justify-center transition-colors cursor-pointer"
                 title="Cerrar ventana"
               >
                 <X size={18} />
@@ -379,13 +365,14 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
 
             <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 pb-16">
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-gray-700 mb-1">
                   Nombre del Equipo / Red *
                 </label>
                 <input
                   type="text"
                   required
                   placeholder="Ej. Diseño · Equipo creativo"
+                  aria-label="Nombre del equipo o red"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none shadow-sm"
@@ -394,7 +381,7 @@ export default function TeamsClient({ teams, users, puedeCrear = false, currentU
 
               <div>
                 <PredictiveCombobox
-                  label="Líder del Equipo *"
+                  label="Líder del equipo"
                   required
                   allowCustom={false}
                   placeholder="Seleccionar usuario líder..."

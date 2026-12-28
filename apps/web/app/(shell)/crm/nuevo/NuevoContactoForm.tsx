@@ -9,6 +9,7 @@ import {
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
 import { celebrar } from "@/lib/celebraciones";
 import { enviarOEncolar, nuevaClave, TEXTO_DE_ESPERA } from "@/lib/cola-de-envios";
+import { comoDesplazar } from "@/lib/desplazar";
 import { ETIQUETAS_ORIGEN, ORIGENES_DEL_ALTA } from "@/lib/origenes-contacto";
 
 /**
@@ -119,25 +120,25 @@ export default function NuevoContactoForm({
       // Un reintento que el servidor reconoce (`repetido`) es el mismo ciudadano: no se celebra dos veces.
       if (!r.datos.repetido) celebrar({ tipo: "registro", titulo: "Contacto registrado" });
       router.refresh();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: comoDesplazar() });
       return;
     }
     if (r.estado === "encolado") {
       setEnEspera(TEXTO_DE_ESPERA[r.motivo]);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: comoDesplazar() });
       return;
     }
     if (r.estado === "rechazado" && r.codigo === "telefono_repetido") {
       const id = r.datos.contactoExistenteId;
       setTelefonoRepetido({ mensaje: r.error, contactoId: typeof id === "string" ? id : null });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: comoDesplazar() });
       return;
     }
     setError(r.error);
     // El foco va al campo que el servidor señaló, si está a la vista en el formulario.
     const campo = r.estado === "rechazado" && r.campo ? formulario.current?.querySelector<HTMLElement>(`[name="${r.campo}"]`) : null;
     if (campo && campo.getAttribute("type") !== "hidden") campo.focus();
-    else window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo({ top: 0, behavior: comoDesplazar() });
   }
 
   /** Formulario nuevo y vacío. Con `conservarCiudad`, la ciudad se queda: el siguiente suele ser de la misma. */
@@ -177,7 +178,7 @@ export default function NuevoContactoForm({
           <div className="flex items-start gap-3">
             <CheckCircle2 size={30} className="shrink-0 text-emerald-600" aria-hidden="true" />
             <div className="space-y-1">
-              <h1 className="text-xl font-black">¡Listo! {listo.nombre} quedó registrado.</h1>
+              <h1 className="text-xl font-bold">¡Listo! {listo.nombre} quedó registrado.</h1>
               <p className="text-sm font-semibold text-emerald-900">
                 Ya aparece en el Directorio. ¿Registras otro? La ciudad se queda puesta.
               </p>
@@ -187,7 +188,7 @@ export default function NuevoContactoForm({
             <button
               type="button"
               onClick={() => registrarOtro(true)}
-              className="min-h-[52px] px-5 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[52px] px-5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-base inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <UserPlus size={20} aria-hidden="true" /> Registrar otro contacto
             </button>
@@ -221,13 +222,13 @@ export default function NuevoContactoForm({
           <div className="flex items-start gap-3">
             <CloudOff size={22} className="shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <h1 className="text-lg font-black">El registro está a salvo</h1>
+              <h1 className="text-lg font-bold">El registro está a salvo</h1>
               <p className="text-sm font-semibold">{enEspera}</p>
               <p className="text-xs font-medium">Puedes seguir registrando: el aviso de arriba dice cuándo se envió.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => registrarOtro(true)} className="px-5 py-3 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm cursor-pointer">Registrar a un vecino</button>
+            <button type="button" onClick={() => registrarOtro(true)} className="px-5 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm cursor-pointer">Registrar a un vecino</button>
             <Link href="/crm/contacts" className="px-5 py-3 rounded-2xl border border-amber-300 bg-white text-amber-900 font-bold text-sm">Ir al directorio</Link>
           </div>
         </div>
@@ -238,7 +239,7 @@ export default function NuevoContactoForm({
   return (
     <div className="workspace-page citizen-page p-4 md:p-6 max-w-5xl mx-auto space-y-6">
       {/* HEADER */}
-      <div className="workspace-hero flex items-center justify-between">
+      <header className="nx-encabezado">
         <div className="flex items-center gap-3">
           <Link
             href="/crm/contacts"
@@ -248,11 +249,11 @@ export default function NuevoContactoForm({
             <ArrowLeft size={18} />
           </Link>
           <div>
-            <h1 className="text-xl md:text-2xl font-black text-gray-950 tracking-tight">Registrar contacto</h1>
-            <p className="text-xs text-gray-600 font-medium">Solo lo marcado con * es obligatorio. Clientes, prospectos y aliados de BAM en un solo directorio.</p>
+            <h1 className="sr-only">Registrar contacto</h1>
+            <p className="nx-encabezado__texto">Solo lo marcado con * es obligatorio. Clientes, prospectos y aliados de BAM en un solo directorio.</p>
           </div>
         </div>
-      </div>
+      </header>
 
       <form key={version} ref={formulario} onSubmit={guardar} className="space-y-6">
         {telefonoRepetido && (
@@ -263,7 +264,7 @@ export default function NuevoContactoForm({
             </div>
             <div className="flex flex-wrap gap-2">
               {telefonoRepetido.contactoId && (
-                <Link href={`/crm/contacts/${telefonoRepetido.contactoId}`} target="_blank" className="px-4 py-2 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-extrabold">
+                <Link href={`/crm/contacts/${telefonoRepetido.contactoId}`} target="_blank" className="px-4 py-2 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-bold">
                   Ver la ficha que ya existe
                 </Link>
               )}
@@ -274,7 +275,7 @@ export default function NuevoContactoForm({
                   confirmarTelefono.current = true;
                   formulario.current?.requestSubmit();
                 }}
-                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 Es otra persona: guardar
               </button>
@@ -293,12 +294,12 @@ export default function NuevoContactoForm({
         <section className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
             <User className="text-blue-600" size={18} />
-            <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">1. Datos del contacto</h2>
+            <h2 className="text-sm font-bold text-gray-900 ">1. Datos del contacto</h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="citizen-firstName" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Nombre(s) *</label>
+              <label htmlFor="citizen-firstName" className="block text-xs font-bold text-gray-700 mb-1">Nombre(s) *</label>
               <input id="citizen-firstName"
                 type="text"
                 name="firstName" autoComplete="off"
@@ -309,7 +310,7 @@ export default function NuevoContactoForm({
             </div>
 
             <div>
-              <label htmlFor="citizen-lastName" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Primer Apellido *</label>
+              <label htmlFor="citizen-lastName" className="block text-xs font-bold text-gray-700 mb-1">Primer Apellido *</label>
               <input id="citizen-lastName"
                 type="text"
                 name="lastName" autoComplete="off"
@@ -320,7 +321,7 @@ export default function NuevoContactoForm({
             </div>
 
             <div>
-              <label htmlFor="citizen-maternalLastName" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Segundo Apellido</label>
+              <label htmlFor="citizen-maternalLastName" className="block text-xs font-bold text-gray-700 mb-1">Segundo Apellido</label>
               <input id="citizen-maternalLastName"
                 type="text"
                 name="maternalLastName"
@@ -330,7 +331,7 @@ export default function NuevoContactoForm({
             </div>
 
             <div>
-              <label htmlFor="citizen-phone" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Teléfono</label>
+              <label htmlFor="citizen-phone" className="block text-xs font-bold text-gray-700 mb-1">Teléfono</label>
               <input id="citizen-phone"
                 type="tel"
                 name="phone" autoComplete="off" inputMode="tel"
@@ -346,14 +347,14 @@ export default function NuevoContactoForm({
                 <p id="citizen-phone-aviso" role="status" className="mt-1.5 text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                   {avisoTelefono.mensaje}{" "}
                   {avisoTelefono.contactoId && (
-                    <Link href={`/crm/contacts/${avisoTelefono.contactoId}`} className="font-extrabold underline">Ver su ficha</Link>
+                    <Link href={`/crm/contacts/${avisoTelefono.contactoId}`} className="font-bold underline">Ver su ficha</Link>
                   )}
                 </p>
               )}
             </div>
 
             <div>
-              <label htmlFor="citizen-preferredContactMethod" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Medio Preferido</label>
+              <label htmlFor="citizen-preferredContactMethod" className="block text-xs font-bold text-gray-700 mb-1">Medio Preferido</label>
               <select id="citizen-preferredContactMethod"
                 name="preferredContactMethod"
                 defaultValue="whatsapp"
@@ -367,7 +368,7 @@ export default function NuevoContactoForm({
             </div>
 
             <div>
-              <label htmlFor="citizen-preferredContactTime" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Horario Preferido</label>
+              <label htmlFor="citizen-preferredContactTime" className="block text-xs font-bold text-gray-700 mb-1">Horario Preferido</label>
               <select id="citizen-preferredContactTime"
                 name="preferredContactTime"
                 defaultValue="indiferente"
@@ -381,7 +382,7 @@ export default function NuevoContactoForm({
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="citizen-email" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Correo electrónico</label>
+              <label htmlFor="citizen-email" className="block text-xs font-bold text-gray-700 mb-1">Correo electrónico</label>
               <input id="citizen-email"
                 type="email"
                 name="email" autoComplete="off"
@@ -394,7 +395,7 @@ export default function NuevoContactoForm({
 
           {/* CUMPLEAÑOS OBLIGATORIO DÍA Y MES */}
           <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-100 space-y-2">
-            <label className="block text-[11px] font-extrabold text-blue-950 uppercase flex items-center gap-1.5">
+            <label className="block text-xs font-bold text-blue-950 flex items-center gap-1.5">
               <Calendar size={13} className="text-blue-600" />
               <span>Fecha de Cumpleaños * (Día y Mes obligatorios)</span>
             </label>
@@ -424,6 +425,7 @@ export default function NuevoContactoForm({
               <input
                 type="number"
                 name="birthYear"
+                aria-label="Año de nacimiento"
                 placeholder="Año (Opcional)"
                 className="p-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-800 outline-none"
               />
@@ -435,12 +437,12 @@ export default function NuevoContactoForm({
         <section className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
             <HeartHandshake className="text-blue-600" size={18} />
-            <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">2. Origen y responsable</h2>
+            <h2 className="text-sm font-bold text-gray-900 ">2. Origen y responsable</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="citizen-origin" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Origen del Registro</label>
+              <label htmlFor="citizen-origin" className="block text-xs font-bold text-gray-700 mb-1">Origen del Registro</label>
               <select id="citizen-origin"
                 name="origin"
                 defaultValue="toca_toca"
@@ -453,7 +455,7 @@ export default function NuevoContactoForm({
             </div>
 
             <div>
-              <label htmlFor="citizen-firstContactDate" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Fecha de Primer Contacto</label>
+              <label htmlFor="citizen-firstContactDate" className="block text-xs font-bold text-gray-700 mb-1">Fecha de Primer Contacto</label>
               <input id="citizen-firstContactDate"
                 type="date"
                 name="firstContactDate"
@@ -481,12 +483,12 @@ export default function NuevoContactoForm({
         <section className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
             <MapPin className="text-blue-600" size={18} />
-            <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">3. Domicilio</h2>
+            <h2 className="text-sm font-bold text-gray-900 ">3. Domicilio</h2>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="citizen-address" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+              <label htmlFor="citizen-address" className="block text-xs font-bold text-gray-700 mb-1">
                 Dirección
               </label>
               <input id="citizen-address"
@@ -499,7 +501,7 @@ export default function NuevoContactoForm({
             </div>
 
             <div>
-              <label htmlFor="citizen-municipality" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+              <label htmlFor="citizen-municipality" className="block text-xs font-bold text-gray-700 mb-1">
                 Ciudad
               </label>
               <input
@@ -522,10 +524,10 @@ export default function NuevoContactoForm({
         <section className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
             <Briefcase className="text-bam-petrol" size={18} />
-            <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">4. Puesto u ocupación</h2>
+            <h2 className="text-sm font-bold text-gray-900 ">4. Puesto u ocupación</h2>
           </div>
           <div>
-            <label htmlFor="citizen-profession" className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Puesto, ocupación o giro</label>
+            <label htmlFor="citizen-profession" className="block text-xs font-bold text-gray-700 mb-1">Puesto, ocupación o giro</label>
             <input id="citizen-profession"
               type="text"
               name="profession"
@@ -543,12 +545,12 @@ export default function NuevoContactoForm({
         <section className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
             <MessageSquare className="text-blue-600" size={18} />
-            <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">5. Primera nota</h2>
+            <h2 className="text-sm font-bold text-gray-900 ">5. Primera nota</h2>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="citizen-initialNote" className="block text-[11px] font-extrabold text-gray-700 uppercase mb-1">Primera nota (no se podrá editar)</label>
+              <label htmlFor="citizen-initialNote" className="block text-xs font-bold text-gray-700 mb-1">Primera nota (no se podrá editar)</label>
               <textarea id="citizen-initialNote"
                 name="initialNote"
                 rows={2}
@@ -573,7 +575,7 @@ export default function NuevoContactoForm({
               if (escrito && !window.confirm("¿Salir sin guardar? Lo que capturaste se perderá.")) return;
               router.push("/crm/contacts");
             }}
-            className="min-h-[48px] px-5 py-3 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-bold text-sm shadow-sm transition-colors cursor-pointer"
+            className="min-h-[48px] px-5 py-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-bold text-sm shadow-sm transition-colors cursor-pointer"
           >
             Cancelar
           </button>

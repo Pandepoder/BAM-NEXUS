@@ -17,6 +17,8 @@ import {
   yaQuedoAtras
 } from "@/components/citas/PiezasDeCita";
 import { HojaInferior } from "@/components/HojaInferior";
+import { Vacio } from "@/components/ui/EstadosDeBloque";
+import { Segmentado } from "@/components/ui/Segmentado";
 import { avisar } from "@/lib/avisos";
 import {
   DURACIONES_CITA,
@@ -129,7 +131,7 @@ function HojaConfirmar({
             type="button"
             onClick={() => void enviar()}
             disabled={ocupado}
-            className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {ocupado ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
             {cambio ? "Guardar cambios" : "Confirmar cita"}
@@ -181,7 +183,7 @@ function HojaConfirmar({
                 type="button"
                 aria-pressed={duracion === d}
                 onClick={() => setDuracion(d)}
-                className={`min-h-[44px] px-2 rounded-xl border text-sm font-extrabold cursor-pointer ${
+                className={`min-h-[44px] px-2 rounded-xl border text-sm font-bold cursor-pointer ${
                   duracion === d ? "bg-bam-night text-white border-bam-night" : "bg-white text-bam-petrol border-bam-line hover:bg-bam-paper"
                 }`}
               >
@@ -260,7 +262,7 @@ function TarjetaCitaBam({
       </div>
 
       <div className="space-y-1">
-        <p className="text-sm font-extrabold text-bam-night flex flex-wrap items-center gap-x-2">
+        <p className="text-sm font-bold text-bam-night flex flex-wrap items-center gap-x-2">
           {cliente.nombre}
           {cliente.empresa ? (
             <span className="inline-flex items-center gap-1 text-xs font-bold text-bam-muted">
@@ -288,12 +290,12 @@ function TarjetaCitaBam({
 
       {cita.estado === "confirmada" && cita.atiende ? (
         <p className="text-sm text-bam-petrol">
-          La atiende <span className="font-extrabold">{cita.atiende.nombre}</span>.
+          La atiende <span className="font-bold">{cita.atiende.nombre}</span>.
         </p>
       ) : null}
       {cita.nota ? (
         <p className="text-sm text-bam-petrol bg-bam-paper border border-bam-line rounded-2xl p-3 whitespace-pre-line">
-          <span className="font-extrabold">Nota para el cliente: </span>
+          <span className="font-bold">Nota para el cliente: </span>
           {cita.nota}
         </p>
       ) : null}
@@ -310,7 +312,7 @@ function TarjetaCitaBam({
             <button
               type="button"
               onClick={() => onConfirmar(cita)}
-              className="min-h-[44px] px-4 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               Confirmar
             </button>
@@ -330,7 +332,7 @@ function TarjetaCitaBam({
           <button
             type="button"
             onClick={() => onCancelar(cita)}
-            className="min-h-[44px] px-4 rounded-xl text-sm font-bold text-bam-crimson hover:bg-red-50 inline-flex items-center justify-center cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl text-sm font-bold text-bam-crimsonDark hover:bg-red-50 inline-flex items-center justify-center cursor-pointer"
           >
             Cancelar la cita
           </button>
@@ -380,10 +382,9 @@ export function CitasClient({
 
   return (
     <div className="workspace-page max-w-4xl mx-auto p-4 sm:p-6 space-y-5">
-      <header className="workspace-hero rounded-3xl p-6 sm:p-8 space-y-2">
-        <p className="nx-kicker nx-kicker--claro">Equipo · BAM NEXUS</p>
-        <h1 className="text-3xl font-bold text-white leading-tight">Citas con clientes</h1>
-        <p className="text-[15px] text-[#C9D4DB] max-w-[60ch]">
+      <header className="nx-encabezado">
+        <h1 className="sr-only">Citas con clientes</h1>
+        <p className="nx-encabezado__texto">
           {coordina
             ? "Los clientes piden videollamadas, llamadas o reuniones en persona. Confírmalas con fecha, responsable y enlace, o diles que no se puede."
             : "Las citas de los pedidos que trabajas y las que atiendes. Puedes confirmarlas tú; administración y PM ven todas."}{" "}
@@ -391,34 +392,23 @@ export function CitasClient({
         </p>
       </header>
 
-      <div className="flex items-center gap-1.5 bg-white border border-bam-line p-1 rounded-2xl overflow-x-auto" role="group" aria-label="Qué citas ver">
-        {([
-          { id: "por-confirmar" as const, label: `Por confirmar (${grupos["por-confirmar"].length})` },
-          { id: "proximas" as const, label: `Próximas (${grupos.proximas.length})` },
-          { id: "anteriores" as const, label: `Anteriores (${grupos.anteriores.length})` }
-        ]).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={vista === item.id}
-            onClick={() => setVista(item.id)}
-            className={`min-h-[44px] px-4 rounded-xl text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
-              vista === item.id ? "bg-bam-night text-white shadow-sm" : "text-bam-muted hover:bg-bam-paper"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Segmentado
+        etiqueta="Qué citas ver"
+        valor={vista}
+        onCambio={setVista}
+        opciones={[
+          { clave: "por-confirmar", texto: "Por confirmar", cuenta: grupos["por-confirmar"].length },
+          { clave: "proximas", texto: "Próximas", cuenta: grupos.proximas.length },
+          { clave: "anteriores", texto: "Anteriores", cuenta: grupos.anteriores.length }
+        ]}
+      />
 
       {lista.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-bam-line p-8 text-center space-y-2">
-          <CalendarClock size={28} className="mx-auto text-bam-petrol" aria-hidden="true" />
-          <p className="text-base font-bold text-bam-night">
-            {vista === "por-confirmar" ? "No hay citas por confirmar." : vista === "proximas" ? "No hay citas próximas." : "Todavía no hay citas anteriores."}
-          </p>
-          <p className="text-sm text-bam-muted max-w-md mx-auto">Los clientes las piden desde «Mis citas» en su portal o desde la ficha de un pedido.</p>
-        </div>
+        <Vacio
+          icono={CalendarClock}
+          titulo={vista === "por-confirmar" ? "No hay citas por confirmar" : vista === "proximas" ? "No hay citas próximas" : "Todavía no hay citas anteriores"}
+          texto="Los clientes las piden desde «Mis citas» en su portal o desde la ficha de un pedido."
+        />
       ) : (
         <ul className="space-y-3">
           {(vista === "anteriores" ? lista.slice(0, 50) : lista).map((c) => (

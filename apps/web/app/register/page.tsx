@@ -27,7 +27,6 @@ export default async function RegisterPage({
       <section className="login-panel" aria-labelledby="registro-titulo">
         <div className="login-panel-interior">
           <FormularioRegistro token={token} invitacion={invitacion} />
-          <footer className="login-pie">BAM NEXUS <span>Existimos para servir, creamos para vivir.</span></footer>
         </div>
       </section>
     </main>

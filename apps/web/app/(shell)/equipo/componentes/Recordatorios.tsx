@@ -17,7 +17,7 @@ export function RecordatoriosAgenda({ datos, onAbrir }: { datos: Recordatorios; 
   return (
     <section aria-labelledby="recordatorios-titulo" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="recordatorios-titulo" className="text-sm font-extrabold text-amber-950 inline-flex items-center gap-2">
+        <h2 id="recordatorios-titulo" className="text-sm font-bold text-amber-950 inline-flex items-center gap-2">
           <Bell size={16} aria-hidden="true" /> Recordatorios
         </h2>
         <ActivarAvisos />
@@ -67,7 +67,7 @@ function Grupo({ titulo, icono, tono, items, resto, restoHref, onAbrir }: {
 }) {
   return (
     <div>
-      <p className={`text-xs font-extrabold inline-flex items-center gap-1.5 ${tono}`}>{icono} {titulo}</p>
+      <p className={`text-xs font-bold inline-flex items-center gap-1.5 ${tono}`}>{icono} {titulo}</p>
       <ul className="mt-1.5 space-y-1.5">
         {items.map((a) => (
           <li key={a.id}>
@@ -104,14 +104,14 @@ function ActivarAvisos() {
   if (permiso === null || permiso === "no-disponible") return null;
   if (permiso === "granted") {
     return (
-      <span className="text-[11px] font-bold text-emerald-800 inline-flex items-center gap-1">
+      <span className="text-xs font-bold text-emerald-800 inline-flex items-center gap-1">
         <BellRing size={13} aria-hidden="true" /> Te avisaremos {MINUTOS_DE_ANTICIPACION} min antes en este dispositivo
       </span>
     );
   }
   if (permiso === "denied") {
     return (
-      <span className="text-[11px] font-bold text-gray-600 inline-flex items-center gap-1" title="Actívalos desde los permisos del sitio en tu navegador.">
+      <span className="text-xs font-bold text-gray-600 inline-flex items-center gap-1" title="Actívalos desde los permisos del sitio en tu navegador.">
         <BellOff size={13} aria-hidden="true" /> Avisos bloqueados en este navegador
       </span>
     );
@@ -120,7 +120,7 @@ function ActivarAvisos() {
     <button
       type="button"
       onClick={async () => setPermiso((await activarAvisos()) ?? "no-disponible")}
-      className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-extrabold text-amber-900 hover:bg-amber-100 inline-flex items-center gap-1.5 cursor-pointer"
+      className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900 hover:bg-amber-100 inline-flex items-center gap-1.5 cursor-pointer"
     >
       <BellRing size={13} aria-hidden="true" /> Avisarme {MINUTOS_DE_ANTICIPACION} min antes
     </button>

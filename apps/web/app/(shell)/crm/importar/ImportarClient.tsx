@@ -4,6 +4,8 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, FileSpreadsheet, Loader2, Uploa
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 
+import { Vacio } from "@/components/ui/EstadosDeBloque";
+import { Segmentado } from "@/components/ui/Segmentado";
 import { avisar } from "@/lib/avisos";
 import { nuevaClave } from "@/lib/cola-de-envios";
 import {
@@ -164,7 +166,7 @@ export default function ImportarClient({ personas }: { personas: Persona[] }) {
         <Link href="/crm/contacts" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900">
           <ArrowLeft size={16} /> Directorio
         </Link>
-        <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Importar desde Excel</h1>
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">Importar desde Excel</h1>
         <p className="text-sm text-slate-600 mt-1">
           Sube una lista de personas y quedan en el Directorio. Primero te enseñamos qué pasará con cada renglón: nada se guarda hasta que lo confirmes.
         </p>
@@ -172,7 +174,7 @@ export default function ImportarClient({ personas }: { personas: Persona[] }) {
 
       {/* 1. Quién los atiende. Una sola sede (Fase 4): nadie elige oficina. */}
       <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-4">
-        <h2 className="font-black text-slate-900">1. ¿Quién los atiende?</h2>
+        <h2 className="font-bold text-slate-900">1. ¿Quién los atiende?</h2>
         <label className="block text-sm font-bold text-slate-700">
           Persona responsable <span className="font-medium text-slate-500">(opcional)</span>
           <select
@@ -194,14 +196,14 @@ export default function ImportarClient({ personas }: { personas: Persona[] }) {
 
       {/* 2. El archivo */}
       <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-3">
-        <h2 className="font-black text-slate-900">2. Elige el archivo</h2>
+        <h2 className="font-bold text-slate-900">2. Elige el archivo</h2>
         <p className="text-sm text-slate-700">
           Cada renglón necesita <strong>nombre</strong> y <strong>teléfono</strong> (10 dígitos) o <strong>correo</strong>: con uno basta. Si vienen,
           también se guardan apellidos, calle y número, ciudad, fecha de nacimiento y una nota.
         </p>
         <div className="flex flex-col sm:flex-row gap-2.5">
           <label
-            className={`min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 text-white text-sm font-extrabold shadow-md ${
+            className={`min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 text-white text-sm font-bold shadow-md ${
               leyendo || guardando ? "opacity-60 pointer-events-none" : "hover:bg-blue-700 cursor-pointer"
             }`}
           >
@@ -242,37 +244,26 @@ export default function ImportarClient({ personas }: { personas: Persona[] }) {
       {/* 3. La vista previa */}
       {revision && (
         <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-4">
-          <h2 className="font-black text-slate-900">3. Revisa antes de guardar</h2>
+          <h2 className="font-bold text-slate-900">3. Revisa antes de guardar</h2>
           <div className="grid grid-cols-3 gap-2 text-center">
             <Cifra valor={revision.resumen.listos} texto="listos para guardar" color="text-emerald-700 bg-emerald-50 border-emerald-200" />
             <Cifra valor={revision.resumen.repetidos} texto="repetidos" color="text-amber-800 bg-amber-50 border-amber-200" />
             <Cifra valor={revision.resumen.errores} texto="con error" color="text-red-700 bg-red-50 border-red-200" />
           </div>
 
-          <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Qué renglones ver">
-            {(
-              [
-                ["problemas", `Con problemas (${(revision.resumen.repetidos + revision.resumen.errores).toLocaleString("es-MX")})`],
-                ["listos", `Listos (${revision.resumen.listos.toLocaleString("es-MX")})`],
-                ["todos", "Todos"]
-              ] as const
-            ).map(([clave, texto]) => (
-              <button
-                key={clave}
-                type="button"
-                onClick={() => setVista(clave)}
-                aria-pressed={vista === clave}
-                className={`min-h-11 px-3 rounded-xl text-xs font-bold border ${
-                  vista === clave ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-                }`}
-              >
-                {texto}
-              </button>
-            ))}
-          </div>
+          <Segmentado
+            etiqueta="Qué renglones ver"
+            valor={vista}
+            onCambio={setVista}
+            opciones={[
+              { clave: "problemas", texto: "Con problemas", cuenta: revision.resumen.repetidos + revision.resumen.errores },
+              { clave: "listos", texto: "Listos", cuenta: revision.resumen.listos },
+              { clave: "todos", texto: "Todos" }
+            ]}
+          />
 
           {filas.length === 0 ? (
-            <p className="text-sm text-slate-500">{vista === "problemas" ? "Ningún renglón tiene problemas." : "No hay renglones aquí."}</p>
+            <Vacio compacto titulo={vista === "problemas" ? "Ningún renglón tiene problemas" : "No hay renglones aquí"} />
           ) : (
             <ul className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
               {filas.slice(0, MOSTRAR_A_LA_VEZ).map((r) => (
@@ -292,7 +283,7 @@ export default function ImportarClient({ personas }: { personas: Persona[] }) {
                 type="button"
                 onClick={() => void guardar()}
                 disabled={guardando || leyendo || listos.length === 0}
-                className="w-full sm:w-auto min-h-11 px-5 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-extrabold shadow-md"
+                className="w-full sm:w-auto min-h-11 px-5 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold shadow-md"
               >
                 {guardando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                 {guardando
@@ -311,7 +302,7 @@ export default function ImportarClient({ personas }: { personas: Persona[] }) {
 
       {guardado?.terminado && (
         <section className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 md:p-5 space-y-3">
-          <h2 className="flex items-center gap-2 font-black text-emerald-900">
+          <h2 className="flex items-center gap-2 font-bold text-emerald-900">
             <CheckCircle2 size={18} /> Se guardaron {plural(guardado.renglones.filter((g) => g.estado === "guardado").length, "persona", "personas")}
           </h2>
           {noGuardados.length > 0 && (
@@ -348,7 +339,7 @@ export default function ImportarClient({ personas }: { personas: Persona[] }) {
 function Cifra({ valor, texto, color }: { valor: number; texto: string; color: string }) {
   return (
     <div className={`rounded-xl border p-2.5 ${color}`}>
-      <p className="text-xl font-black">{valor.toLocaleString("es-MX")}</p>
+      <p className="text-xl font-bold">{valor.toLocaleString("es-MX")}</p>
       <p className="text-xs font-bold leading-tight">{texto}</p>
     </div>
   );

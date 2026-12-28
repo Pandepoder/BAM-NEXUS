@@ -35,22 +35,22 @@ function TarjetaCita({ cita, onCancelar }: { cita: CitaVista; onCancelar: (cita:
       ) : null}
       {cita.estado === "confirmada" && cita.atiende ? (
         <p className="text-sm text-bam-petrol">
-          Te atiende <span className="font-extrabold">{cita.atiende.nombre}</span>.
+          Te atiende <span className="font-bold">{cita.atiende.nombre}</span>.
         </p>
       ) : null}
       {cita.nota && cita.estado === "confirmada" ? (
         <p className="text-sm text-bam-petrol bg-bam-paper border border-bam-line rounded-2xl p-3 whitespace-pre-line">
-          <span className="font-extrabold">Nota de BAM: </span>
+          <span className="font-bold">Nota de BAM: </span>
           {cita.nota}
         </p>
       ) : null}
       {cita.estado === "rechazada" ? (
         <div className="text-sm text-bam-petrol bg-bam-paper border border-bam-line rounded-2xl p-3 space-y-2">
           <p>
-            <span className="font-extrabold">BAM no pudo en ese horario</span>
+            <span className="font-bold">BAM no pudo en ese horario</span>
             {cita.motivoCancelacion ? `: ${cita.motivoCancelacion}` : "."}
           </p>
-          <Link href="/mis-citas/nueva" className="inline-flex items-center gap-1.5 font-extrabold underline underline-offset-2 min-h-[44px]">
+          <Link href="/mis-citas/nueva" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-2 min-h-[44px]">
             Pedir otra fecha
           </Link>
         </div>
@@ -69,7 +69,7 @@ function TarjetaCita({ cita, onCancelar }: { cita: CitaVista; onCancelar: (cita:
           <button
             type="button"
             onClick={() => onCancelar(cita)}
-            className="min-h-[44px] px-4 rounded-xl text-sm font-bold text-bam-crimson hover:bg-red-50 inline-flex items-center justify-center cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl text-sm font-bold text-bam-crimsonDark hover:bg-red-50 inline-flex items-center justify-center cursor-pointer"
           >
             Cancelar la cita
           </button>
@@ -94,11 +94,10 @@ export function MisCitasClient({ citas, ahora }: { citas: CitaVista[]; ahora: st
 
   return (
     <div className="workspace-page max-w-3xl mx-auto p-4 sm:p-6 space-y-5">
-      <header className="workspace-hero rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <header className="nx-encabezado">
         <div className="space-y-2">
-          <p className="nx-kicker nx-kicker--claro">Tu portal · BAM NEXUS</p>
-          <h1 className="text-3xl font-bold text-white leading-tight">Mis citas</h1>
-          <p className="text-[15px] text-[#C9D4DB] max-w-[52ch]">
+          <h1 className="sr-only">Mis citas</h1>
+          <p className="nx-encabezado__texto">
             Pide una videollamada, una llamada o una reunión en persona con el equipo de BAM. Los horarios son del centro de México.
           </p>
         </div>

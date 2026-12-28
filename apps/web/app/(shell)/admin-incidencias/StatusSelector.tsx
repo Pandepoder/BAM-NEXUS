@@ -18,9 +18,9 @@ import { avisar } from "@/lib/avisos";
  */
 const SIGUIENTE: Record<string, { estado: string; texto: string; tono: string }> = {
   pendiente:           { estado: "active",      texto: "Aceptar",           tono: "#1C6B4D" },
-  active:              { estado: "in_progress", texto: "Empezar",           tono: "#0C3148" },
+  active:              { estado: "in_progress", texto: "Empezar",           tono: "var(--action-secondary)" },
   in_progress:         { estado: "en_revision", texto: "Enviar a revisión", tono: "#9F4C04" },
-  cambios_solicitados: { estado: "in_progress", texto: "Retomar",           tono: "#0C3148" },
+  cambios_solicitados: { estado: "in_progress", texto: "Retomar",           tono: "var(--action-secondary)" },
   en_revision:         { estado: "resolved",    texto: "Cerrar entregado",  tono: "#1C6B4D" }
 };
 
@@ -88,7 +88,7 @@ export function StatusSelector({
           onClick={() => cambiar(siguiente.estado)}
           disabled={ocupado}
           title={ESTADOS_INCIDENCIA[siguiente.estado]?.ayuda}
-          className="min-h-[44px] text-sm font-extrabold rounded-xl px-4 text-white disabled:opacity-50 cursor-pointer"
+          className="min-h-[44px] text-sm font-bold rounded-xl px-4 text-white disabled:opacity-50 cursor-pointer"
           style={{ background: siguiente.tono, transition: "transform .2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity .2s ease" }}
         >
           {siguiente.texto}
@@ -102,7 +102,7 @@ export function StatusSelector({
           disabled={ocupado}
           title={esperaAceptacion ? "Lo retiras mientras espera. Se guarda en el historial." : "Revisada y descartada. Se guarda en el historial."}
           className="min-h-[44px] text-sm font-bold rounded-xl px-4 disabled:opacity-50 cursor-pointer"
-          style={{ background: "#fff7ed", color: "#7c2d12", border: "1px solid #fed7aa" }}
+          style={{ background: "var(--status-warning-surface)", color: "var(--status-warning-text)", border: "1px solid var(--status-warning-border)" }}
         >
           {esperaAceptacion ? "Retirar" : "Rechazar"}
         </button>

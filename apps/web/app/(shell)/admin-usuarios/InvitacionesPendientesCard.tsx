@@ -31,11 +31,11 @@ export function InvitacionesPendientesCard({ invitaciones }: { invitaciones: Inv
     <section className="bg-white border border-bam-line rounded-2xl p-5 shadow-sm space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="p-2 rounded-xl bg-[#FEF6E4] text-bam-flameDark">
+          <span className="p-2 rounded-xl bg-realce text-bam-flameDark">
             <Link2 size={18} />
           </span>
           <div>
-            <h2 className="text-base font-extrabold text-bam-petrol">
+            <h2 className="text-base font-bold text-bam-petrol">
               Invitaciones vigentes ({invitaciones.length})
             </h2>
             <p className="text-xs text-slate-500">
@@ -51,11 +51,11 @@ export function InvitacionesPendientesCard({ invitaciones }: { invitaciones: Inv
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-bold text-sm text-bam-petrol truncate">{inv.displayName}</p>
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#EFF4F7] text-bam-petrol border border-[#B5CEDC]">
+                <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-bam-petrol border border-blue-200">
                   {inv.roleName}
                 </span>
                 {inv.companyName ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-bam-paper text-slate-700 border border-bam-line">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-bam-paper text-slate-700 border border-bam-line">
                     <Building2 size={11} /> {inv.companyName}
                   </span>
                 ) : null}

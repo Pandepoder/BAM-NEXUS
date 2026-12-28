@@ -15,7 +15,7 @@ export default function NotFound() {
         className="w-full max-w-lg rounded-3xl border bg-white p-6 sm:p-8 text-center"
         style={{ borderColor: "var(--line)", boxShadow: "var(--shadow-soft)" }}
       >
-        <h1 className="text-xl sm:text-2xl font-black" style={{ color: "var(--ink)" }}>
+        <h1 className="text-xl sm:text-2xl font-bold" style={{ color: "var(--ink)" }}>
           No encontramos ese registro
         </h1>
         <p className="mt-2 text-sm font-medium" style={{ color: "var(--muted)" }}>

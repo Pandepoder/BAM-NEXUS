@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Bug, ChevronDown, ImageIcon, Loader2 } from "lucide-react";
+import { ChevronDown, ImageIcon, Loader2 } from "lucide-react";
 
+import { Vacio } from "@/components/ui/EstadosDeBloque";
+import { Segmentado } from "@/components/ui/Segmentado";
 import { avisar } from "@/lib/avisos";
 import { ESTADOS_DE_PROBLEMA, LARGO_MAXIMO_RESPUESTA, TIPOS_DE_PROBLEMA, type EstadoDeProblema } from "@/lib/problemas";
 import type { ReporteParaRevisar, ResumenDeProblemas } from "@/lib/problemas-servicio";
@@ -64,7 +66,7 @@ function Reporte({ r, alCambiar }: { r: ReporteParaRevisar; alCambiar: (nuevo: R
     <li className="rounded-2xl border border-gray-200 bg-white p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-base font-extrabold text-gray-900">
+          <p className="text-base font-bold text-gray-900">
             <span aria-hidden="true">{tipo?.emoji}</span> {r.lugar}
           </p>
           <p className="text-xs font-semibold text-gray-600">
@@ -72,7 +74,7 @@ function Reporte({ r, alCambiar }: { r: ReporteParaRevisar; alCambiar: (nuevo: R
             {r.quien.rol ? ` (${r.quien.rol})` : ""} · {fecha(r.creado)}
           </p>
         </div>
-        <span className={`shrink-0 text-xs font-extrabold px-2 py-0.5 rounded-full border ${estado.estilo}`}>{estado.etiqueta}</span>
+        <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded-full border ${estado.estilo}`}>{estado.etiqueta}</span>
       </div>
 
       <p className="text-sm text-gray-800 whitespace-pre-line">{r.descripcion}</p>
@@ -126,7 +128,7 @@ function Reporte({ r, alCambiar }: { r: ReporteParaRevisar; alCambiar: (nuevo: R
               disabled={guardando !== null}
               onClick={() => cambiar(a.estado)}
               aria-pressed={r.estado === a.estado}
-              className={`min-h-[40px] px-3 rounded-xl text-sm font-extrabold border cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5 ${
+              className={`min-h-[40px] px-3 rounded-xl text-sm font-bold border cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5 ${
                 r.estado === a.estado ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-gray-200 text-gray-800 hover:bg-gray-50"
               }`}
             >
@@ -176,9 +178,7 @@ export default function ProblemasReportadosClient({
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-5">
       <header className="space-y-1">
-        <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-          <Bug className="text-rose-600 shrink-0" size={28} aria-hidden="true" /> Problemas reportados
-        </h1>
+        <h1 className="sr-only">Problemas reportados</h1>
         <p className="text-sm text-slate-600">
           Lo que reportan el equipo y los clientes desde «Reportar un problema». Cámbiale el estado
           y contéstale: lo ve en sus reportes.
@@ -188,7 +188,7 @@ export default function ProblemasReportadosClient({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {(Object.keys(ESTADOS_DE_PROBLEMA) as EstadoDeProblema[]).map((e) => (
           <div key={e} className={`rounded-2xl border px-3 py-2.5 ${ESTADOS_DE_PROBLEMA[e].estilo}`}>
-            <p className="text-2xl font-black tabular-nums">{porEstado[e]}</p>
+            <p className="text-2xl font-bold tabular-nums">{porEstado[e]}</p>
             <p className="text-xs font-bold">{ESTADOS_DE_PROBLEMA[e].etiqueta}</p>
           </div>
         ))}
@@ -196,40 +196,30 @@ export default function ProblemasReportadosClient({
 
       {lugaresConMas.length > 0 && (
         <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="donde-mas">
-          <h2 id="donde-mas" className="text-sm font-black text-gray-900 mb-2">Dónde se reporta más (por atender)</h2>
+          <h2 id="donde-mas" className="text-sm font-bold text-gray-900 mb-2">Dónde se reporta más (por atender)</h2>
           <ul className="space-y-1.5">
             {lugaresConMas.map((l) => (
               <li key={l.lugar} className="flex items-center justify-between gap-3 text-sm">
                 <span className="font-semibold text-gray-800 min-w-0 truncate">{l.lugar}</span>
-                <span className="shrink-0 font-black tabular-nums text-rose-700">{l.abiertos}</span>
+                <span className="shrink-0 font-bold tabular-nums text-rose-700">{l.abiertos}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar reportes">
-        {FILTROS.map((f) => (
-          <button
-            key={f.clave}
-            type="button"
-            role="tab"
-            aria-selected={filtro === f.clave}
-            onClick={() => setFiltro(f.clave)}
-            className={`shrink-0 min-h-[40px] px-3 rounded-xl text-sm font-extrabold border cursor-pointer ${
-              filtro === f.clave ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-gray-200 text-gray-700"
-            }`}
-          >
-            {f.etiqueta}
-          </button>
-        ))}
-      </div>
+      <Segmentado
+        etiqueta="Filtrar reportes"
+        valor={filtro}
+        onCambio={setFiltro}
+        opciones={FILTROS.map((f) => ({ clave: f.clave, texto: f.etiqueta }))}
+      />
 
       {visibles.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center">
-          <p className="font-bold text-gray-800">{filtro === "abiertos" ? "No hay nada por atender." : "No hay reportes con ese estado."}</p>
-          <p className="text-sm text-gray-600 mt-1">Cuando alguien reporte un problema desde su menú, aparecerá aquí.</p>
-        </div>
+        <Vacio
+          titulo={filtro === "abiertos" ? "No hay nada por atender" : "No hay reportes con ese estado"}
+          texto="Cuando alguien reporte un problema desde su menú, aparecerá aquí."
+        />
       ) : (
         <ul className="space-y-3">
           {visibles.map((r) => (

@@ -2,16 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  User, Shield, Mail, Calendar, MapPin, CheckCircle, Clock, Search, Users, ChevronRight,
+  User, Shield, Mail, Calendar, MapPin, CheckCircle, Clock, Search, Users,
   Building2, Key, ListChecks, Inbox, Flame, Archive, XCircle
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { puedeAbrir } from "@tonala/ui";
+
 import { AvatarPersona } from "@/components/AvatarPersona";
 import { FotoDePerfilEditable } from "@/components/FotoDePerfilEditable";
+import { ChipEstado } from "@/components/nexus/Chips";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { Vacio } from "@/components/ui/EstadosDeBloque";
+import { FilaDePedido } from "@/components/ui/FilaDePedido";
+import { Segmentado } from "@/components/ui/Segmentado";
+import { TarjetaKpi } from "@/components/ui/TarjetaKpi";
 import { avisar } from "@/lib/avisos";
-import { PRIORIDADES_TICKET, esPrioridadValida } from "@/lib/categorias-incidencia";
 import type { EquipoDePersona } from "@/lib/equipos-de-persona";
 import { ESTADO_DESCONOCIDO, ESTADOS_INCIDENCIA } from "@/lib/estados-incidencia";
 import type { ActividadDelPerfil, CargaDePedidos, ResumenDeActividades } from "@/lib/perfil";
@@ -28,8 +34,6 @@ export type LeaderUser = {
   /** Foto de perfil (3.6); sin ella, iniciales. */
   photoUrl: string | null;
 };
-
-const estadoDe = (clave: string) => ESTADOS_INCIDENCIA[clave] ?? ESTADO_DESCONOCIDO;
 
 /**
  * El perfil: quién es, su carga de pedidos y su Agenda (`lib/perfil.ts`). Los ciudadanos que registró y sus
@@ -176,16 +180,10 @@ export default function LeaderProfileClient({
     }
   }
 
-  const claseTab = (activo: boolean) =>
-    `min-h-[44px] px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 transition-all cursor-pointer ${
-      activo ? "bg-blue-600 text-white shadow-md shadow-blue-500/20" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-    }`;
-  const claseCuenta = (activo: boolean) => `text-[10px] px-2 py-0.5 rounded-full ${activo ? "bg-white/20 text-white" : "bg-gray-200 text-gray-700"}`;
-
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-7">
       {/* 1. CABECERA */}
-      <div className="bg-gradient-to-r from-[#071F2E] via-[#0C3148] to-[#144666] rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
+      <div className="bg-gradient-to-r from-bam-petrolDark via-bam-petrol to-bam-petrolMid rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-[#F07F12]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -199,17 +197,17 @@ export default function LeaderProfileClient({
 
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs uppercase font-black tracking-wider bg-white/10 text-[#FBBF48] px-3 py-0.5 rounded-full border border-[#FBBF48]/35 flex items-center gap-1">
+                <span className="text-xs font-bold bg-luz/10 text-[#FBBF48] px-3 py-0.5 rounded-full border border-[#FBBF48]/35 flex items-center gap-1">
                   <Shield size={12} /> {user.roleName}
                 </span>
                 {isCurrentUser && (
-                  <span className="text-xs font-black bg-[#F07F12]/25 text-[#EAE2B7] px-2.5 py-0.5 rounded-full border border-[#F07F12]/40">
+                  <span className="text-xs font-bold bg-[#F07F12]/25 text-[#EAE2B7] px-2.5 py-0.5 rounded-full border border-[#F07F12]/40">
                     Tu Cuenta
                   </span>
                 )}
               </div>
 
-              <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight break-words">{user.displayName}</h1>
+              <h1 className="nx-nombre text-2xl md:text-3xl font-bold text-white tracking-tight break-words">{user.displayName}</h1>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#EAE2B7] font-medium pt-0.5">
                 <span className="flex items-center gap-1 min-w-0 break-all">
@@ -234,7 +232,7 @@ export default function LeaderProfileClient({
             {enAgenda && (
               <Link
                 href={enAgenda}
-                className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs backdrop-blur-sm border border-white/15 transition-all flex items-center gap-1.5"
+                className="min-h-[40px] px-4 py-2 bg-luz/10 hover:bg-luz/20 text-white font-bold rounded-xl text-xs backdrop-blur-sm border border-white/15 transition-all flex items-center gap-1.5"
               >
                 <Calendar size={14} /> Ver en Agenda
               </Link>
@@ -245,7 +243,7 @@ export default function LeaderProfileClient({
               <Link
                 key={e.id}
                 href={`/admin-equipos/${e.id}`}
-                className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs backdrop-blur-sm border border-white/15 transition-all flex items-center gap-1.5"
+                className="min-h-[40px] px-4 py-2 bg-luz/10 hover:bg-luz/20 text-white font-bold rounded-xl text-xs backdrop-blur-sm border border-white/15 transition-all flex items-center gap-1.5"
               >
                 <Users size={14} /> {lista.length === 1 ? "Ver su equipo" : `Ver ${e.nombre}`}
               </Link>
@@ -256,78 +254,30 @@ export default function LeaderProfileClient({
 
       {/* 2. CIFRAS: pedidos y, de alguien de BAM, su Agenda. */}
       <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 ${esCliente ? "" : "lg:grid-cols-5"}`}>
-        <div className="bg-gradient-to-br from-[#0C3148] to-[#144666] p-4 rounded-2xl text-white shadow-sm">
-          <div className="flex items-center justify-between gap-2 opacity-80 mb-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider">Pedidos abiertos</span>
-            <Inbox size={15} />
-          </div>
-          <div className="text-2xl font-black">{pedidos.abiertos.toLocaleString("es-MX")}</div>
-          <div className="text-[10px] opacity-75 font-semibold mt-1">{esCliente ? "Pedidos en curso" : "Asignados a su nombre"}</div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
-          <div className="flex items-center justify-between gap-2 text-gray-500 mb-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider">Alta o urgente</span>
-            <Flame size={15} className="text-[#F07F12]" />
-          </div>
-          <div className="text-2xl font-black text-gray-900">{pedidos.prioritarios.toLocaleString("es-MX")}</div>
-          <div className="text-[10px] text-gray-500 font-semibold mt-1">De los abiertos</div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
-          <div className="flex items-center justify-between gap-2 text-gray-500 mb-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider">Cerrados</span>
-            <Archive size={15} className="text-emerald-600" />
-          </div>
-          <div className="text-2xl font-black text-gray-900">{pedidos.cerrados.toLocaleString("es-MX")}</div>
-          <div className="text-[10px] text-gray-500 font-semibold mt-1">Entregados, archivados o rechazados</div>
-        </div>
-
+        <TarjetaKpi etiqueta="Pedidos abiertos" valor={pedidos.abiertos} contexto={esCliente ? "Pedidos en curso" : "Asignados a su nombre"} icono={Inbox} />
+        <TarjetaKpi etiqueta="Alta o urgente" valor={pedidos.prioritarios} contexto="De los abiertos" icono={Flame} />
+        <TarjetaKpi etiqueta="Cerrados" valor={pedidos.cerrados} contexto="Entregados, archivados o rechazados" icono={Archive} />
         {!esCliente && (
           <>
-            <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
-              <div className="flex items-center justify-between gap-2 text-gray-500 mb-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider">Actividades</span>
-                <Calendar size={15} className="text-blue-600" />
-              </div>
-              <div className="text-2xl font-black text-gray-900">{totalActividades.toLocaleString("es-MX")}</div>
-              <div className="text-[10px] text-gray-500 font-semibold mt-1">En la Agenda</div>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
-              <div className="flex items-center justify-between gap-2 text-gray-500 mb-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider">% Cumplimiento</span>
-                <CheckCircle size={15} className="text-emerald-500" />
-              </div>
-              <div className="text-2xl font-black text-emerald-600">{completionRate}%</div>
-              <div className="text-[10px] text-gray-500 font-semibold mt-1">{completedCount} de {porCumplir}</div>
-            </div>
+            <TarjetaKpi etiqueta="Actividades" valor={totalActividades} contexto="En la Agenda" icono={Calendar} />
+            <TarjetaKpi etiqueta="Cumplimiento" valor={completionRate} sufijo="%" contexto={`${completedCount} de ${porCumplir}`} icono={CheckCircle} />
           </>
         )}
       </div>
 
       {/* 3. PESTAÑAS */}
-      <div ref={refPestanas} role="tablist" aria-label="Secciones del perfil" className="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-1 scroll-mt-20">
-        <button type="button" role="tab" aria-selected={activeTab === "pedidos"} onClick={() => setActiveTab("pedidos")} className={claseTab(activeTab === "pedidos")}>
-          <Inbox size={14} />
-          <span>{esCliente ? "Pedidos" : "Pedidos asignados"}</span>
-          <span className={claseCuenta(activeTab === "pedidos")}>{pedidos.abiertos.toLocaleString("es-MX")}</span>
-        </button>
-
-        {!esCliente && (
-          <button type="button" role="tab" aria-selected={activeTab === "agenda"} onClick={() => setActiveTab("agenda")} className={claseTab(activeTab === "agenda")}>
-            <Calendar size={14} />
-            <span>Agenda</span>
-            <span className={claseCuenta(activeTab === "agenda")}>{totalActividades.toLocaleString("es-MX")}</span>
-          </button>
-        )}
-
-        {isCurrentUser && (
-          <button type="button" role="tab" aria-selected={activeTab === "seguridad"} onClick={() => setActiveTab("seguridad")} className={claseTab(activeTab === "seguridad")}>
-            <Key size={14} />
-            <span>Seguridad y Contraseña</span>
-          </button>
-        )}
+      <div ref={refPestanas} className="scroll-mt-20">
+        <Segmentado<PestanaDelPerfil>
+          etiqueta="Secciones del perfil"
+          pestanas
+          valor={activeTab}
+          onCambio={setActiveTab}
+          opciones={[
+            { clave: "pedidos", texto: esCliente ? "Pedidos" : "Pedidos asignados", icono: <Inbox size={14} aria-hidden="true" />, cuenta: pedidos.abiertos },
+            ...(esCliente ? [] : [{ clave: "agenda" as const, texto: "Agenda", icono: <Calendar size={14} aria-hidden="true" />, cuenta: totalActividades }]),
+            ...(isCurrentUser ? [{ clave: "seguridad" as const, texto: "Seguridad y contraseña", icono: <Key size={14} aria-hidden="true" /> }] : [])
+          ]}
+        />
       </div>
 
       {/* 4. PEDIDOS: abiertos por estado y los más urgentes. */}
@@ -335,34 +285,23 @@ export default function LeaderProfileClient({
         <div className="space-y-4">
           {pedidos.porEstado.length > 0 && (
             <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
-              <h2 className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mb-2.5">Abiertos por estado</h2>
+              <h2 className="text-xs font-bold text-gray-500 mb-2.5">Abiertos por estado</h2>
               <ul className="flex flex-wrap gap-2">
-                {pedidos.porEstado.map(({ estado, cantidad }) => {
-                  const e = estadoDe(estado);
-                  return (
-                    <li
-                      key={estado}
-                      title={e.ayuda}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold"
-                      style={{ color: e.color, background: e.bg, borderColor: e.border }}
-                    >
-                      <span className="w-2 h-2 rounded-full" style={{ background: e.punto }} aria-hidden="true" />
-                      {e.label}
-                      <span className="font-black">{cantidad.toLocaleString("es-MX")}</span>
-                    </li>
-                  );
-                })}
+                {pedidos.porEstado.map(({ estado, cantidad }) => (
+                  <li key={estado}>
+                    <ChipEstado estado={estado} etiqueta={`${(ESTADOS_INCIDENCIA[estado] ?? ESTADO_DESCONOCIDO).label}: ${cantidad.toLocaleString("es-MX")}`} />
+                  </li>
+                ))}
               </ul>
             </div>
           )}
 
           {pedidos.lista.length === 0 ? (
-            <div className="bg-white border border-gray-200 rounded-3xl p-10 text-center shadow-sm">
-              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <Inbox size={28} />
-              </div>
-              <h3 className="font-extrabold text-base text-gray-900 mb-1">Sin pedidos abiertos</h3>
-              <p className="text-xs text-gray-500 max-w-sm mx-auto mb-4">
+            <Vacio
+              icono={Inbox}
+              titulo="Sin pedidos abiertos"
+              texto={
+                <>
                 {esCliente
                   ? isCurrentUser
                     ? "Cuando pidas algo a BAM, saldrá aquí con su avance."
@@ -371,13 +310,10 @@ export default function LeaderProfileClient({
                     ? "No tienes pedidos asignados por atender."
                     : "Esta persona no tiene pedidos abiertos asignados que tú puedas ver."}
                 {pedidos.cerrados > 0 && ` ${pedidos.cerrados.toLocaleString("es-MX")} ${pedidos.cerrados === 1 ? "cerrado" : "cerrados"} en el historial.`}
-              </p>
-              {enBandeja && (
-                <Link href={enBandeja} className="inline-flex items-center gap-1.5 min-h-[44px] px-4 bg-blue-600 text-white font-bold rounded-xl text-sm">
-                  <Inbox size={14} /> Ir a {nombreBandeja}
-                </Link>
-              )}
-            </div>
+                </>
+              }
+              accion={enBandeja ? <BotonEnlace href={enBandeja} icono={<Inbox size={14} aria-hidden="true" />}>Ir a {nombreBandeja}</BotonEnlace> : undefined}
+            />
           ) : (
             <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="p-4 border-b border-gray-100 text-xs font-bold text-gray-500">
@@ -387,45 +323,25 @@ export default function LeaderProfileClient({
                 {" · primero lo urgente y lo más antiguo"}
               </div>
               <ul className="divide-y divide-gray-100">
-                {pedidos.lista.map((p) => {
-                  const e = estadoDe(p.status);
-                  const prioridad = esPrioridadValida(p.priority) ? PRIORIDADES_TICKET[p.priority] : null;
-                  return (
-                    <li key={p.id}>
-                      <Link href={`/tickets/${p.id}`} className="flex items-center gap-3 px-4 py-3.5 min-h-[56px] hover:bg-blue-50/40 transition-colors">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap text-[11px] font-bold">
-                            {p.folio && <span className="font-mono text-gray-500">{p.folio}</span>}
-                            <span
-                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border"
-                              style={{ color: e.color, background: e.bg, borderColor: e.border }}
-                            >
-                              <span className="w-1.5 h-1.5 rounded-full" style={{ background: e.punto }} aria-hidden="true" />
-                              {e.label}
-                            </span>
-                            {prioridad && (
-                              <span
-                                className="px-2 py-0.5 rounded-lg border"
-                                style={{ color: prioridad.color, background: prioridad.bg, borderColor: prioridad.border }}
-                              >
-                                {prioridad.label}
-                              </span>
-                            )}
-                          </div>
-                          <div className="font-extrabold text-sm text-gray-900 break-words">{p.title}</div>
-                          <div className="text-[11px] text-gray-500 font-medium">
-                            {p.otraPersona ? `${esCliente ? "Lo atiende" : "De"} ${p.otraPersona} · ` : esCliente ? "Sin asignar todavía · " : ""}
-                            Pedido el {new Date(p.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}
-                          </div>
-                        </div>
-                        <ChevronRight size={16} className="text-gray-400 shrink-0" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  );
-                })}
+                {pedidos.lista.map((p) => (
+                  <li key={p.id} className="px-2">
+                    <FilaDePedido
+                      ahora={new Date()}
+                      pedido={{
+                        id: p.id,
+                        folio: p.folio,
+                        titulo: p.title,
+                        estado: p.status,
+                        prioridad: p.priority,
+                        fechaCompromiso: null,
+                        nota: `${p.otraPersona ? `${esCliente ? "Lo atiende" : "De"} ${p.otraPersona} · ` : esCliente ? "Sin asignar todavía · " : ""}Pedido el ${new Date(p.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" })}`
+                      }}
+                    />
+                  </li>
+                ))}
               </ul>
               {enBandeja && (
-                <Link href={enBandeja} className="block p-4 border-t border-gray-100 text-center text-sm font-extrabold text-blue-700 hover:bg-blue-50">
+                <Link href={enBandeja} className="block p-4 border-t border-gray-100 text-center text-sm font-bold text-blue-700 hover:bg-blue-50">
                   {pedidos.abiertos > pedidos.lista.length
                     ? `Ver los ${pedidos.abiertos.toLocaleString("es-MX")} en ${nombreBandeja} →`
                     : `Ver en ${nombreBandeja} →`}
@@ -472,24 +388,16 @@ export default function LeaderProfileClient({
           </div>
 
           {filteredActivities.length === 0 ? (
-            <div className="bg-white border border-gray-200 rounded-3xl p-10 text-center shadow-sm">
-              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <Calendar size={28} />
-              </div>
-              <h3 className="font-extrabold text-base text-gray-900 mb-1">
-                {activities.length === 0 ? "Sin actividades en la Agenda" : "No hay actividades con estos filtros"}
-              </h3>
-              <p className="text-xs text-gray-500 max-w-sm mx-auto mb-4">
-                {activities.length === 0
+            <Vacio
+              icono={Calendar}
+              titulo={activities.length === 0 ? "Sin actividades en la Agenda" : "No hay actividades con estos filtros"}
+              texto={
+                activities.length === 0
                   ? "Cuando tenga actividades asignadas o creadas, saldrán aquí."
-                  : `No hay actividades así entre las últimas ${activities.length}. En la Agenda están todas.`}
-              </p>
-              {enAgenda && (
-                <Link href={enAgenda} className="inline-flex items-center gap-1.5 min-h-[44px] px-4 bg-blue-600 text-white font-bold rounded-xl text-sm">
-                  <Calendar size={14} /> Ir a la Agenda
-                </Link>
-              )}
-            </div>
+                  : `No hay actividades así entre las últimas ${activities.length}. En la Agenda están todas.`
+              }
+              accion={enAgenda ? <BotonEnlace href={enAgenda} icono={<Calendar size={14} aria-hidden="true" />}>Ir a la Agenda</BotonEnlace> : undefined}
+            />
           ) : (
             <div className="grid gap-3.5">
               {filteredActivities.map(act => (
@@ -501,7 +409,7 @@ export default function LeaderProfileClient({
                 >
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold px-2.5 py-0.5 rounded-lg flex items-center gap-1">
+                      <span className="bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold px-2.5 py-0.5 rounded-lg flex items-center gap-1">
                         <ListChecks size={12} /> {act.tipo}
                       </span>
                       <span className="text-gray-500 text-xs font-semibold flex items-center gap-1 ml-auto">
@@ -516,7 +424,7 @@ export default function LeaderProfileClient({
                       </span>
                     </div>
 
-                    <h4 className="font-extrabold text-sm text-gray-900 break-words">{act.title}</h4>
+                    <h4 className="font-bold text-sm text-gray-900 break-words">{act.title}</h4>
 
                     {act.description && (
                       <p className="text-xs text-gray-600 line-clamp-2 whitespace-pre-line font-medium">{act.description}</p>
@@ -555,7 +463,7 @@ export default function LeaderProfileClient({
           {enAgenda && totalActividades > activities.length && (
             <Link
               href={enAgenda}
-              className="block p-4 bg-white rounded-2xl border border-blue-200 text-center text-sm font-extrabold text-blue-700 hover:bg-blue-50"
+              className="block p-4 bg-white rounded-2xl border border-blue-200 text-center text-sm font-bold text-blue-700 hover:bg-blue-50"
             >
               Las últimas {activities.length} de {totalActividades.toLocaleString("es-MX")}: ver todas en la Agenda →
             </Link>
@@ -568,7 +476,7 @@ export default function LeaderProfileClient({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Modificar Nombre */}
           <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
-            <h3 className="font-black text-base text-gray-900 flex items-center gap-2">
+            <h3 className="nx-titulo font-bold text-base text-gray-900 flex items-center gap-2">
               <User size={18} className="text-blue-600" />
               <span>Nombre y Visualización</span>
             </h3>
@@ -596,7 +504,7 @@ export default function LeaderProfileClient({
 
           {/* Cambiar Contraseña */}
           <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
-            <h3 className="font-black text-base text-gray-900 flex items-center gap-2">
+            <h3 className="nx-titulo font-bold text-base text-gray-900 flex items-center gap-2">
               <Key size={18} className="text-indigo-600" />
               <span>Cambiar Contraseña</span>
             </h3>
@@ -614,10 +522,11 @@ export default function LeaderProfileClient({
 
             <form onSubmit={handleChangePassword} className="space-y-3">
               <div>
-                <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Contraseña Actual</label>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Contraseña Actual</label>
                 <input
                   type="password"
                   required
+                  aria-label="Contraseña actual"
                   value={passwordForm.current}
                   onChange={e => setPasswordForm({ ...passwordForm, current: e.target.value })}
                   className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none"
@@ -625,10 +534,11 @@ export default function LeaderProfileClient({
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Nueva Contraseña</label>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Nueva Contraseña</label>
                 <input
                   type="password"
                   required
+                  aria-label="Nueva contraseña"
                   value={passwordForm.new}
                   onChange={e => setPasswordForm({ ...passwordForm, new: e.target.value })}
                   className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none"
@@ -636,10 +546,11 @@ export default function LeaderProfileClient({
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Confirmar Nueva Contraseña</label>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Confirmar Nueva Contraseña</label>
                 <input
                   type="password"
                   required
+                  aria-label="Confirmar nueva contraseña"
                   value={passwordForm.confirm}
                   onChange={e => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
                   className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none"

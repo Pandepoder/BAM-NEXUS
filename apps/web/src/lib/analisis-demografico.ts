@@ -288,7 +288,8 @@ export async function analisisDemografico(scope: UserNetworkScope, opciones: { a
     colonia: legible(f.colonia),
     municipio: f.municipio
   }));
-  const colonias = agrupar(descifrados.map((d) => (d.colonia ? `${d.colonia.trim()} · ${d.municipio}` : null)));
+  // «Por identificar» es el relleno de un alta sin colonia, no una colonia.
+  const colonias = agrupar(descifrados.map((d) => (d.colonia && d.colonia.trim() !== "Por identificar" ? `${d.colonia.trim()} · ${d.municipio}` : null)));
   const disponibilidad = agrupar(descifrados.map((d) => d.disponibilidad));
 
   // Edades: rangos, promedio y quienes quedaron fuera por una fecha imposible.

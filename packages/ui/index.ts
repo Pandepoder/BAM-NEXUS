@@ -1,5 +1,10 @@
 export { AppShell, type AppShellProps, type ComponenteEnlace } from "./AppShell.js";
+export { GuardaFoco } from "./GuardaFoco.js";
 export { QuickCreateFab } from "./QuickCreateFab.js";
+export { esMac } from "./AtajoDeBusqueda.js";
+export { IconoDelMenu } from "./IconoDelMenu.js";
+export { COOKIE_MENU_FIJO } from "./menu-fijo.js";
+export { COOKIE_TEMA, TEMA_OSCURO } from "./tema.js";
 export {
   ACCESO_A_PANTALLAS,
   esRolDelSistema,
@@ -27,6 +32,7 @@ export {
   getNavSection,
   primaryNavItems,
   SECCIONES_DEL_MENU,
+  seccionesDelMenu,
   type NavItem,
   type NavItemConfig,
   type NavSectionKey

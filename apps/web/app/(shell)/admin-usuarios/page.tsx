@@ -1,5 +1,5 @@
 import { and, asc, count, eq, sql } from "drizzle-orm";
-import { UserCog, Users, UserCheck, Clock, UserX } from "lucide-react";
+import { Users, UserCheck, Clock, UserX } from "lucide-react";
 
 import { requirePageAccess } from "@/lib/authorization";
 import { getDatabaseClient } from "@/lib/db-client";
@@ -16,6 +16,7 @@ import { InvitacionesPendientesCard } from "./InvitacionesPendientesCard";
 import { InviteUserModal } from "./InviteUserModal";
 import { PendingUsersCard } from "./PendingUsersCard";
 import { TablaDeUsuarios } from "./TablaDeUsuarios";
+import { TarjetaKpi } from "@/components/ui/TarjetaKpi";
 
 /**
  * Control de Usuarios.
@@ -83,10 +84,8 @@ export default async function AdminUsuariosPage({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-blue-950 tracking-tight flex items-center gap-3">
-            <UserCog className="text-blue-600 h-8 w-8" /> Usuarios y permisos
-          </h1>
-          <p className="text-gray-500 mt-1.5 text-sm">
+          <h1 className="sr-only">Usuarios y permisos</h1>
+          <p className="nx-encabezado__texto">
             Las cuentas del equipo de BAM y de sus clientes. Aquí das roles y, persona por persona, los permisos extra.
           </p>
         </div>
@@ -97,47 +96,12 @@ export default async function AdminUsuariosPage({
         </div>
       </div>
 
-      {/* Metrics Bar */}
+      {/* Cifras de las cuentas */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
-          <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-            <Users size={20} />
-          </div>
-          <div>
-            <div className="text-2xl font-black text-gray-900">{totalRegistrados}</div>
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Registrados</div>
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
-          <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
-            <UserCheck size={20} />
-          </div>
-          <div>
-            <div className="text-2xl font-black text-emerald-700">{conteo("active")}</div>
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Usuarios Activos</div>
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
-          <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
-            <Clock size={20} />
-          </div>
-          <div>
-            <div className="text-2xl font-black text-amber-700">{conteo("pending")}</div>
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Solicitudes Pendientes</div>
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
-          <div className="p-2.5 bg-gray-100 text-gray-600 rounded-xl">
-            <UserX size={20} />
-          </div>
-          <div>
-            <div className="text-2xl font-black text-gray-700">{conteo("inactive") + conteo("rejected")}</div>
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">De baja o rechazados</div>
-          </div>
-        </div>
+        <TarjetaKpi etiqueta="Total registrados" valor={totalRegistrados} icono={Users} />
+        <TarjetaKpi etiqueta="Usuarios activos" valor={conteo("active")} icono={UserCheck} />
+        <TarjetaKpi etiqueta="Solicitudes pendientes" valor={conteo("pending")} icono={Clock} />
+        <TarjetaKpi etiqueta="De baja o rechazados" valor={conteo("inactive") + conteo("rejected")} icono={UserX} />
       </div>
 
       {/* Pending Invitations Section */}

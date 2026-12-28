@@ -1,0 +1,128 @@
+/* ==========================================================================
+   Animación ligada al scroll. El avance lo marca el desplazamiento, no un reloj: lo que ya está a la
+   vista al abrir una pantalla se queda quieto, y al volver a subir se deshace solo. Sin JavaScript.
+   En navegadores sin `animation-timeline`, o pidiendo menos movimiento, todo se ve completo y quieto.
+
+   Todo usa `translate`, `scale`, `opacity` y `clip-path` con relleno solo antes del tramo: al terminar no queda
+   nada puesto sobre el elemento, así que no descoloca menús, avisos ni ventanas que lleve dentro.
+   ========================================================================== */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    /* Línea de avance: cuánto de la pantalla se ha recorrido. Sin nada que recorrer, no se ve. */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 100;
+      height: 3px;
+      background: var(--action-primary);
+      pointer-events: none;
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      animation: nx-avance 1ms linear both;
+      animation-timeline: scroll(root);
+    }
+
+    /* Lo que tapa la barra de abajo en el teléfono. Se dice aquí porque, sin decirlo, el navegador descuenta el
+       `scroll-padding` y lo último de una página larga nunca termina de descubrirse. */
+    :root { --tapa-inferior: 0px; }
+    @media (max-width: 767px) { :root { --tapa-inferior: calc(64px + env(safe-area-inset-bottom)); } }
+
+    /* Máscara: tarjetas, pedidos, secciones y teselas se descubren de izquierda a derecha, en el sentido en
+       que se escribe, conforme asoman. Su principio se ve desde el inicio: a medio camino no parecen rotas.
+       Lo que va dentro de `overflow-hidden` se queda quieto: ese marco cuenta como su propia zona de scroll. */
+    .content :is(.nx-tarjeta, .nx-ticket, .nx-revision, .nx-kpis > .nx-kpi),
+    .content .nx-mosaico > li,
+    .content :is(section, div, article, form, details, fieldset, li):is(.rounded-3xl, .rounded-2xl.border):not(.fixed, .fixed *, .overflow-hidden *),
+    .content form[class*="space-y"] > :is(section, details, fieldset),
+    .content ul[class*="space-y"] > li:not([role="option"]),
+    .min-h-screen.bg-bam-paper section {
+      animation: nx-entra 1ms linear backwards;
+      animation-timeline: view(block auto var(--tapa-inferior));
+      animation-range: entry 0% entry min(100% + 48px, 380px);
+    }
+
+    /* Un bloque de la pantalla que además es tarjeta: entra escalonado al abrirla y, si queda más abajo,
+       también al asomar. */
+    :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):is(.nx-tarjeta, .nx-ticket, .rounded-3xl, .rounded-2xl.border):not(.fixed) {
+      animation: nx-llega 260ms var(--ease-entrada) var(--escalon) backwards, nx-entra 1ms linear backwards;
+      animation-timeline: auto, view(block auto var(--tapa-inferior));
+      animation-range: normal, entry 0% entry min(100% + 48px, 380px);
+    }
+
+    /* Los títulos se trazan un poco después que su tarjeta. Los 56 px caben en el hueco que toda pantalla deja
+       al final (`--hueco-boton-flotante`), así que el último título siempre termina de escribirse. */
+    #contenido :is(h2, h3, .nx-titulo, .nx-titular-doble):not(.nx-nombre, .sr-only, .fixed *, .overflow-hidden *, .nx-hero *, .nx-saludo *) {
+      animation: nx-traza 1ms linear backwards;
+      animation-timeline: view(block auto var(--tapa-inferior));
+      animation-range: entry 20% entry calc(100% + 56px);
+    }
+
+    /* Lo que tiene el foco del teclado se ve entero, aunque su tarjeta apenas asome. */
+    .content :has(:focus-visible):not(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *, .nx-hero, .nx-saludo) { animation: none !important; }
+    :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):has(:focus-visible) { animation-name: nx-llega, none !important; }
+
+    /* Una tarjeta a medio aparecer encerraría la ventana que se abra dentro: con ella abierta, quieta.
+       La entrada de la pantalla se conserva, porque al cerrar la ventana volvería a correr. */
+    .content :has(.fixed.inset-0):not(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *) { animation: none !important; }
+    :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):has(.fixed.inset-0) { animation-name: nx-llega, none !important; }
+
+    /* Paralaje de la malla: cada capa de color sube a su velocidad, siempre más despacio que la página. */
+    .nx-malla > span { animation: nx-malla-1 1ms linear both; animation-timeline: scroll(root); will-change: transform; }
+    .nx-malla > :nth-child(2) { animation-name: nx-malla-2; }
+    .nx-malla > :nth-child(3) { animation-name: nx-malla-3; }
+
+    /* El saludo se va más despacio que la página: la foto queda atrás. */
+    .nx-saludo { view-timeline: --saludo block; }
+    .nx-saludo__foto {
+      animation: nx-hondo 1ms linear both;
+      animation-timeline: --saludo;
+      animation-range: exit 0% exit 100%;
+    }
+    /* Y el texto, a media velocidad: tres planos en la misma portada. */
+    .nx-saludo > :not(.nx-saludo__foto) {
+      animation: nx-hondo-medio 1ms linear both;
+      animation-timeline: --saludo;
+      animation-range: exit 0% exit 100%;
+    }
+
+    /* La portada roja de Inicio, igual: su texto se queda un poco atrás. */
+    .nx-hero { view-timeline: --portada block; }
+    .nx-hero > * {
+      animation: nx-hondo-medio 1ms linear both;
+      animation-timeline: --portada;
+      animation-range: exit 0% exit 100%;
+    }
+
+    /* La foto de cada área se desliza dentro de su marco mientras la tesela cruza la pantalla. */
+    .nx-tesela { view-timeline: --tesela block; }
+    .nx-tesela img {
+      animation: nx-ventana 1ms linear both;
+      animation-timeline: --tesela;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/* Al abrir una pantalla del menú, sus bloques llegan uno tras otro. No espera a nadie: se puede tocar todo
+   desde el primer cuadro. Pidiendo menos movimiento, aparece todo a la vez. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):not(.fixed, .sr-only) { --escalon: 0ms; animation: nx-llega 260ms var(--ease-entrada) var(--escalon) backwards; }
+  :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):nth-child(2):not(.fixed, .sr-only) { --escalon: 40ms; }
+  :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):nth-child(3):not(.fixed, .sr-only) { --escalon: 80ms; }
+  :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):nth-child(4):not(.fixed, .sr-only) { --escalon: 120ms; }
+  :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):nth-child(5):not(.fixed, .sr-only) { --escalon: 160ms; }
+  :is(.nx-pantalla > :not(:only-child), .nx-pantalla > :only-child > *):nth-child(n + 6):not(.fixed, .sr-only) { --escalon: 200ms; }
+}
+
+@keyframes nx-llega { from { opacity: 0; transform: translateY(16px); } }
+@keyframes nx-malla-1 { to { transform: translateY(-6vh); } }
+@keyframes nx-malla-2 { to { transform: translateY(-15vh); } }
+@keyframes nx-malla-3 { to { transform: translateY(-26vh); } }
+@keyframes nx-avance { to { transform: scaleX(1); } }
+/* El recorte termina por fuera de la caja para no cortar la sombra ni los trazos altos de la letra. */
+@keyframes nx-entra { from { clip-path: inset(0 88% 0 0 round var(--radius-card)); translate: 0 28px; } 88% { clip-path: inset(0 0 0 0 round var(--radius-card)); translate: 0 0; } to { clip-path: inset(-48px -48px -48px -48px round var(--radius-card)); } }
+@keyframes nx-traza { from { clip-path: inset(-0.4em 100% -0.4em -0.4em); } to { clip-path: inset(-0.4em -0.4em -0.4em -0.4em); } }
+@keyframes nx-hondo { to { translate: 0 96px; } }
+@keyframes nx-hondo-medio { to { translate: 0 40px; } }
+@keyframes nx-ventana { from { scale: 1.2; translate: 0 -8%; } to { scale: 1.2; translate: 0 8%; } }

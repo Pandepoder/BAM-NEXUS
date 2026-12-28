@@ -9,11 +9,13 @@ import {
 
 import { LARGO_MAXIMO_CONCLUSION, proximaHoraLocal, RESULTADOS_ACTIVIDAD } from "@/lib/actividades";
 import type { ActividadItem, OpcionSelector } from "@/lib/bitacora-tipos";
+import { GuardaFoco } from "@tonala/ui";
 import { AccionesDeContacto } from "@/components/AccionesDeContacto";
 import { agregarFrase, ElegirResultado, FrasesRapidas } from "@/components/ElegirResultado";
 import { MediaGallery } from "@/components/MediaGallery";
 import { QueEsEsto } from "@/components/QueEsEsto";
 import { celebrar } from "@/lib/celebraciones";
+import { comoDesplazar } from "@/lib/desplazar";
 import { enviarOEncolar, TEXTO_DE_ESPERA } from "@/lib/cola-de-envios";
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
 
@@ -48,7 +50,7 @@ const TEXTO_EVENTO: Record<string, string> = {
 type Accion = "completar" | "reprogramar" | "cancelar" | "seguimiento" | "editar" | "nota" | "borrar" | null;
 
 const campoClase = "w-full p-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:ring-2 focus:ring-blue-500 outline-none";
-const etiquetaClase = "block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1";
+const etiquetaClase = "block text-xs font-bold text-gray-700 mb-1";
 
 /** La conclusión vive en el teléfono hasta que se guarda (C3): sin señal o al cerrar la ficha, no se pierde. */
 const claveBorrador = (id: string) => `borrador-resultado:${id}`;
@@ -122,7 +124,6 @@ export function FichaActividad({
   }, [id]);
 
   useEffect(() => { setDetalle(null); setAccion(null); setMensaje(null); void cargar(); }, [cargar]);
-  useEffect(() => { contenedor.current?.focus(); }, []);
 
   /**
    * Cerrar con algo escrito pregunta antes (F10): un toque fuera de la hoja borraba todo. La conclusión
@@ -134,17 +135,10 @@ export function FichaActividad({
     if (escrito && !window.confirm("¿Cerrar sin guardar? Lo que escribiste se perderá.")) return;
     onCerrar();
   };
-  const intentarCerrarRef = useRef(intentarCerrar);
-  intentarCerrarRef.current = intentarCerrar;
-  useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === "Escape") intentarCerrarRef.current(); };
-    document.addEventListener("keydown", alTeclear);
-    return () => document.removeEventListener("keydown", alTeclear);
-  }, []);
 
   // El formulario de la acción aparece debajo de los botones: se lleva a la vista para no tener que buscarlo.
   useEffect(() => {
-    if (accion) formularioAccion.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (accion) formularioAccion.current?.scrollIntoView({ behavior: comoDesplazar(), block: "start" });
   }, [accion]);
 
   // Mientras se escribe la conclusión, se guarda como borrador, con el resultado elegido.
@@ -255,9 +249,9 @@ export function FichaActividad({
       <div className="px-5 pt-4 pb-3 border-b border-gray-100 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <EtiquetaEstado estado={a.estado} />
-          {a.tipo ? <InsigniaTipo nombre={a.tipo.nombre} color={a.tipo.color} /> : <span className="text-[11px] font-bold text-gray-500 border border-gray-200 rounded-lg px-2.5 py-0.5">Sin tipo (registro anterior)</span>}
-          {a.tieneSeguimiento && <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg pl-2.5 pr-1 py-0.5 inline-flex items-center gap-0.5">Con seguimiento <QueEsEsto termino="seguimiento" /></span>}
-          {a.etiquetas.map((t) => <span key={t.id} className="text-[11px] font-bold text-gray-700 bg-gray-100 rounded-lg px-2 py-0.5">#{t.name}</span>)}
+          {a.tipo ? <InsigniaTipo nombre={a.tipo.nombre} color={a.tipo.color} /> : <span className="text-xs font-bold text-gray-500 border border-gray-200 rounded-lg px-2.5 py-0.5">Sin tipo (registro anterior)</span>}
+          {a.tieneSeguimiento && <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg pl-2.5 pr-1 py-0.5 inline-flex items-center gap-0.5">Con seguimiento <QueEsEsto termino="seguimiento" /></span>}
+          {a.etiquetas.map((t) => <span key={t.id} className="text-xs font-bold text-gray-700 bg-gray-100 rounded-lg px-2 py-0.5">#{t.name}</span>)}
         </div>
       </div>
 
@@ -271,7 +265,7 @@ export function FichaActividad({
           {a.estimatedAttendees !== null && <Dato icono={<Users size={14} />} etiqueta="Asistentes estimados" valor={String(a.estimatedAttendees)} />}
           {a.contactId && a.contactName && (
             <div>
-              <dt className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">Contacto</dt>
+              <dt className="text-xs font-bold text-gray-500">Contacto</dt>
               <dd><Link href={`/crm/contacts/${a.contactId}`} className="font-bold text-blue-700 hover:underline">{a.contactName}</Link></dd>
             </div>
           )}
@@ -285,9 +279,9 @@ export function FichaActividad({
 
         {(a.outcome || a.cancelReason) && (
           <Bloque titulo={a.cancelReason ? "Cancelación" : "Resultado"}>
-            {a.outcome && <p className="text-sm font-extrabold text-emerald-800">{RESULTADOS_ACTIVIDAD[a.outcome]?.label ?? a.outcome}</p>}
+            {a.outcome && <p className="text-sm font-bold text-emerald-800">{RESULTADOS_ACTIVIDAD[a.outcome]?.label ?? a.outcome}</p>}
             {(a.outcomeSummary || a.cancelReason) && <p className="text-sm text-gray-800 whitespace-pre-wrap mt-1">{a.outcomeSummary ?? a.cancelReason}</p>}
-            {a.closedAt && <p className="text-[11px] text-gray-500 mt-1">Cerrada el {formatearFechaHora(a.closedAt)}{a.closedByName ? ` por ${a.closedByName}` : ""}.</p>}
+            {a.closedAt && <p className="text-xs text-gray-500 mt-1">Cerrada el {formatearFechaHora(a.closedAt)}{a.closedByName ? ` por ${a.closedByName}` : ""}.</p>}
           </Bloque>
         )}
 
@@ -308,8 +302,8 @@ export function FichaActividad({
             todas aquí; las menos usadas, dentro de «Más acciones», para no tener once botones chicos. */}
         {puedeActuar && abierta && accion !== "completar" && (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
-            <p className="text-sm font-extrabold text-emerald-950">¿Ya se realizó?</p>
-            <button type="button" onClick={() => abrirAccion("completar")} className="w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer">
+            <p className="text-sm font-bold text-emerald-950">¿Ya se realizó?</p>
+            <button type="button" onClick={() => abrirAccion("completar")} className="w-full min-h-[52px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer">
               <CheckCircle2 size={20} aria-hidden="true" /> Registrar resultado
             </button>
           </div>
@@ -334,7 +328,7 @@ export function FichaActividad({
                 {visibles}
                 {ocultas.length > 0 && (
                   <button type="button" onClick={() => setMasAcciones((v) => !v)} aria-expanded={masAcciones}
-                    className="min-h-[44px] px-3.5 rounded-xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer bg-white border border-gray-200 text-gray-800 hover:bg-gray-50">
+                    className="min-h-[44px] px-3.5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer bg-white border border-gray-200 text-gray-800 hover:bg-gray-50">
                     Más acciones <ChevronDown size={15} className={`transition-transform ${masAcciones ? "rotate-180" : ""}`} aria-hidden="true" />
                   </button>
                 )}
@@ -377,10 +371,10 @@ export function FichaActividad({
                 maximo={LARGO_MAXIMO_CONCLUSION}
               />
               <FrasesRapidas resultado={outcome} onFrase={(frase) => setTexto((t) => agregarFrase(t, frase))} />
-              {texto.trim() && <p className="text-[11px] font-semibold text-gray-600">Se guarda como borrador en este teléfono hasta que lo envíes.</p>}
+              {texto.trim() && <p className="text-xs font-semibold text-gray-600">Se guarda como borrador en este teléfono hasta que lo envíes.</p>}
               {requiereSeg && (
                 <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
-                  <p className="sm:col-span-2 text-xs font-extrabold text-amber-900">Este resultado requiere seguimiento: quedará asignado y con fecha.</p>
+                  <p className="sm:col-span-2 text-xs font-bold text-amber-900">Este resultado requiere seguimiento: quedará asignado y con fecha.</p>
                   <FechaResponsable fecha={fecha} setFecha={setFecha} responsable={responsable} setResponsable={setResponsable} usuarios={usuarios} usuarioActualId={usuarioActualId} />
                   <div className="sm:col-span-2"><label htmlFor="fa-tseg" className={etiquetaClase}>Título del seguimiento (opcional)</label><input id="fa-tseg" value={tituloSeg} onChange={(e) => setTituloSeg(e.target.value)} className={campoClase} placeholder={`Seguimiento: ${a.title}`.slice(0, 80)} /></div>
                 </div>
@@ -416,7 +410,7 @@ export function FichaActividad({
             {errorAccion && <p role="alert" className="text-sm font-bold text-red-700">{errorAccion}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setAccion(null)} disabled={ocupado} className="min-h-[48px] px-4 rounded-xl bg-gray-100 text-gray-700 text-sm font-bold cursor-pointer">{accion === "completar" ? "Ahora no" : "Cancelar"}</button>
-              <button type="submit" disabled={ocupado} className={`flex-1 sm:flex-none min-h-[48px] px-5 rounded-xl text-white text-sm font-extrabold cursor-pointer inline-flex items-center justify-center gap-2 ${accion === "borrar" || accion === "cancelar" ? "bg-red-600" : accion === "completar" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-blue-600"}`}>
+              <button type="submit" disabled={ocupado} className={`flex-1 sm:flex-none min-h-[48px] px-5 rounded-xl text-white text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2 ${accion === "borrar" || accion === "cancelar" ? "bg-red-600" : accion === "completar" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-blue-600"}`}>
                 {ocupado && <Loader2 size={14} className="animate-spin" />}
                 {accion === "completar" ? "Guardar resultado" : accion === "reprogramar" ? "Reprogramar" : accion === "cancelar" ? "Cancelar la actividad" : accion === "seguimiento" ? "Crear seguimiento" : accion === "nota" ? "Guardar nota" : accion === "borrar" ? "Sí, eliminar" : "Guardar cambios"}
               </button>
@@ -432,9 +426,9 @@ export function FichaActividad({
               {[...detalle.historial].reverse().map((e) => (
                 <li key={e.id} className="relative">
                   <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-blue-400 ring-2 ring-white" aria-hidden="true" />
-                  <p className="text-sm font-extrabold text-gray-900">{TEXTO_EVENTO[e.kind] ?? e.kind}</p>
+                  <p className="text-sm font-bold text-gray-900">{TEXTO_EVENTO[e.kind] ?? e.kind}</p>
                   {describirEvento(e) && <p className="text-sm text-gray-700 whitespace-pre-wrap">{describirEvento(e)}</p>}
-                  <p className="text-[11px] text-gray-500">{e.actorName ?? "Alguien"} · {formatearFechaHora(e.createdAt)}</p>
+                  <p className="text-xs text-gray-500">{e.actorName ?? "Alguien"} · {formatearFechaHora(e.createdAt)}</p>
                 </li>
               ))}
             </ol>
@@ -458,9 +452,10 @@ function Envoltorio({ children, onCerrar, contenedor, titulo }: { children: Reac
   return (
     <div className="fixed inset-0 z-[110] bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
       <div ref={contenedor} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo ?? "Actividad"} className="bg-white w-full sm:max-w-2xl max-h-[94dvh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden outline-none">
+        <GuardaFoco alCerrar={onCerrar} />
         <div className="flex items-start justify-between gap-3 px-5 py-4 bg-slate-900 text-white shrink-0">
-          <h2 className="text-base font-extrabold leading-snug">{titulo ?? "Actividad"}</h2>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="w-11 h-11 -mr-2 -mt-2 grid place-items-center rounded-xl hover:bg-white/15 cursor-pointer shrink-0"><X size={20} /></button>
+          <h2 className="nx-nombre text-base font-bold leading-snug">{titulo ?? "Actividad"}</h2>
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="w-11 h-11 -mr-2 -mt-2 grid place-items-center rounded-xl hover:bg-luz/15 cursor-pointer shrink-0"><X size={20} /></button>
         </div>
         <div className="flex flex-col overflow-hidden flex-1 min-h-0">{children}</div>
       </div>
@@ -471,7 +466,7 @@ function Envoltorio({ children, onCerrar, contenedor, titulo }: { children: Reac
 function Dato({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta: string; valor: string }) {
   return (
     <div>
-      <dt className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1">{icono}{etiqueta}</dt>
+      <dt className="text-xs font-bold text-gray-500 flex items-center gap-1">{icono}{etiqueta}</dt>
       <dd className="font-bold text-gray-900">{valor}</dd>
     </div>
   );
@@ -480,7 +475,7 @@ function Dato({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta: st
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 mb-1.5">{titulo}</h3>
+      <h3 className="text-xs font-bold text-gray-500 mb-1.5">{titulo}</h3>
       {children}
     </section>
   );
@@ -489,7 +484,7 @@ function Bloque({ titulo, children }: { titulo: string; children: React.ReactNod
 function BotonAccion({ children, icono, onClick, principal, peligro, deshabilitado }: { children: React.ReactNode; icono: React.ReactNode; onClick: () => void; principal?: boolean; peligro?: boolean; deshabilitado?: boolean }) {
   const color = principal ? "bg-emerald-600 text-white hover:bg-emerald-700" : peligro ? "bg-red-50 text-red-700 hover:bg-red-100" : "bg-gray-100 text-gray-800 hover:bg-gray-200";
   return (
-    <button type="button" onClick={onClick} disabled={deshabilitado} className={`min-h-[44px] px-3.5 rounded-xl text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${color}`}>
+    <button type="button" onClick={onClick} disabled={deshabilitado} className={`min-h-[44px] px-3.5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${color}`}>
       {icono}{children}
     </button>
   );

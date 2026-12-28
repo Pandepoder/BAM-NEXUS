@@ -2,10 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Building2, Calendar, Check, CheckCircle2, ChevronRight, Clock, Eye, FilePlus2, MessageSquare, Paperclip } from "lucide-react";
+import { Building2, Calendar, Check, ChevronRight, Clock, Eye, FilePlus2, MessageSquare, Paperclip } from "lucide-react";
 
-import { ChipEstado, ChipPrioridad } from "@/components/nexus/Chips";
-import { CATEGORIAS_INCIDENCIA, CATEGORIA_DESCONOCIDA, DEPARTAMENTOS_BAM } from "@/lib/categorias-incidencia";
+import { ChipCategoria, ChipEstado, ChipPrioridad } from "@/components/nexus/Chips";
+import { MosaicoDepartamentos } from "@/components/nexus/MosaicoDepartamentos";
+import { Saludo } from "@/components/nexus/Saludo";
+import { Boton } from "@/components/ui/Boton";
+import { Vacio } from "@/components/ui/EstadosDeBloque";
+import { Segmentado } from "@/components/ui/Segmentado";
 import { ESTADOS_INCIDENCIA } from "@/lib/estados-incidencia";
 import type { TicketDeCliente } from "@/lib/tickets-detalle";
 
@@ -81,26 +85,41 @@ export function MisTicketsClient({
     });
   }, [tickets, tab]);
 
+  const mosaico = (
+    <section aria-labelledby="atajos-titulo" className="space-y-4">
+      <div>
+        <h2 id="atajos-titulo" className="nx-titular-doble nx-titular-doble--derecha">
+          <span>¿Qué necesitas</span> <span>hoy?</span>
+        </h2>
+        {tickets.length === 0 ? (
+          <p className="mt-2 text-sm text-bam-muted md:text-right">Todavía no has enviado ningún pedido. Elige un área para empezar.</p>
+        ) : null}
+      </div>
+      <MosaicoDepartamentos href={(clave) => `/mis-tickets/nuevo?categoria=${clave}`} detalle={(_, descripcion) => descripcion} />
+    </section>
+  );
+
   return (
-    <div className="workspace-page max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
-      <header className="workspace-hero rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div className="space-y-2">
-          <p className="nx-kicker nx-kicker--claro">Tu portal · BAM NEXUS</p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight">Hola, {primerNombre}.</h1>
-          <p className="text-[15px] text-[#C9D4DB] max-w-[52ch]">
-            Sigue el avance de tus pedidos, descarga entregables y escríbele directo al equipo de BAM.
-          </p>
-          {empresaCliente ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-white">
+    <div className="workspace-page max-w-5xl mx-auto p-4 sm:p-6 space-y-8">
+      <Saludo
+        id="portal-saludo"
+        saludo="Hola"
+        nombre={primerNombre}
+        foto="/brand/fotos/portada.webp"
+        texto="Sigue el avance de tus pedidos, descarga entregables y escríbele directo al equipo de BAM."
+        extra={
+          empresaCliente ? (
+            <span className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#eae2b7]/30 text-xs font-bold text-[#eae2b7]">
               <Building2 size={13} className="text-[#FBBF48]" aria-hidden="true" />
               {empresaCliente}
             </span>
-          ) : null}
-        </div>
+          ) : null
+        }
+      >
         <Link href="/mis-tickets/nuevo" className="nx-boton nx-boton--primario shrink-0">
           <FilePlus2 size={18} aria-hidden="true" /> Nuevo pedido
         </Link>
-      </header>
+      </Saludo>
 
       {porRevisar.length > 0 ? (
         <section className="nx-revision" aria-labelledby="revision-titulo">
@@ -125,116 +144,81 @@ export function MisTicketsClient({
         </section>
       ) : null}
 
-      <section aria-labelledby="atajos-titulo" className="space-y-2.5">
-        <h2 id="atajos-titulo" className="text-base font-bold text-bam-night">¿Qué necesitas hoy?</h2>
-        <div className="nx-atajos">
-          {DEPARTAMENTOS_BAM.map((d) => (
-            <Link key={d.clave} href={`/mis-tickets/nuevo?categoria=${d.clave}`} className="nx-atajo" style={{ ["--nx-atajo" as string]: d.color }}>
-              <span className="nx-atajo__nombre">{d.label}</span>
-              {d.descripcion ? <span className="nx-atajo__ayuda">{d.descripcion}</span> : null}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <div className="grid grid-cols-3 gap-3">
-        <div className="nx-kpi">
-          <span className="nx-kpi__titulo">En curso</span>
-          <strong className="nx-kpi__valor">{conteos.activos}</strong>
-          <span className="nx-kpi__barra" style={{ background: "#F07F12" }} aria-hidden="true" />
-        </div>
-        <div className="nx-kpi">
-          <span className="nx-kpi__titulo">Para tu revisión</span>
-          <strong className="nx-kpi__valor">{conteos.revision}</strong>
-          <span className="nx-kpi__barra" style={{ background: "#FBBF48" }} aria-hidden="true" />
-        </div>
-        <div className="nx-kpi">
-          <span className="nx-kpi__titulo inline-flex items-center gap-1"><CheckCircle2 size={13} className="text-bam-green" aria-hidden="true" /> Entregados</span>
-          <strong className="nx-kpi__valor">{conteos.cerrados}</strong>
-          <span className="nx-kpi__barra" style={{ background: "#157F5F" }} aria-hidden="true" />
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1.5 bg-white border border-bam-line p-1 rounded-2xl overflow-x-auto" role="group" aria-label="Qué pedidos ver">
-        {([
-          { id: "activos" as const, label: `Activos (${conteos.activos})` },
-          { id: "revision" as const, label: `En revisión (${conteos.revision})` },
-          { id: "cerrados" as const, label: `Entregados (${conteos.cerrados})` },
-          { id: "todos" as const, label: `Todos (${conteos.todos})` }
-        ]).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={tab === item.id}
-            onClick={() => setTab(item.id)}
-            className={`min-h-[44px] px-4 rounded-xl text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
-              tab === item.id ? "bg-bam-night text-white shadow-sm" : "text-bam-muted hover:bg-bam-paper"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      {filtrados.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-bam-line p-10 text-center space-y-3">
-          <p className="text-base font-bold text-bam-night">
-            {tickets.length === 0 ? "Todavía no has enviado ningún pedido." : "No hay pedidos en esta vista."}
-          </p>
-          <p className="text-sm text-bam-muted max-w-md mx-auto">
-            Pide trabajo a Diseño, Marketing, Multimedia, Programación o Soporte IT y síguelo aquí, de la llegada a la entrega.
-          </p>
-          {tickets.length === 0 ? (
-            <Link href="/mis-tickets/nuevo" className="nx-boton nx-boton--primario mt-2">
-              <FilePlus2 size={17} aria-hidden="true" /> Crear mi primer pedido
-            </Link>
-          ) : null}
-        </div>
+      {tickets.length === 0 ? (
+        mosaico
       ) : (
-        <ul className="space-y-3">
-          {filtrados.map((t) => {
-            const cat = CATEGORIAS_INCIDENCIA[t.categoria] ?? CATEGORIA_DESCONOCIDA;
-            return (
-              <li key={t.id}>
-                <Link href={`/tickets/${t.id}`} className="nx-pedido group">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {t.folio ? <span className="nx-folio text-[12.5px] text-bam-muted mr-1">{t.folio}</span> : null}
-                    <span className="nx-chip" style={{ background: cat.bg, color: cat.color }}>{cat.label}</span>
-                    <ChipEstado estado={t.estado} />
-                    <ChipPrioridad prioridad={t.prioridad} />
-                  </div>
+        <>
+          <section aria-labelledby="pedidos-titulo" className="space-y-4">
+            <h2 id="pedidos-titulo" className="nx-titular-doble">
+              <span>Tus</span> <span>pedidos</span>
+            </h2>
 
-                  <h3 className="text-base font-bold text-bam-night group-hover:text-bam-crimsonDark transition-colors">{t.titulo}</h3>
-                  <p className="text-sm text-bam-muted line-clamp-2">{t.descripcion}</p>
+            <Segmentado
+              etiqueta="Qué pedidos ver"
+              valor={tab}
+              onCambio={setTab}
+              opciones={[
+                { clave: "activos", texto: "Activos", cuenta: conteos.activos },
+                { clave: "revision", texto: "En revisión", cuenta: conteos.revision },
+                { clave: "cerrados", texto: "Entregados", cuenta: conteos.cerrados },
+                { clave: "todos", texto: "Todos", cuenta: conteos.todos }
+              ]}
+            />
 
-                  <Seguimiento estado={t.estado} />
+            {filtrados.length === 0 ? (
+              <Vacio
+                titulo="No hay pedidos en esta vista"
+                accion={tab === "todos" ? undefined : <Boton variante="contorno" onClick={() => setTab("todos")}>Ver todos</Boton>}
+              />
+            ) : (
+              <ul className="space-y-3">
+                {filtrados.map((t) => {
+                  return (
+                    <li key={t.id}>
+                      <Link href={`/tickets/${t.id}`} className="nx-pedido group">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {t.folio ? <span className="nx-folio text-xs text-bam-muted mr-1">{t.folio}</span> : null}
+                          <ChipCategoria categoria={t.categoria} />
+                          <ChipEstado estado={t.estado} />
+                          <ChipPrioridad prioridad={t.prioridad} />
+                        </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-bam-muted">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock size={13} aria-hidden="true" />
-                      Enviado el {new Date(t.creada).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" })}
-                    </span>
-                    {t.fechaCompromiso ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-bam-night">
-                        <Calendar size={13} aria-hidden="true" />
-                        Entrega estimada: {new Date(t.fechaCompromiso).toLocaleDateString("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" })}
-                      </span>
-                    ) : null}
-                    {t.adjuntosCount > 0 ? (
-                      <span className="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden="true" /> {t.adjuntosCount}</span>
-                    ) : null}
-                    {t.comentariosCount > 0 ? (
-                      <span className="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden="true" /> {t.comentariosCount}</span>
-                    ) : null}
-                    <span className="ml-auto inline-flex items-center gap-1 font-bold text-bam-night group-hover:translate-x-0.5 transition-transform">
-                      {t.estado === "en_revision" ? "Revisar entrega" : "Abrir"} <ChevronRight size={15} aria-hidden="true" />
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                        <h3 className="text-base font-bold text-bam-night group-hover:text-bam-crimsonDark transition-colors">{t.titulo}</h3>
+                        <p className="text-sm text-bam-muted line-clamp-2">{t.descripcion}</p>
+
+                        <Seguimiento estado={t.estado} />
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-bam-muted">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={13} aria-hidden="true" />
+                            Enviado el {new Date(t.creada).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" })}
+                          </span>
+                          {t.fechaCompromiso ? (
+                            <span className="inline-flex items-center gap-1 font-semibold text-bam-night">
+                              <Calendar size={13} aria-hidden="true" />
+                              Entrega estimada: {new Date(t.fechaCompromiso).toLocaleDateString("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" })}
+                            </span>
+                          ) : null}
+                          {t.adjuntosCount > 0 ? (
+                            <span className="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden="true" /> {t.adjuntosCount}</span>
+                          ) : null}
+                          {t.comentariosCount > 0 ? (
+                            <span className="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden="true" /> {t.comentariosCount}</span>
+                          ) : null}
+                          <span className="ml-auto inline-flex items-center gap-1 font-bold text-bam-night group-hover:translate-x-0.5 transition-transform">
+                            {t.estado === "en_revision" ? "Revisar entrega" : "Abrir"} <ChevronRight size={15} aria-hidden="true" />
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {mosaico}
+        </>
       )}
     </div>
   );

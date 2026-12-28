@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { UserCheck, UserX, Loader2, Clock, ShieldAlert } from "lucide-react";
 import { approveUserAction, rejectUserAction } from "./actions";
+import { rolPorDefecto } from "@/lib/rol-por-defecto";
 
 interface PendingUser {
   userId: string;
@@ -17,6 +18,7 @@ interface PendingUser {
 
 interface RoleOption {
   id: string;
+  key: string;
   name: string;
 }
 
@@ -34,8 +36,7 @@ export function PendingUsersCard({
   if (pendingUsers.length === 0) return null;
 
   async function handleApprove(userId: string) {
-    const defaultRoleId = roles.find(r => r.name.toLowerCase().includes("colaborador") || r.name.toLowerCase().includes("visita") || r.name.toLowerCase().includes("brigadista"))?.id || roles[0]?.id || "";
-    const roleId = selectedRoles[userId] || defaultRoleId;
+    const roleId = selectedRoles[userId] || rolPorDefecto(roles);
 
     setError("");
     setLoadingId(userId);
@@ -80,7 +81,7 @@ export function PendingUsersCard({
           <div>
             <h2 className="text-lg font-bold text-amber-950 flex items-center gap-2">
               Solicitudes Pendientes de Aprobación
-              <span className="px-2.5 py-0.5 bg-amber-200 text-amber-900 rounded-full text-xs font-extrabold">
+              <span className="px-2.5 py-0.5 bg-amber-200 text-amber-900 rounded-full text-xs font-bold">
                 {pendingUsers.length}
               </span>
             </h2>
@@ -99,8 +100,7 @@ export function PendingUsersCard({
 
       <div className="divide-y divide-amber-200/50 bg-white border border-amber-200/80 rounded-xl overflow-hidden shadow-sm">
         {pendingUsers.map((u) => {
-          const defaultRoleId = roles.find(r => r.name.toLowerCase().includes("colaborador") || r.name.toLowerCase().includes("visita") || r.name.toLowerCase().includes("brigadista"))?.id || roles[0]?.id || "";
-          const currentRole = selectedRoles[u.userId] || defaultRoleId;
+          const currentRole = selectedRoles[u.userId] || rolPorDefecto(roles);
 
           return (
             <div key={u.userId} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-amber-50/20 transition-colors">
@@ -112,7 +112,7 @@ export function PendingUsersCard({
                 <div className="text-xs text-gray-500">
                   Vive en: {[u.homeAddress, u.homeColony ? `Col. ${u.homeColony}` : null, u.homeMunicipality].filter(Boolean).join(", ") || "sin domicilio registrado"}
                 </div>
-                <div className="text-[11px] text-gray-400 mt-1 flex items-center gap-1">
+                <div className="text-xs text-gray-400 mt-1 flex items-center gap-1">
                   <Clock size={12} />
                   Solicitado: {new Date(u.createdAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}
                 </div>

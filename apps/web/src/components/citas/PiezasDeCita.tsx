@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, ExternalLink, Link2, Loader2, MapPin, Phone, Video } from "lucide-react";
+import { Ban, CalendarPlus, CircleCheck, CircleX, Clock, ExternalLink, Link2, Loader2, MapPin, Phone, Video } from "lucide-react";
 
 import { HojaInferior } from "@/components/HojaInferior";
 import {
@@ -26,11 +26,14 @@ import type { CitaVista } from "@/lib/citas-servicio";
 
 export const ICONO_MODALIDAD = { videollamada: Video, presencial: MapPin, llamada: Phone } as const;
 
+const ICONO_ESTADO_CITA = { solicitada: Clock, confirmada: CircleCheck, cancelada: Ban, rechazada: CircleX } as const;
+
 export function ChipEstadoCita({ estado }: { estado: EstadoCita }) {
   const info = ESTADOS_CITA[estado];
+  const IconoDeEstado = ICONO_ESTADO_CITA[estado];
   return (
     <span className="nx-chip" style={{ background: info.bg, color: info.color }}>
-      <span className="nx-chip__punto" style={{ background: info.color }} aria-hidden="true" />
+      <IconoDeEstado size={12} strokeWidth={2.4} aria-hidden="true" />
       {info.etiqueta}
     </span>
   );
@@ -56,12 +59,12 @@ export function yaQuedoAtras(cita: CitaVista, ahora: number): boolean {
 /** El horario: el confirmado o, mientras no lo hay, el que pidió el cliente (y su otra opción). */
 export function HorarioDeCita({ cita, quien }: { cita: CitaVista; quien: "cliente" | "bam" }) {
   if (cita.programada) {
-    return <p className={`text-base font-extrabold text-bam-night ${cita.estado === "cancelada" ? "line-through decoration-2" : ""}`}>{fechaHoraDeCita(cita.programada)}</p>;
+    return <p className={`text-base font-bold text-bam-night ${cita.estado === "cancelada" ? "line-through decoration-2" : ""}`}>{fechaHoraDeCita(cita.programada)}</p>;
   }
   return (
     <div className="space-y-0.5">
-      <p className="text-xs font-bold uppercase tracking-wider text-bam-muted">{quien === "cliente" ? "Pediste" : "Pidió"}</p>
-      <p className="text-base font-extrabold text-bam-night">{fechaHoraDeCita(cita.solicitada)}</p>
+      <p className="text-xs font-bold text-bam-muted">{quien === "cliente" ? "Pediste" : "Pidió"}</p>
+      <p className="text-base font-bold text-bam-night">{fechaHoraDeCita(cita.solicitada)}</p>
       {cita.alternativa ? <p className="text-sm font-semibold text-bam-petrol">u otra opción: {fechaHoraDeCita(cita.alternativa)}</p> : null}
     </div>
   );
@@ -77,7 +80,7 @@ export function LugarDeCita({ cita, quien }: { cita: CitaVista; quien: "cliente"
         href={enlace}
         target="_blank"
         rel="noopener noreferrer"
-        className="min-h-[44px] px-4 rounded-xl bg-bam-night hover:bg-bam-petrol text-white text-sm font-extrabold inline-flex items-center justify-center gap-2"
+        className="min-h-[44px] px-4 rounded-xl bg-bam-night hover:bg-bam-petrol text-white text-sm font-bold inline-flex items-center justify-center gap-2"
       >
         <Video size={16} aria-hidden="true" /> {quien === "cliente" ? "Entrar a la videollamada" : "Abrir la videollamada"}
         <ExternalLink size={14} aria-hidden="true" />
@@ -106,9 +109,9 @@ export function LugarDeCita({ cita, quien }: { cita: CitaVista; quien: "cliente"
 export function EnlaceAlPedido({ pedido }: { pedido: CitaVista["pedido"] }) {
   if (!pedido) return null;
   return (
-    <Link href={`/tickets/${pedido.id}`} className="flex items-center gap-1.5 max-w-full min-h-[44px] text-sm text-bam-petrol hover:text-bam-crimson">
+    <Link href={`/tickets/${pedido.id}`} className="flex items-center gap-1.5 max-w-full min-h-[44px] text-sm text-bam-petrol hover:text-bam-crimsonDark">
       <Link2 size={15} className="shrink-0" aria-hidden="true" />
-      <span className="shrink-0 whitespace-nowrap font-extrabold underline underline-offset-2">Sobre {pedido.folio ?? "el pedido"}</span>
+      <span className="shrink-0 whitespace-nowrap font-bold underline underline-offset-2">Sobre {pedido.folio ?? "el pedido"}</span>
       <span className="min-w-0 truncate font-semibold">· {pedido.titulo}</span>
     </Link>
   );
@@ -235,7 +238,7 @@ export function HojaConMotivo({
             type="button"
             onClick={() => void enviar()}
             disabled={ocupado}
-            className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {ocupado ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
             {boton}

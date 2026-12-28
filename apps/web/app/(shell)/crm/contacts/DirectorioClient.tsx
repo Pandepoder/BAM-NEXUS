@@ -7,6 +7,8 @@ import {
   Download, Phone, Mail, Trash2, Loader2, FileSpreadsheet
 } from "lucide-react";
 import { AccionesDeContacto } from "@/components/AccionesDeContacto";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { ErrorDeBloque, Vacio } from "@/components/ui/EstadosDeBloque";
 import { darDeBajaCiudadanoAction } from "../actions";
 import { avisar } from "@/lib/avisos";
 import type { PaginaDelDirectorio } from "@/lib/directorio-consulta";
@@ -115,7 +117,7 @@ export default function DirectorioClient({
         <div>
           {/* Sin la insignia del nivel («Brigada Territorial», «Líder de Brigada»): eran otros nombres para el
               rol que ya dice la barra lateral, y la misma persona veía cuatro nombres distintos para sí (L3). */}
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Directorio</h1>
+          <h1 className="sr-only">Directorio</h1>
           <p className="text-xs md:text-sm text-slate-500 font-medium mt-1">
             {totalCount} persona{totalCount !== 1 ? "s" : ""} registrada{totalCount !== 1 ? "s" : ""} {registro ? `por ${registro.nombre}` : "en tu alcance"}
             {q && ` · Filtrado por: "${q}"`}
@@ -150,7 +152,7 @@ export default function DirectorioClient({
           {puedeRegistrar && (
             <Link
               href="/crm/nuevo"
-              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-md shadow-blue-600/20 flex items-center gap-1.5 transition-all cursor-pointer"
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Plus size={16} />
               <span>Registrar contacto</span>
@@ -218,52 +220,34 @@ export default function DirectorioClient({
             type="button"
             onClick={() => cambiar({ registro: null })}
             aria-label="Quitar el filtro «Registrados por»"
-            className="shrink-0 min-h-[40px] px-3 rounded-lg border border-blue-200 bg-white inline-flex items-center text-xs font-extrabold cursor-pointer"
+            className="shrink-0 min-h-[40px] px-3 rounded-lg border border-blue-200 bg-white inline-flex items-center text-xs font-bold cursor-pointer"
           >
             Ver a todos ×
           </button>
         </p>
       )}
 
-      {error && (
-        <p role="alert" className="m-0 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold flex items-center justify-between gap-3">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => void consultar(filtros)}
-            className="shrink-0 min-h-[44px] px-3 rounded-lg border border-red-200 bg-white text-xs font-extrabold cursor-pointer"
-          >
-            Reintentar
-          </button>
-        </p>
-      )}
+      {error && <ErrorDeBloque mensaje={error} reintentando={cargando} onReintentar={() => void consultar(filtros)} />}
 
       {/* TABLE */}
       <div aria-busy={cargando} className={cargando ? "opacity-60 transition-opacity" : "transition-opacity"}>
       {filteredContacts.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center shadow-sm space-y-4">
-          <div className="w-14 h-14 bg-gray-100 text-gray-500 rounded-full flex items-center justify-center mx-auto">
-            <Users size={26} />
-          </div>
-          <h3 className="text-base font-bold text-gray-900">
-            {q ? `Sin resultados para "${q}"` : hayFiltros ? "Ningún contacto con esos filtros" : "Aún no hay contactos que puedas ver"}
-          </h3>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto">
-            {q || hayFiltros
+        <Vacio
+          icono={Users}
+          titulo={q ? `Sin resultados para "${q}"` : hayFiltros ? "Ningún contacto con esos filtros" : "Aún no hay contactos que puedas ver"}
+          texto={
+            q || hayFiltros
               ? "Intenta con otro término o quita algún filtro."
               : puedeRegistrar
               ? "Aquí aparecen los contactos que registras tú o tu equipo. Empieza con el primero."
-              : "Aquí aparecen los contactos que te asignan."}
-          </p>
-          {!q && !hayFiltros && puedeRegistrar && (
-            <Link
-              href="/crm/nuevo"
-              className="inline-flex items-center gap-1.5 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all"
-            >
-              <Plus size={16} /> Registrar contacto
-            </Link>
-          )}
-        </div>
+              : "Aquí aparecen los contactos que te asignan."
+          }
+          accion={
+            !q && !hayFiltros && puedeRegistrar ? (
+              <BotonEnlace href="/crm/nuevo" icono={<Plus size={16} aria-hidden="true" />}>Registrar contacto</BotonEnlace>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
           {/* En el teléfono, tarjetas: la tabla medía 800 px y para llegar a «Ver ficha» había que deslizar
@@ -275,7 +259,7 @@ export default function DirectorioClient({
                 <li key={id} className="p-4 space-y-3">
                   <Link href={`/crm/contacts/${id}`} className="block">
                     <span className="flex items-start justify-between gap-2">
-                      <span className="font-extrabold text-base text-gray-900 leading-tight">{c.displayName}</span>
+                      <span className="font-bold text-base text-gray-900 leading-tight">{c.displayName}</span>
                     </span>
                     {(c.phone || c.email) && (
                       <span className="block text-sm font-semibold text-gray-700 mt-1 break-words">
@@ -287,10 +271,10 @@ export default function DirectorioClient({
                     </span>
                   </Link>
                   <div className="flex gap-2">
-                    <AccionesDeContacto telefono={c.phone} tamano="compacta" className="flex-[2]" />
+                    <AccionesDeContacto telefono={c.phone} tamano="compacta" className="flex-[3]" />
                     <Link
                       href={`/crm/contacts/${id}`}
-                      className="flex-1 min-h-[44px] px-2 rounded-xl text-[13px] font-extrabold inline-flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800"
+                      className="flex-1 min-h-[44px] px-2 rounded-xl text-sm font-bold inline-flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800"
                     >
                       Ver ficha
                     </Link>
@@ -302,7 +286,7 @@ export default function DirectorioClient({
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse min-w-[720px]">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-black uppercase tracking-wider text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-xs font-bold text-gray-500">
                   <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Nombre</th>
                   <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Teléfono</th>
                   <th className="py-2 px-3 md:py-3 md:px-4 whitespace-nowrap">Correo</th>
@@ -317,11 +301,11 @@ export default function DirectorioClient({
                       <td className="py-2 px-3 md:py-3.5 md:px-4">
                         <Link
                           href={`/crm/contacts/${c.contactId || c.id}`}
-                          className="font-extrabold text-sm text-gray-900 hover:text-blue-600 transition-colors block whitespace-nowrap"
+                          className="font-bold text-sm text-gray-900 hover:text-blue-600 transition-colors block whitespace-nowrap"
                         >
                           {c.displayName}
                         </Link>
-                        <span className="text-[11px] text-gray-500 font-medium whitespace-nowrap">
+                        <span className="text-xs text-gray-500 font-medium whitespace-nowrap">
                           Reg: {c.createdAt ? new Date(c.createdAt).toLocaleDateString("es-MX") : "—"}
                         </span>
                       </td>
@@ -360,7 +344,7 @@ export default function DirectorioClient({
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/crm/contacts/${c.contactId || c.id}`}
-                            className="px-3 py-1.5 bg-gray-100 hover:bg-blue-600 hover:text-white rounded-xl text-[11px] font-extrabold text-gray-700 transition-all inline-block"
+                            className="px-3 py-1.5 bg-gray-100 hover:bg-blue-600 hover:text-white rounded-xl text-xs font-bold text-gray-700 transition-all inline-block"
                           >
                             Ver Ficha
                           </Link>

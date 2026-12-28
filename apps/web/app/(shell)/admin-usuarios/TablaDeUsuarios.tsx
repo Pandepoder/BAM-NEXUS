@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ErrorDeBloque } from "@/components/ui/EstadosDeBloque";
 import { ShieldAlert, Search, UserCog, Users } from "lucide-react";
 
 import type { PaginaDeUsuarios } from "@/lib/usuarios-consulta";
@@ -104,7 +105,7 @@ export function TablaDeUsuarios({
     <div className="bg-white border border-gray-200 shadow-sm rounded-2xl overflow-hidden">
       <div className="px-4 md:px-6 py-4 border-b border-gray-100 bg-gray-50/50 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2">
+          <h3 className="nx-titulo font-bold text-gray-900 text-sm flex items-center gap-2">
             <Users size={16} className="text-gray-500" />
             Directorio Oficial de Usuarios
           </h3>
@@ -173,28 +174,17 @@ export function TablaDeUsuarios({
           )}
         </form>
 
-        {error && (
-          <p role="alert" className="m-0 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold flex items-center justify-between gap-3">
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => void consultar(filtros)}
-              className="shrink-0 min-h-[44px] px-3 rounded-lg border border-red-200 bg-white text-xs font-extrabold cursor-pointer"
-            >
-              Reintentar
-            </button>
-          </p>
-        )}
+        {error && <ErrorDeBloque mensaje={error} reintentando={cargando} onReintentar={() => void consultar(filtros)} />}
       </div>
 
       <div aria-busy={cargando} className={`overflow-x-auto transition-opacity ${cargando ? "opacity-60" : ""}`}>
         <table className="w-full text-left border-collapse min-w-[800px]">
           <thead>
             <tr className="bg-gray-50/80 border-b border-gray-100">
-              <th className="px-4 py-3 md:px-6 md:py-3.5 text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">Usuario / Correo</th>
-              <th className="px-4 py-3 md:px-6 md:py-3.5 text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">Rol y Nivel</th>
-              <th className="px-4 py-3 md:px-6 md:py-3.5 text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">Estatus</th>
-              <th className="px-4 py-3 md:px-6 md:py-3.5 text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Acciones</th>
+              <th className="px-4 py-3 md:px-6 md:py-3.5 text-xs md:text-xs font-bold text-gray-400 whitespace-nowrap">Usuario / Correo</th>
+              <th className="px-4 py-3 md:px-6 md:py-3.5 text-xs md:text-xs font-bold text-gray-400 whitespace-nowrap">Rol y Nivel</th>
+              <th className="px-4 py-3 md:px-6 md:py-3.5 text-xs md:text-xs font-bold text-gray-400 whitespace-nowrap">Estatus</th>
+              <th className="px-4 py-3 md:px-6 md:py-3.5 text-xs md:text-xs font-bold text-gray-400 text-right whitespace-nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
@@ -213,7 +203,7 @@ export function TablaDeUsuarios({
                   </Link>
                 </td>
                 <td className="px-4 py-3 md:px-6 md:py-4 whitespace-nowrap">
-                  <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider ${
+                  <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${
                     u.roleKey === "admin" ? "bg-red-100 text-red-700" :
                     u.roleKey === "pm" ? "bg-purple-100 text-purple-700" :
                     u.roleKey === "cliente" ? "bg-amber-100 text-amber-800" :
@@ -225,7 +215,7 @@ export function TablaDeUsuarios({
                   {permisosVisibles(u.roleKey, u.permisos).length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {permisosVisibles(u.roleKey, u.permisos).map((p) => (
-                        <span key={p} className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        <span key={p} className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
                           {p}
                         </span>
                       ))}
@@ -233,7 +223,7 @@ export function TablaDeUsuarios({
                   )}
                 </td>
                 <td className="px-4 py-3 md:px-6 md:py-4 whitespace-nowrap">
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${
                     u.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${u.status === "active" ? "bg-emerald-500" : "bg-gray-400"}`} />
@@ -269,7 +259,7 @@ export function TablaDeUsuarios({
                         />
                       </>
                     ) : (
-                      <span className="text-[11px] font-semibold text-gray-500" title="Tu propia cuenta se cambia desde Mi perfil; la del administrador maestro, desde la consola del servidor.">
+                      <span className="text-xs font-semibold text-gray-500" title="Tu propia cuenta se cambia desde Mi perfil; la del administrador maestro, desde la consola del servidor.">
                         {u.esMaestro ? "Se gobierna desde el servidor" : "Tu cuenta: cámbiala en Mi perfil"}
                       </span>
                     )}

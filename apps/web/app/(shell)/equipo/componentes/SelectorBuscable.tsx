@@ -135,7 +135,7 @@ export function SelectorBuscable({
   function teclado(e: React.KeyboardEvent) {
     if (e.key === "ArrowDown") { e.preventDefault(); setAbierto(true); setActivo((a) => Math.min(a + 1, Math.max(filas - 1, 0))); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActivo((a) => Math.max(a - 1, 0)); }
-    else if (e.key === "Escape") setAbierto(false);
+    else if (e.key === "Escape") { if (abierto) e.preventDefault(); setAbierto(false); }
     else if (e.key === "Enter" && abierto) {
       e.preventDefault();
       if (activo < resultados.length) elegir(resultados[activo]!);
@@ -146,7 +146,7 @@ export function SelectorBuscable({
   const idLista = `${id}-lista`;
   return (
     <div ref={contenedor} className="relative">
-      <label htmlFor={id} className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+      <label htmlFor={id} className="block text-xs font-bold text-gray-700 mb-1">
         {etiqueta}{requerido && <span aria-hidden="true"> *</span>}
       </label>
 
@@ -196,7 +196,7 @@ export function SelectorBuscable({
               className={`px-3 py-2 cursor-pointer flex items-center justify-between gap-2 ${i === activo ? "bg-blue-50" : ""}`}>
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-gray-900 truncate">{o.nombre}</span>
-                {o.detalle && <span className="block text-[11px] text-gray-500 truncate">{o.detalle}</span>}
+                {o.detalle && <span className="block text-xs text-gray-500 truncate">{o.detalle}</span>}
               </span>
               {seleccionados.has(o.id) && <Check size={14} className="text-blue-600 shrink-0" aria-hidden="true" />}
             </li>
@@ -219,7 +219,7 @@ export function SelectorBuscable({
 
           {puedeCrear && crear && (
             <li role="option" aria-selected={false} onMouseEnter={() => setActivo(resultados.length)} onMouseDown={(e) => { e.preventDefault(); void ejecutarCrear(); }}
-              className={`px-3 py-2.5 cursor-pointer border-t border-gray-100 flex items-center gap-2 text-sm font-extrabold text-emerald-700 ${activo === resultados.length ? "bg-emerald-50" : ""}`}>
+              className={`px-3 py-2.5 cursor-pointer border-t border-gray-100 flex items-center gap-2 text-sm font-bold text-emerald-700 ${activo === resultados.length ? "bg-emerald-50" : ""}`}>
               {creando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} aria-hidden="true" />}
               {crear.etiqueta(termino.trim())}
             </li>
@@ -228,9 +228,9 @@ export function SelectorBuscable({
         </ul>
       )}
 
-      {aviso && <p role="status" className="mt-1 text-[11px] font-semibold text-emerald-700">{aviso}</p>}
+      {aviso && <p role="status" className="mt-1 text-xs font-semibold text-emerald-700">{aviso}</p>}
       {error && <p id={`${id}-error`} role="alert" className="mt-1 text-xs font-bold text-red-600">{error}</p>}
-      {ayuda && !error && <p className="mt-1 text-[11px] text-gray-500">{ayuda}</p>}
+      {ayuda && !error && <p className="mt-1 text-xs text-gray-500">{ayuda}</p>}
     </div>
   );
 }

@@ -24,9 +24,9 @@ export default function NotFound() {
         <img
           src={MARCA.monograma.color}
           alt={MARCA.firma}
-          width={48}
-          height={48}
-          className="mx-auto mb-3 h-12 w-12 object-contain"
+          width={72}
+          height={72}
+          className="mx-auto mb-3 h-[72px] w-[72px] object-contain"
         />
         <p className="text-4xl font-black" style={{ color: "var(--bam-crimson)" }}>
           404

@@ -96,7 +96,7 @@ export function PantallaDeError({
           <AlertTriangle size={30} aria-hidden="true" />
         </div>
 
-        <h1 className="text-xl sm:text-2xl font-black" style={{ color: "var(--ink)" }}>
+        <h1 className="text-xl sm:text-2xl font-bold" style={{ color: "var(--ink)" }}>
           {titulo}
         </h1>
         <p className="mt-2 text-sm font-medium" style={{ color: "var(--muted)" }}>
@@ -143,7 +143,7 @@ export function PantallaDeError({
         </div>
 
         {error.digest ? (
-          <p className="mt-6 text-[11px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted)" }}>
+          <p className="mt-6 text-xs font-semibold " style={{ color: "var(--muted)" }}>
             Clave del fallo: <span className="font-mono normal-case">{error.digest}</span>
           </p>
         ) : null}

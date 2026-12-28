@@ -21,6 +21,7 @@ import {
 } from "@dnd-kit/core";
 import { Check, Crown, GripVertical, Search, Trash2, Undo2, UserPlus, Users, X } from "lucide-react";
 
+import { GuardaFoco } from "@tonala/ui";
 import { AvatarPersona } from "@/components/AvatarPersona";
 import type { ColumnaDelTablero, PersonaDelTablero, Tablero } from "@/lib/integrantes-equipo";
 
@@ -219,7 +220,7 @@ export default function TableroEquipos({ tablero }: { tablero: Tablero }) {
         <aside className="w-full lg:w-80 shrink-0 lg:sticky lg:top-4 bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="p-4 border-b border-slate-100 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-extrabold text-slate-900 flex items-center gap-2">
+              <h2 className="font-bold text-slate-900 flex items-center gap-2">
                 <Users size={17} className="text-blue-700" /> Personas
               </h2>
               <span className="text-xs font-bold text-slate-400">{visibles.length} de {disponibles.length}</span>
@@ -305,7 +306,7 @@ export default function TableroEquipos({ tablero }: { tablero: Tablero }) {
                   setAviso(null);
                   d?.();
                 }}
-                className="inline-flex items-center gap-1 font-black text-amber-300 hover:text-amber-200 min-h-[32px] px-1"
+                className="inline-flex items-center gap-1 font-bold text-amber-300 hover:text-amber-200 min-h-[32px] px-1"
               >
                 <Undo2 size={15} /> Deshacer
               </button>
@@ -360,7 +361,7 @@ function FichaArrastrable({
         <AvatarPersona nombre={persona.nombre} fotoUrl={persona.foto} tamano={36} />
         <span className="min-w-0">
           <span className="block text-sm font-bold text-slate-900 truncate">{persona.nombre}</span>
-          <span className="block text-[11px] font-semibold text-slate-400 truncate">
+          <span className="block text-xs font-semibold text-slate-400 truncate">
             {persona.rol ?? "Sin rol"}
             {variante === "lista" && (persona.equipos === 0 ? <span className="text-amber-600"> · sin equipo</span> : ` · ${persona.equipos} ${persona.equipos === 1 ? "equipo" : "equipos"}`)}
           </span>
@@ -412,8 +413,8 @@ function ColumnaEquipo({
     >
       <header className="px-4 py-3 bg-[linear-gradient(135deg,#0f2d52,#1f5c9b)] text-white">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-extrabold truncate">{c.nombre}</h3>
-          <span className="text-[11px] font-black bg-white/15 rounded-full px-2 py-0.5 shrink-0">{c.integrantes.length + (c.lider ? 1 : 0)}</span>
+          <h3 className="font-bold truncate">{c.nombre}</h3>
+          <span className="text-xs font-bold bg-luz/15 rounded-full px-2 py-0.5 shrink-0">{c.integrantes.length + (c.lider ? 1 : 0)}</span>
         </div>
       </header>
       <div className="p-3 space-y-2 min-h-[120px]">
@@ -422,7 +423,7 @@ function ColumnaEquipo({
             <AvatarPersona nombre={c.lider.nombre} fotoUrl={c.lider.foto} tamano={36} />
             <span className="min-w-0">
               <span className="block text-sm font-bold text-slate-900 truncate">{c.lider.nombre}</span>
-              <span className="text-[11px] font-black text-amber-700 inline-flex items-center gap-1">
+              <span className="text-xs font-bold text-amber-700 inline-flex items-center gap-1">
                 <Crown size={12} /> Al frente
               </span>
             </span>
@@ -438,7 +439,7 @@ function ColumnaEquipo({
             type="button"
             onClick={() => setTodos((v) => !v)}
             aria-expanded={todos}
-            className="sm:hidden w-full text-xs font-black text-blue-700 bg-blue-50 rounded-xl py-2.5"
+            className="sm:hidden w-full text-xs font-bold text-blue-700 bg-blue-50 rounded-xl py-2.5"
           >
             {todos ? "Ver menos" : `Ver ${ocultos} más`}
           </button>
@@ -461,7 +462,7 @@ function ZonaQuitar({ visible, equipo }: { visible: boolean; equipo: string }) {
     <div
       ref={setNodeRef}
       aria-hidden={!visible}
-      className={`fixed left-1/2 -translate-x-1/2 z-[112] w-[calc(100%-2rem)] max-w-md rounded-2xl border-2 border-dashed px-4 py-4 flex items-center justify-center gap-2 text-sm font-black transition-all ${
+      className={`fixed left-1/2 -translate-x-1/2 z-[112] w-[calc(100%-2rem)] max-w-md rounded-2xl border-2 border-dashed px-4 py-4 flex items-center justify-center gap-2 text-sm font-bold transition-all ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
       } ${isOver ? "bg-rose-600 border-rose-600 text-white scale-105" : "bg-rose-50 border-rose-300 text-rose-700"}`}
       style={{ bottom: "calc(var(--relleno-inferior-contenido, 28px) + 12px)" }}
@@ -484,19 +485,15 @@ function ElegirEquipo({
   onElegir: (teamId: string) => void;
   onCerrar: () => void;
 }) {
-  useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === "Escape") onCerrar(); };
-    window.addEventListener("keydown", alTeclear);
-    return () => window.removeEventListener("keydown", alTeclear);
-  }, [onCerrar]);
   return (
     <div className="fixed inset-0 z-[110] bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" onClick={onCerrar}>
       <div role="dialog" aria-modal="true" aria-label={`Sumar a ${persona.nombre} a un equipo`} className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden max-h-[80dvh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <GuardaFoco alCerrar={onCerrar} />
         <div className="flex items-center gap-3 p-4 border-b border-slate-100">
           <AvatarPersona nombre={persona.nombre} fotoUrl={persona.foto} tamano={40} />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Sumar a un equipo</p>
-            <p className="font-extrabold text-slate-900 truncate">{persona.nombre}</p>
+            <p className="text-xs font-bold text-slate-400 ">Sumar a un equipo</p>
+            <p className="font-bold text-slate-900 truncate">{persona.nombre}</p>
           </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-100">
             <X size={18} />
@@ -511,12 +508,12 @@ function ElegirEquipo({
                   type="button"
                   disabled={ya}
                   onClick={() => onElegir(c.id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-2xl text-left hover:bg-blue-50 disabled:hover:bg-transparent disabled:opacity-60"
+                  className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-blue-50 disabled:hover:bg-transparent disabled:opacity-60"
                 >
                   <span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">{ya ? <Check size={17} /> : <UserPlus size={17} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold text-sm text-slate-900 truncate">{c.nombre}</span>
-                    <span className="block text-[11px] text-slate-400">{ya ? `Ya está en este equipo` : `${primerNombre(persona.nombre)} se suma; sigue en sus otros equipos`}</span>
+                    <span className="block text-xs text-slate-400">{ya ? `Ya está en este equipo` : `${primerNombre(persona.nombre)} se suma; sigue en sus otros equipos`}</span>
                   </span>
                 </button>
               </li>

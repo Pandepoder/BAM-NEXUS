@@ -91,7 +91,7 @@ export function QrDelTicket({ ticketId, folio, departamento }: { ticketId: strin
       <button
         type="button"
         onClick={abrir}
-        className="min-h-[44px] px-3 rounded-xl border border-bam-line bg-white hover:bg-bam-paper text-bam-petrol text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+        className="min-h-[44px] px-3 rounded-xl border border-bam-line bg-white hover:bg-bam-paper text-bam-petrol text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
       >
         <QrCode size={16} aria-hidden="true" /> QR del ticket
       </button>
@@ -107,14 +107,14 @@ export function QrDelTicket({ ticketId, folio, departamento }: { ticketId: strin
               <button
                 type="button"
                 onClick={imprimir}
-                className="min-h-[44px] px-4 rounded-xl bg-bam-petrol hover:bg-bam-petrolMid text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl bg-bam-petrol hover:bg-bam-petrolMid text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Printer size={16} aria-hidden="true" /> Imprimir etiqueta
               </button>
               <button
                 type="button"
                 onClick={() => { void copiar(); }}
-                className="min-h-[44px] px-4 rounded-xl border border-bam-line bg-white hover:bg-bam-paper text-bam-petrol text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl border border-bam-line bg-white hover:bg-bam-paper text-bam-petrol text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Copy size={16} aria-hidden="true" /> Copiar enlace
               </button>

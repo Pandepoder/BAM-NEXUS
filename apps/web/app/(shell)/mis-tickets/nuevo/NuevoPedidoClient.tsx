@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, Calendar, FilePlus2, Link2, Loader2, Send } from "lucide-react";
+import { AlertCircle, ArrowLeft, Calendar, Link2, Loader2, Send } from "lucide-react";
 
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
 import { avisar } from "@/lib/avisos";
@@ -90,22 +90,15 @@ ${referencia}` : descripcion.trim(),
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/mis-tickets"
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimson"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimsonDark"
         >
           <ArrowLeft size={16} aria-hidden="true" /> Volver a Mis pedidos
         </Link>
       </div>
 
-      <header className="workspace-hero rounded-3xl p-6 flex items-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-white/10 border border-[#FBBF48]/40 text-[#FBBF48] flex items-center justify-center shrink-0">
-          <FilePlus2 size={24} aria-hidden="true" />
-        </div>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Nuevo pedido</h1>
-          <p className="text-sm text-[#EAE2B7] mt-0.5">
-            Elige el departamento de BAM, describe tu solicitud y adjunta referencias o archivos.
-          </p>
-        </div>
+      <header className="nx-encabezado">
+        <h1 className="sr-only">Nuevo pedido</h1>
+        <p className="nx-encabezado__texto">Elige el departamento de BAM, describe tu solicitud y adjunta referencias o archivos.</p>
       </header>
 
       <form onSubmit={(e) => { void enviar(e); }} className="bg-white rounded-3xl border border-bam-line p-5 sm:p-7 shadow-sm space-y-6">
@@ -121,7 +114,7 @@ ${referencia}` : descripcion.trim(),
             <Link2 size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
             <p>
               Este pedido sale de{" "}
-              <Link href={`/tickets/${relacionado.id}`} className="font-extrabold underline underline-offset-2">
+              <Link href={`/tickets/${relacionado.id}`} className="font-bold underline underline-offset-2">
                 {relacionado.folio ?? "un pedido anterior"}
               </Link>
               . Al final de tu descripción se agrega: <span className="font-semibold">{referencia}</span>
@@ -131,7 +124,7 @@ ${referencia}` : descripcion.trim(),
 
         {/* 1. Departamento BAM */}
         <div className="space-y-2.5">
-          <label className="block text-xs font-extrabold uppercase tracking-wider text-bam-petrol">
+          <label className="block text-xs font-bold text-bam-petrol">
             1. ¿Qué departamento de BAM necesitas? *
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -144,14 +137,14 @@ ${referencia}` : descripcion.trim(),
                   type="button"
                   aria-pressed={activo}
                   onClick={() => setCategoria(op.value)}
-                  className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     activo
-                      ? "bg-[#FAF5E8] border-bam-petrol ring-1 ring-bam-petrol shadow-sm"
+                      ? "bg-realce border-bam-petrol ring-1 ring-bam-petrol shadow-sm"
                       : "bg-bam-paper/60 border-bam-line hover:bg-bam-paper"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-sm text-bam-petrol">{op.label}</span>
+                    <span className="font-bold text-sm text-bam-petrol">{op.label}</span>
                     <span
                       className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ background: info?.color ?? "#0C3148" }}
@@ -170,7 +163,7 @@ ${referencia}` : descripcion.trim(),
         {/* 2. Título y Brief */}
         <div className="space-y-4">
           <div>
-            <label htmlFor="ticket-title" className="block text-xs font-extrabold uppercase tracking-wider text-bam-petrol mb-1.5">
+            <label htmlFor="ticket-title" className="block text-xs font-bold text-bam-petrol mb-1.5">
               2. Título del pedido *
             </label>
             <input
@@ -186,7 +179,7 @@ ${referencia}` : descripcion.trim(),
           </div>
 
           <div>
-            <label htmlFor="ticket-desc" className="block text-xs font-extrabold uppercase tracking-wider text-bam-petrol mb-1.5">
+            <label htmlFor="ticket-desc" className="block text-xs font-bold text-bam-petrol mb-1.5">
               3. Detalle / Brief *
             </label>
             <textarea
@@ -205,7 +198,7 @@ ${referencia}` : descripcion.trim(),
         {/* 3. Prioridad y Fecha ideal */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <span className="block text-xs font-extrabold uppercase tracking-wider text-bam-petrol mb-1.5">
+            <span className="block text-xs font-bold text-bam-petrol mb-1.5">
               Prioridad
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -218,11 +211,11 @@ ${referencia}` : descripcion.trim(),
                     type="button"
                     aria-pressed={activo}
                     onClick={() => setPrioridad(p)}
-                    className="min-h-[42px] px-3 rounded-xl border text-xs font-extrabold cursor-pointer transition-all"
+                    className="min-h-[42px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-all"
                     style={
                       activo
                         ? { background: info.bg, color: info.color, borderColor: info.color, boxShadow: `inset 0 0 0 1px ${info.color}` }
-                        : { background: "#fff", color: "#526575", borderColor: "#E2DDD0" }
+                        : { background: "var(--surface-card)", color: "var(--text-muted)", borderColor: "var(--border-subtle)" }
                     }
                   >
                     {info.label}
@@ -233,7 +226,7 @@ ${referencia}` : descripcion.trim(),
           </div>
 
           <div>
-            <label htmlFor="ticket-due" className="block text-xs font-extrabold uppercase tracking-wider text-bam-petrol mb-1.5">
+            <label htmlFor="ticket-due" className="block text-xs font-bold text-bam-petrol mb-1.5">
               <span className="inline-flex items-center gap-1">
                 <Calendar size={13} aria-hidden="true" /> Fecha ideal de entrega (opcional)
               </span>
@@ -270,7 +263,7 @@ ${referencia}` : descripcion.trim(),
           <button
             type="submit"
             disabled={enviando}
-            className="min-h-[48px] px-6 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
+            className="min-h-[48px] px-6 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
           >
             {enviando ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
             {enviando ? "Enviando pedido…" : "Enviar pedido a BAM"}

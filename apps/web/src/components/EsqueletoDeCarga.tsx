@@ -1,3 +1,5 @@
+import { Esqueleto, type FormaDeEsqueleto } from "./ui/EstadosDeBloque";
+
 /**
  * Esqueleto mientras una pantalla pesada se prepara en el servidor.
  *
@@ -13,22 +15,16 @@
  */
 export function EsqueletoDeCarga({
   titulo,
-  filas = 5
-}: Readonly<{ titulo: string; filas?: number }>) {
+  filas = 5,
+  forma = "filas"
+}: Readonly<{ titulo: string; filas?: number; forma?: FormaDeEsqueleto }>) {
   return (
     <div className="px-4 py-6 sm:px-6" aria-busy="true" aria-live="polite">
-      <p className="text-sm font-bold" style={{ color: "var(--muted)" }}>
-        {titulo}
-      </p>
+      <p className="text-sm font-bold text-bam-muted">{titulo}</p>
 
       <div className="mt-4 space-y-3">
-        {Array.from({ length: filas }, (_, i) => (
-          <div
-            key={i}
-            className="h-16 rounded-2xl border animate-pulse"
-            style={{ borderColor: "var(--line)", background: "var(--soft)" }}
-          />
-        ))}
+        {forma === "cifras" ? <Esqueleto forma="cifras" /> : null}
+        <Esqueleto forma={forma === "cifras" ? "filas" : forma} cuantas={filas} />
       </div>
     </div>
   );

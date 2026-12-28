@@ -11,6 +11,7 @@ import {
   deleteUserWithoutDataAction,
   updatePermissionsAction
 } from "./actions";
+import { GuardaFoco } from "@tonala/ui";
 import { avisar } from "@/lib/avisos";
 import type { InterruptoresDeLaFila } from "@/lib/usuarios-consulta";
 
@@ -185,6 +186,7 @@ export function UserActions({
           <>
             <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)}></div>
             <div className="origin-top-right absolute right-0 mt-1 w-52 rounded-xl shadow-lg bg-white ring-1 ring-black/5 focus:outline-none z-20 overflow-hidden border border-gray-100 divide-y divide-gray-50 animate-in fade-in zoom-in-95 duration-100">
+              <GuardaFoco alCerrar={() => setIsOpen(false)} />
               <div className="py-1">
                 <button
                   onClick={() => {
@@ -268,6 +270,7 @@ export function UserActions({
             className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 text-left whitespace-normal"
             onClick={(e) => e.stopPropagation()}
           >
+            <GuardaFoco alCerrar={() => setEditandoPermisos(false)} />
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
               <h2 id={`permisos-${user.userId}`} className="flex items-center gap-2 font-bold text-gray-900 text-sm">
                 <ShieldCheck size={18} className="text-emerald-600" />
@@ -342,9 +345,10 @@ export function UserActions({
       {/* Modal para restablecer contraseña */}
       {isResettingPassword && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsResettingPassword(false)}>
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label={`Cambiar la contraseña de ${user.displayName}`} className="bg-white rounded-3xl shadow-2xl w-full max-w-sm max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+            <GuardaFoco alCerrar={() => setIsResettingPassword(false)} />
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
-              <div className="flex items-center gap-2 font-bold text-gray-900 text-sm">
+              <div className="nx-titulo flex items-center gap-2 font-bold text-gray-900 text-sm">
                 <KeyRound size={18} className="text-blue-600" />
                 Cambiar Contraseña
               </div>

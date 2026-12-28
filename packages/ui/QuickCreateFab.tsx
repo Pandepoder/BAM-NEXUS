@@ -67,7 +67,8 @@ export function QuickCreateFab({
     return (
       <div className="fab-creacion">
         <a className="fab-boton" href={unica.href} aria-label={`${unica.etiqueta}: ${unica.ayuda}`} title={unica.ayuda}>
-          <Plus size={26} />
+          <Plus size={22} aria-hidden="true" />
+          <span className="fab-boton__texto">Crear</span>
         </a>
       </div>
     );
@@ -109,7 +110,8 @@ export function QuickCreateFab({
         aria-label={abierto ? "Cerrar menú de creación" : `Crear: ${opciones.map((o) => o.etiqueta.toLowerCase()).join(", ")}`}
         title="Crear"
       >
-        {abierto ? <X size={24} /> : <Plus size={26} />}
+        {abierto ? <X size={22} aria-hidden="true" /> : <Plus size={22} aria-hidden="true" />}
+        <span className="fab-boton__texto">{abierto ? "Cerrar" : "Crear"}</span>
       </button>
     </div>
   );

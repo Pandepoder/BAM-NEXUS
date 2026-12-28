@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { GuardaFoco } from "@tonala/ui";
 
 /**
  * Hoja que sube desde abajo en el teléfono y se ve como ventana centrada en la computadora (plan de auditoría
@@ -30,15 +31,6 @@ export function HojaInferior({
 }) {
   const idTitulo = useId();
 
-  useEffect(() => {
-    if (!abierta) return;
-    const alEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !ocupado) onCerrar();
-    };
-    document.addEventListener("keydown", alEscape);
-    return () => document.removeEventListener("keydown", alEscape);
-  }, [abierta, ocupado, onCerrar]);
-
   if (!abierta) return null;
   return (
     <div
@@ -52,9 +44,10 @@ export function HojaInferior({
         onClick={(e) => e.stopPropagation()}
         className="w-full md:max-w-lg max-h-[90dvh] bg-white rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
       >
+        <GuardaFoco alCerrar={() => !ocupado && onCerrar()} />
         <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-gray-100 shrink-0">
           <div className="min-w-0">
-            <h2 id={idTitulo} className="text-base font-black text-slate-900 leading-tight">{titulo}</h2>
+            <h2 id={idTitulo} className="text-base font-bold text-slate-900 leading-tight">{titulo}</h2>
             {subtitulo && <p className="text-xs font-semibold text-slate-500 mt-0.5 line-clamp-2">{subtitulo}</p>}
           </div>
           <button

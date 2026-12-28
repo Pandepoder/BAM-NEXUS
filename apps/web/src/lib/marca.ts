@@ -1,10 +1,10 @@
 /**
  * Identidad oficial de BAM / CRM-BAM en un solo lugar.
  *
- * Basada en el manual de marca (`ROUGH LOGO LEMA HEX.pdf`):
- * - Isologotipo: flama + plumilla + BAM (`/brand/bam-logo-*.svg`, `/brand/bam-isotipo-*.svg`)
- * - Lema: «Existimos para servir, creamos para vivir» (`/brand/bam-lema-oscuro.svg`)
- * - Paleta HEX: #0C3148 (petróleo), #D72828 (rojo BAM), #F07F12 (naranja), #FBBF48 (dorado), #EAE2B7 (arena)
+ * Basada en el BAM Identity Book (diciembre de 2026):
+ * - En las pantallas de Nexus va la firma «Bam» con la llama (`/brand/bam-firma-*.svg`, en arena sobre oscuro o en rojo sobre claro)
+ * - Lema: «Existimos para servir, creamos para vivir», escrito en Century Gothic
+ * - Paleta: #0C3148 (azul noche), #D72828 (rojo fuego), #F07F12 (naranja brasa), #FBBF48 (amarillo llama), #EAE2B7 (crema papel)
  */
 export const MARCA = {
   /** Nombre del sistema (pestaña, barra lateral, metadatos). */
@@ -36,12 +36,14 @@ export const MARCA = {
   retrato: null as string | null,
   retratoSinFondo: null as string | null,
   reel: null as { src: string; poster: string } | null,
-  /** Isotipo (flama + plumilla) para barras compactas y cortinas de carga. */
-  monograma: { blanco: "/brand/bam-isotipo-blanco.svg", color: "/brand/bam-isotipo-rojo.svg" },
+  /** La firma: llama, plumilla y «Bam». En arena sobre oscuro; en rojo sobre claro. */
+  monograma: { blanco: "/brand/bam-firma-arena.svg", color: "/brand/bam-firma-rojo.svg" },
+  /** La misma firma en dos capas, para que en la pantalla de carga arda el fuego y no se muevan las letras. */
+  firmaEnCapas: { fuego: "/brand/bam-firma-fuego.svg", letras: "/brand/bam-firma-letras.svg" },
+  /** Las tres capas del muro de llamas de la entrada (`entrada.css`). */
+  muroDeFuego: ["/brand/bam-muro-rojo.svg", "/brand/bam-muro-naranja.svg", "/brand/bam-muro-dorado.svg"],
   /** Logotipo completo (isotipo + wordmark BAM + barra). */
-  logoCompleto: { blanco: "/brand/bam-logo-blanco.svg", color: "/brand/bam-logo-rojo.svg" },
-  /** Lema oficial en curvas vectoriales para fondo oscuro #0C3148 (AAA). */
-  lemaSvg: "/brand/bam-lema-oscuro.svg"
+  logoCompleto: { blanco: "/brand/bam-logo-blanco.svg", color: "/brand/bam-logo-rojo.svg" }
 } as const;
 
 /** El lema en una sola línea de texto (lectores de pantalla y metadatos). */

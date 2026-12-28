@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { UserCheck, UserX } from "lucide-react";
+import { CircleHelp, UserCheck, UserX } from "lucide-react";
 
-import { ChipPrioridad } from "@/components/nexus/Chips";
+import { ChipPrioridad, ICONO_DE_ESTADO } from "@/components/nexus/Chips";
+import { FechaDeEntrega } from "@/components/ui/FechaDeEntrega";
 import { CATEGORIAS_INCIDENCIA } from "@/lib/categorias-incidencia";
 import { ESTADOS_INCIDENCIA } from "@/lib/estados-incidencia";
-import { cuandoVence } from "@/lib/fechas-nexo";
 import type { FilaDeIncidencia } from "@/lib/incidencias-consulta";
 
 /** El recorrido de un pedido, de la llegada a la entrega. Lo cerrado solo aparece si la vista lo trae. */
@@ -36,11 +36,12 @@ export function FlujoDePedidos({ filas, ahora }: { filas: FilaDeIncidencia[]; ah
     <div className="nx-flujo" role="region" aria-label="Pedidos por estado">
       {[...columnas, ...otras].map((estado) => {
         const info = ESTADOS_INCIDENCIA[estado];
+        const Icono = ICONO_DE_ESTADO[estado] ?? CircleHelp;
         const propias = filas.filter((f) => f.estado === estado).sort(enOrden);
         return (
           <section key={estado} className="nx-flujo__columna" aria-labelledby={`flujo-${estado}`}>
             <header className="nx-flujo__cabeza">
-              <span className="nx-chip__punto" style={{ background: info?.punto ?? "#8D897E" }} aria-hidden="true" />
+              <Icono size={15} style={info ? { color: `color-mix(in srgb, ${info.color} var(--tinte-propio), white)` } : undefined} aria-hidden="true" />
               <h2 id={`flujo-${estado}`}>{NOMBRE_EN_FLUJO[estado] ?? info?.label ?? estado}</h2>
               <span className="nx-flujo__cuenta">{propias.length}</span>
             </header>
@@ -49,7 +50,6 @@ export function FlujoDePedidos({ filas, ahora }: { filas: FilaDeIncidencia[]; ah
             ) : (
               <ul className="nx-flujo__lista">
                 {propias.map((f) => {
-                  const vence = info?.cerrada ? null : cuandoVence(f.fechaCompromiso, ahora);
                   return (
                     <li key={f.id}>
                       <Link href={`/tickets/${f.id}`} className="nx-flujo__tarjeta">
@@ -68,7 +68,7 @@ export function FlujoDePedidos({ filas, ahora }: { filas: FilaDeIncidencia[]; ah
                           ) : (
                             <span><UserCheck size={13} aria-hidden="true" /> {f.atiendePersona ?? f.atiendeEquipo ?? "Asignado"}</span>
                           )}
-                          {vence ? <span className={`nx-vence nx-vence--${vence.tono}`}>{vence.texto}</span> : null}
+                          <FechaDeEntrega fecha={f.fechaCompromiso} ahora={ahora} cerrado={info?.cerrada ?? false} />
                         </span>
                       </Link>
                     </li>

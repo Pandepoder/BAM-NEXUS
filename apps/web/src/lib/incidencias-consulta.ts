@@ -1,11 +1,13 @@
-import { and, asc, count, desc, eq, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { patronDeBusqueda, schema, sinAcentosSql } from "@tonala/shared/database";
 
 import { getDatabaseClient } from "./db-client";
+import { entregadoTarde, fechaDeCierre, fechaDeEntrega } from "./entregas";
 import { ESTADOS_ABIERTOS, ESTADOS_CERRADOS } from "./estados-incidencia";
+import { limitesDelCalendario } from "./fechas-nexo";
 import { esAlcancePm, incidenciasQuePuedeTrabajar, incidentScopeCondition, pedidosQuePuedeAceptar } from "./incident-visibility";
-import { diasEntre, POR_PAGINA_INCIDENCIAS, type FiltrosDeIncidencias, type VistaDeIncidencias } from "./incidencias-filtros";
+import { diasEntre, POR_PAGINA_INCIDENCIAS, type CorteDePedidos, type FiltrosDeIncidencias, type VistaDeIncidencias } from "./incidencias-filtros";
 import type { UserNetworkScope } from "./network-hierarchy";
 
 export type { VistaDeIncidencias } from "./incidencias-filtros";
@@ -26,6 +28,43 @@ export function condicionDeIncidencias(alcance: UserNetworkScope, vista: VistaDe
     estados ? inArray(schema.eventReports.status, [...estados]) : undefined,
     incidentScopeCondition(alcance)
   );
+}
+
+/** Abiertos en los que el siguiente paso es de BAM: lo que está en revisión espera al cliente. */
+export const ESTADOS_QUE_ESPERAN_A_BAM = ESTADOS_ABIERTOS.filter((e) => e !== "en_revision");
+/** Aceptados y sin entregar todavía al cliente. */
+const ESTADOS_EN_CURSO = ["active", "in_progress", "cambios_solicitados"];
+
+/** El lunes en que empieza un periodo de tantas semanas; la última es la actual. */
+export function inicioDelPeriodo(ahora: Date, semanas: number): Date {
+  return new Date(limitesDelCalendario(ahora).lunes.getTime() - (semanas - 1) * 7 * 86_400_000);
+}
+
+/** Qué pedidos entran en cada corte. Va siempre junto a `condicionDeIncidencias`, que pone el alcance. */
+export function condicionDeCorte(corte: CorteDePedidos, ahora: Date, semanas = 1): SQL {
+  const er = schema.eventReports;
+  const { hoy, manana } = limitesDelCalendario(ahora);
+  const desde = inicioDelPeriodo(ahora, semanas);
+  const esperaABam = inArray(er.status, ESTADOS_QUE_ESPERAN_A_BAM);
+  switch (corte) {
+    case "vencidos":
+      return and(esperaABam, lt(er.dueAt, hoy))!;
+    case "hoy":
+      return and(esperaABam, gte(er.dueAt, hoy), lt(er.dueAt, manana))!;
+    case "en_curso":
+      return inArray(er.status, ESTADOS_EN_CURSO);
+    case "con_cliente":
+      return eq(er.status, "en_revision");
+    case "recibidos":
+      return gte(er.createdAt, desde);
+    case "cerrados":
+      return sql`${fechaDeCierre} >= ${desde}`;
+    case "entregados":
+      return sql`${fechaDeEntrega} >= ${desde}`;
+    case "tarde":
+      // Tenía fecha en el periodo, ese día ya pasó y BAM no había enviado el trabajo (o sigue sin enviarlo).
+      return and(gte(er.dueAt, desde), lt(er.dueAt, hoy), or(esperaABam, entregadoTarde))!;
+  }
 }
 
 export type FilaDeIncidencia = {
@@ -70,6 +109,8 @@ export type IndicadoresDeIncidencias = {
   porAceptar: number;
   sinAsignar: number;
   masDeSieteDias: number;
+  vencidos: number;
+  vencenHoy: number;
   sinSeccion: number;
   mias: number;
 };
@@ -109,9 +150,10 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
     condicionDeIncidencias(alcance, f.vista),
     f.categoria ? eq(er.category, f.categoria) : undefined,
     f.prioridad ? eq(er.priority, f.prioridad) : undefined,
-    f.cliente && (alcance.isMaster || alcance.isAdmin || esPm) ? eq(er.clientUserId, f.cliente) : undefined,
+    f.cliente && (alcance.isMaster || alcance.isAdmin || esPm) ? (f.cliente === "sin" ? isNull(er.clientUserId) : eq(er.clientUserId, f.cliente)) : undefined,
     f.seccion ? sql`${er.sectionId} IN (SELECT es.id FROM electoral_sections es WHERE es.section_num = ${f.seccion})` : undefined,
     porResponsable,
+    f.corte ? condicionDeCorte(f.corte, ahora, f.semanas) : undefined,
     f.antiguedad ? lt(er.createdAt, new Date(ahora.getTime() - f.antiguedad * 86_400_000)) : undefined,
     // «Por revisar» es lo que esta persona puede aceptar, igual que su número (`porAceptar`, `contarPorAceptar`).
     f.porAceptar ? and(eq(er.status, "pendiente"), pedidosQuePuedeAceptar(alcance)) : undefined,
@@ -133,6 +175,8 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
         porAceptar: sql<number>`count(*) FILTER (WHERE ${er.status} = 'pendiente' AND ${puedeAceptar})`,
         sinAsignar: sql<number>`count(*) FILTER (WHERE ${er.assignedToUserId} IS NULL AND ${er.assignedTeamId} IS NULL)`,
         masDeSieteDias: sql<number>`count(*) FILTER (WHERE ${er.createdAt} < ${hace7})`,
+        vencidos: sql<number>`count(*) FILTER (WHERE ${condicionDeCorte("vencidos", ahora)})`,
+        vencenHoy: sql<number>`count(*) FILTER (WHERE ${condicionDeCorte("hoy", ahora)})`,
         sinSeccion: sql<number>`count(*) FILTER (WHERE ${er.sectionId} IS NULL)`,
         mias: sql<number>`count(*) FILTER (WHERE ${er.assignedToUserId} = ${alcance.userId})`
       })
@@ -148,7 +192,10 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
   const asignada = alias(schema.userProfiles, "asignada");
 
   const orden =
-    f.vista === "atender"
+    // Lo más atrasado primero.
+    f.corte === "vencidos" || f.corte === "hoy"
+      ? [asc(er.dueAt), asc(er.id)]
+      : f.vista === "atender"
       ? [desc(sql`(${er.status} = 'pendiente')`), desc(sql`(${er.status} = 'cambios_solicitados')`), asc(er.createdAt), asc(er.id)]
       : f.vista === "cerradas"
         ? [desc(sql`coalesce(${er.closedAt}, ${er.updatedAt})`), desc(er.id)]
@@ -246,6 +293,8 @@ export async function consultarIncidencias(alcance: UserNetworkScope, f: Filtros
       porAceptar: Number(indicadores[0]?.porAceptar ?? 0),
       sinAsignar: Number(indicadores[0]?.sinAsignar ?? 0),
       masDeSieteDias: Number(indicadores[0]?.masDeSieteDias ?? 0),
+      vencidos: Number(indicadores[0]?.vencidos ?? 0),
+      vencenHoy: Number(indicadores[0]?.vencenHoy ?? 0),
       sinSeccion: Number(indicadores[0]?.sinSeccion ?? 0),
       mias: Number(indicadores[0]?.mias ?? 0)
     }
