@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { Users, Plus, Shield, ArrowLeft, Trash, Trash2, User, Search, ArrowRight, UserPlus, CheckCircle, X, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { GuardaFoco } from "@tonala/ui";
 import Link from "next/link";
 import { AvatarPersona } from "@/components/AvatarPersona";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { Vacio } from "@/components/ui/EstadosDeBloque";
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
 import { darDeBajaCiudadanoAction } from "../../crm/actions";
 import { avisar } from "@/lib/avisos";
@@ -75,7 +78,7 @@ export default function TeamDetailClient({
   const [deletingContactId, setDeletingContactId] = useState<string | null>(null);
 
   async function handleDeleteContact(contactId: string, displayName: string) {
-    if (!confirm(`¿Dar de baja a "${displayName}"? Deja de aparecer en el directorio, el mapa y los conteos. Su historial de visitas y notas se conserva.`)) return;
+    if (!confirm(`¿Dar de baja a "${displayName}"? Deja de aparecer en el directorio y en los conteos. Sus notas se conservan.`)) return;
     setDeletingContactId(contactId);
     try {
       const resultado = await darDeBajaCiudadanoAction(contactId);
@@ -150,18 +153,19 @@ export default function TeamDetailClient({
         <div className="flex items-center gap-4">
           <Link
             href="/admin-equipos"
-            className="w-10 h-10 bg-gray-50 hover:bg-gray-100 text-gray-500 rounded-xl flex items-center justify-center transition-colors shrink-0"
+            aria-label="Volver a equipos"
+            className="w-11 h-11 bg-gray-50 hover:bg-gray-100 text-gray-500 rounded-xl flex items-center justify-center transition-colors shrink-0"
           >
             <ArrowLeft size={20} />
           </Link>
-          <div className="w-14 h-14 bg-indigo-50 text-indigo-700 rounded-2xl flex items-center justify-center shadow-sm shrink-0 font-black text-xl">
+          <div className="w-14 h-14 bg-indigo-50 text-indigo-700 rounded-2xl flex items-center justify-center shadow-sm shrink-0 font-bold text-xl">
             {team.name.charAt(0).toUpperCase()}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl md:text-3xl font-extrabold text-blue-950 tracking-tight">{team.name}</h1>
+              <h1 className="nx-nombre text-2xl md:text-3xl font-bold text-blue-950 tracking-tight">{team.name}</h1>
               {team.leaderId === currentUserId && (
-                <span className="bg-blue-100 text-blue-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded-full ">
                   Mi Equipo
                 </span>
               )}
@@ -172,7 +176,7 @@ export default function TeamDetailClient({
                 {team.leaderId ? (
                   <Link
                     href={`/perfil/${team.leaderId}`}
-                    className="text-blue-700 hover:text-blue-900 font-bold hover:underline"
+                    className="inline-flex items-center text-blue-700 hover:text-blue-900 font-bold hover:underline"
                     title="Ver perfil 360°, contactos y agenda de este líder"
                   >
                     {team.leaderName || "Sin líder"}
@@ -210,8 +214,8 @@ export default function TeamDetailClient({
             <Users size={24} />
           </div>
           <div>
-            <div className="text-2xl font-black text-gray-900">{contacts.length}</div>
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-wider">Contactos en su red</div>
+            <div className="text-2xl font-bold text-gray-900">{contacts.length}</div>
+            <div className="text-xs font-bold text-gray-500 ">Contactos en su red</div>
           </div>
         </div>
 
@@ -220,8 +224,8 @@ export default function TeamDetailClient({
             <Shield size={24} />
           </div>
           <div>
-            <div className="text-2xl font-black text-gray-900">{members.length}</div>
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-wider">Integrantes del Equipo</div>
+            <div className="text-2xl font-bold text-gray-900">{members.length}</div>
+            <div className="text-xs font-bold text-gray-500 ">Integrantes del Equipo</div>
           </div>
         </div>
 
@@ -262,6 +266,7 @@ export default function TeamDetailClient({
               <input
                 type="text"
                 placeholder="Buscar contacto o teléfono…"
+                aria-label="Buscar contacto del equipo"
                 value={contactSearch}
                 onChange={(e) => setContactSearch(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 placeholder-gray-400 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
@@ -274,28 +279,17 @@ export default function TeamDetailClient({
 
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
             {filteredContacts.length === 0 ? (
-              <div className="p-16 text-center">
-                <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle size={32} />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-1">
-                  {contactSearch ? "No hay coincidencias con tu búsqueda" : "Este equipo aún no registra contactos"}
-                </h3>
-                <p className="text-gray-500 text-xs max-w-md mx-auto mb-6">
-                  Todos los contactos que tú o los miembros de este equipo den de alta en el sistema se concentrarán aquí automáticamente.
-                </p>
-                <Link
-                  href="/crm/nuevo"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-sm transition-all inline-flex items-center gap-1.5"
-                >
-                  <Plus size={14} /> Registrar el primer contacto
-                </Link>
-              </div>
+              <Vacio
+                icono={CheckCircle}
+                titulo={contactSearch ? "No hay coincidencias con tu búsqueda" : "Este equipo aún no registra contactos"}
+                texto="Todos los contactos que tú o los miembros de este equipo den de alta en el sistema se concentrarán aquí automáticamente."
+                accion={<BotonEnlace href="/crm/nuevo" icono={<Plus size={14} aria-hidden="true" />}>Registrar el primer contacto</BotonEnlace>}
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[700px]">
                   <thead>
-                    <tr className="bg-gray-50 border-b border-gray-100 text-[11px] uppercase tracking-wider font-bold text-gray-500">
+                    <tr className="bg-gray-50 border-b border-gray-100 text-xs font-bold text-gray-500">
                       <th className="p-4 pl-6">Contacto</th>
                       <th className="p-4">Teléfono</th>
                       <th className="p-4">Registrado Por</th>
@@ -319,14 +313,14 @@ export default function TeamDetailClient({
                           {c.createdByUserId ? (
                             <Link
                               href={`/perfil/${c.createdByUserId}`}
-                              className="bg-indigo-50 hover:bg-indigo-100 text-indigo-900 hover:text-indigo-950 px-2 py-0.5 rounded-md border border-indigo-100/60 text-[11px] inline-flex items-center gap-1 transition-colors"
+                              className="bg-indigo-50 hover:bg-indigo-100 text-indigo-900 hover:text-indigo-950 px-2 py-0.5 rounded-md border border-indigo-100/60 text-xs inline-flex items-center gap-1 transition-colors"
                               title="Ver perfil 360° del capturista"
                             >
                               <User size={10} className="text-indigo-600" />
                               <span>{c.createdByName}</span>
                             </Link>
                           ) : (
-                            <span className="bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100/60 text-[11px]">
+                            <span className="bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100/60 text-xs">
                               {c.createdByName}
                             </span>
                           )}
@@ -338,7 +332,7 @@ export default function TeamDetailClient({
                           <div className="flex items-center justify-end gap-1.5">
                             <Link
                               href={`/crm/contacts/${c.id}`}
-                              className="px-3 py-1 bg-gray-50 hover:bg-blue-50 text-blue-700 font-bold rounded-lg border border-gray-200 hover:border-blue-200 transition-all text-[11px] inline-flex items-center gap-1"
+                              className="px-3 py-1 bg-gray-50 hover:bg-blue-50 text-blue-700 font-bold rounded-lg border border-gray-200 hover:border-blue-200 transition-all text-xs inline-flex items-center gap-1"
                             >
                               Ver <ArrowRight size={11} />
                             </Link>
@@ -373,26 +367,17 @@ export default function TeamDetailClient({
       {activeTab === "members" && (
         <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
           {members.length === 0 ? (
-            <div className="p-16 text-center">
-              <div className="w-16 h-16 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Users size={32} />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 mb-2">No hay integrantes adicionales</h2>
-              <p className="text-gray-500 text-xs mb-6">Este equipo solo cuenta con su líder. Agrega especialistas.</p>
-              {canManage && (
-                <button
-                  onClick={() => setShowModal(true)}
-                  className="px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl text-xs hover:bg-indigo-700"
-                >
-                  Agregar Integrante
-                </button>
-              )}
-            </div>
+            <Vacio
+              icono={Users}
+              titulo="No hay integrantes adicionales"
+              texto="Este equipo solo cuenta con su líder. Agrega especialistas."
+              accion={canManage ? <Boton onClick={() => setShowModal(true)} icono={<UserPlus size={14} aria-hidden="true" />}>Agregar integrante</Boton> : undefined}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-100 text-[11px] uppercase tracking-wider font-bold text-gray-500">
+                  <tr className="bg-gray-50 border-b border-gray-100 text-xs font-bold text-gray-500">
                     <th className="p-4 pl-6">Nombre del Usuario</th>
                     <th className="p-4">Rol en Sistema</th>
                     <th className="p-4">Fecha de Ingreso</th>
@@ -412,7 +397,7 @@ export default function TeamDetailClient({
                           <span>{m.displayName}</span>
                         </Link>
                         {m.userId === team.leaderId && (
-                          <span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-bold">
+                          <span className="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-bold">
                             Líder
                           </span>
                         )}
@@ -447,16 +432,17 @@ export default function TeamDetailClient({
       {/* MODAL AGREGAR INTEGRANTE */}
       {showModal && (
         <div className="fixed inset-0 bg-gray-950/60 backdrop-blur-sm z-[110] flex items-center justify-center p-3 sm:p-4 animate-in fade-in" onClick={() => setShowModal(false)}>
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-integrante" className="bg-white rounded-3xl w-full max-w-md shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+            <GuardaFoco alCerrar={() => setShowModal(false)} />
             <div className="px-5 sm:px-6 py-4 bg-gradient-to-r from-indigo-900 to-blue-900 text-white flex justify-between items-center shrink-0">
               <div>
-                <h2 className="text-base sm:text-lg font-bold">Agregar Integrante al Equipo</h2>
+                <h2 id="titulo-integrante" className="text-base sm:text-lg font-bold">Agregar Integrante al Equipo</h2>
                 <p className="text-xs text-indigo-200 mt-0.5">{team.name}</p>
               </div>
               <button 
                 type="button"
                 onClick={() => setShowModal(false)} 
-                className="w-11 h-11 shrink-0 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 shrink-0 rounded-full bg-luz/10 hover:bg-luz/20 text-white flex items-center justify-center transition-colors cursor-pointer"
                 title="Cerrar ventana"
               >
                 <X size={18} />
@@ -466,7 +452,7 @@ export default function TeamDetailClient({
             <form onSubmit={handleAddMember} className="p-5 sm:p-6 space-y-5 overflow-y-auto overscroll-contain flex-1 pb-16">
               <div>
                 <PredictiveCombobox
-                  label="Usuario Integrante *"
+                  label="Usuario integrante"
                   required
                   allowCustom={false}
                   placeholder="Buscar usuario por nombre..."

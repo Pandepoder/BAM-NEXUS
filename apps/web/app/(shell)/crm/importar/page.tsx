@@ -27,7 +27,7 @@ export default async function ImportarPage() {
   if (!abierto.ok) {
     return (
       <div className="max-w-xl mx-auto p-4 md:p-8 space-y-4">
-        <h1 className="text-2xl font-black text-slate-900">Importar desde Excel</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Importar desde Excel</h1>
         <p className="text-sm text-slate-600">{abierto.message}</p>
         <Link href="/crm/contacts" className="inline-flex min-h-11 items-center font-bold text-blue-700">
           Volver al Directorio

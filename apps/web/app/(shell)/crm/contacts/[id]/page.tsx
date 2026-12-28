@@ -8,6 +8,7 @@ import {
   Search
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { GuardaFoco } from "@tonala/ui";
 import { MediaGallery } from "@/components/MediaGallery";
 import { AccionesDeContacto } from "@/components/AccionesDeContacto";
 import { etiquetaDeOrigen } from "@/lib/origenes-contacto";
@@ -182,7 +183,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
   }
 
   async function handleDeleteContact() {
-    if (!confirm("¿Dar de baja a este contacto? Deja de aparecer en el directorio, el mapa y los conteos. Sus notas se conservan.")) return;
+    if (!confirm("¿Dar de baja a este contacto? Deja de aparecer en el directorio y en los conteos. Sus notas se conservan.")) return;
     setSaving(true);
     try {
       const res = await fetch(`/api/crm/contacts/${id}`, {
@@ -215,7 +216,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
         <button
           type="button"
           onClick={() => { setLoading(true); setSinConexion(false); void fetchDetail(); }}
-          className="min-h-[48px] px-6 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm cursor-pointer"
+          className="min-h-[48px] px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm cursor-pointer"
         >
           Reintentar
         </button>
@@ -254,7 +255,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       {/* Back link */}
       <Link
         href="/crm/contacts"
-        className="inline-flex items-center gap-1.5 text-gray-500 hover:text-gray-900 text-xs font-extrabold transition-colors"
+        className="inline-flex items-center gap-1.5 text-gray-500 hover:text-gray-900 text-xs font-bold transition-colors"
       >
         ← Volver al directorio
       </Link>
@@ -262,17 +263,17 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       {/* HEADER HERO */}
       <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center shrink-0 border border-white/15">
+          <div className="w-16 h-16 bg-luz/10 rounded-2xl flex items-center justify-center shrink-0 border border-white/15">
             <User size={32} className="text-white" />
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white">
+              <h1 className="nx-nombre text-2xl md:text-3xl font-bold tracking-tight text-white">
                 {detail.displayName}
               </h1>
             </div>
 
-            <div className="flex items-center gap-4 text-xs text-blue-200/80 font-medium flex-wrap">
+            <div className="flex items-center gap-4 text-xs text-blue-200/90 font-medium flex-wrap">
               {detail.phoneNumber && (
                 <span className="flex items-center gap-1">
                   <Phone size={13} /> {detail.phoneNumber}
@@ -281,7 +282,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
               <span className="flex items-center gap-1">
                 <Calendar size={13} /> Reg: {new Date(detail.createdAt).toLocaleDateString("es-MX")}
               </span>
-              <span className="px-2 py-0.5 bg-white/10 rounded-md text-[11px] uppercase font-bold text-cyan-200">
+              <span className="px-2 py-0.5 bg-luz/10 rounded-md text-xs font-bold text-cyan-200">
                 Origen: {etiquetaDeOrigen(detail.origin)}
               </span>
             </div>
@@ -294,7 +295,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
               type="button"
               onClick={handleDeleteContact}
               disabled={saving}
-              className="p-2.5 bg-white/10 hover:bg-rose-600 rounded-xl text-white transition-colors cursor-pointer"
+              className="p-2.5 bg-luz/10 hover:bg-rose-600 rounded-xl text-white transition-colors cursor-pointer"
               title="Dar de baja del padrón"
             >
               <Trash2 size={16} />
@@ -323,15 +324,15 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
         <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3">
           <div className="flex items-center gap-2">
             <MapPin size={16} className="text-blue-600" />
-            <h3 className="font-extrabold text-xs text-gray-900 uppercase">Domicilio</h3>
+            <h3 className="nx-titulo font-bold text-xs text-gray-900">Domicilio</h3>
           </div>
 
           <div>
-            <div className="text-base font-black text-gray-900 break-words">
+            <div className="text-base font-bold text-gray-900 break-words">
               {[detail.address, detail.addressNumber].filter(Boolean).join(" ") || "Sin dirección"}
             </div>
             <div className="text-xs text-gray-600 font-medium mt-1">
-              Ciudad: <span className="font-bold text-gray-700">{ciudadDelContacto || "Sin especificar"}</span>
+              Ciudad: <span className="text-gray-700">{ciudadDelContacto || "Sin especificar"}</span>
             </div>
           </div>
         </div>
@@ -341,20 +342,20 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <User size={16} className="text-indigo-600" />
-              <h3 className="font-extrabold text-xs text-gray-900 uppercase">Quién lo atiende</h3>
+              <h3 className="nx-titulo font-bold text-xs text-gray-900">Quién lo atiende</h3>
             </div>
             <button
               type="button"
               hidden={!detail.canAssign}
               onClick={() => setModal("assignment")}
-              className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+              className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
             >
               Asignar
             </button>
           </div>
 
           <div>
-            <div className="text-lg font-black text-gray-900">
+            <div className="text-lg font-bold text-gray-900">
               {detail.assignment?.assignedUserName || detail.creator?.name || "Sin asignar"}
             </div>
           </div>
@@ -364,7 +365,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
         <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3">
           <div className="flex items-center gap-2">
             <Clock size={16} className="text-emerald-600" />
-            <h3 className="font-extrabold text-xs text-gray-900 uppercase">Contacto Óptimo</h3>
+            <h3 className="nx-titulo font-bold text-xs text-gray-900">Contacto Óptimo</h3>
           </div>
 
           <div className="space-y-1">
@@ -382,7 +383,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {detail.knowMeBetter && (
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-5 rounded-3xl border border-blue-100 space-y-2">
-            <div className="flex items-center gap-2 text-blue-900 font-extrabold text-xs uppercase">
+            <div className="flex items-center gap-2 text-blue-900 font-bold text-xs">
               <Sparkles size={14} className="text-blue-600" />
               <span>Conóceme Mejor (Gustos e Intereses)</span>
             </div>
@@ -394,7 +395,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
 
         {detail.bardaPhotoUrl && (
           <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-2">
-            <div className="flex items-center gap-2 text-gray-900 font-extrabold text-xs uppercase">
+            <div className="flex items-center gap-2 text-gray-900 font-bold text-xs">
               <ImageIcon size={14} className="text-blue-600" />
               <span>Espacio Ofrecido / Barda</span>
             </div>
@@ -422,7 +423,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-5">
         <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
           <MessageSquare size={18} className="text-blue-600" />
-          <h3 className="font-extrabold text-sm text-gray-900 uppercase tracking-wider">
+          <h3 className="nx-titulo font-bold text-sm text-gray-900 ">
             Notas ({detail.notes?.length || 0})
           </h3>
         </div>
@@ -430,17 +431,18 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
         {/* ADD NOTE FORM */}
         <form onSubmit={handleAddNote} className="space-y-2">
           <textarea
+            aria-label="Nota nueva sobre este contacto"
             rows={2}
             value={newNoteText}
             onChange={e => setNewNoteText(e.target.value)}
             placeholder="Escribe una nota sobre esta persona (queda con fecha y tu nombre)…"
-            className="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl text-xs font-medium text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
+            className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
           />
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={addingNote || !newNoteText.trim()}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
             >
               <Send size={13} />
               <span>{addingNote ? "Guardando..." : "Agregar Nota"}</span>
@@ -453,8 +455,8 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           <div className="space-y-3 pt-2">
             {detail.notes.map(n => (
               <div key={n.id} className="p-4 bg-gray-50/80 rounded-2xl border border-gray-100 space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-black text-gray-900">{n.authorName || "Integrante"}</span>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-gray-900">{n.authorName || "Integrante"}</span>
                   <span className="text-gray-400 font-semibold">{new Date(n.createdAt).toLocaleString("es-MX")}</span>
                 </div>
                 <p className="text-xs text-gray-700 font-medium whitespace-pre-wrap">{n.noteText}</p>
@@ -469,9 +471,10 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       {/* MODALS */}
       {modal === "assignment" && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[110] flex items-center justify-center p-3 sm:p-4 animate-in fade-in" onClick={() => setModal(null)}>
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Asignar responsable de enlace" className="bg-white rounded-3xl max-w-md w-full shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95" onClick={e => e.stopPropagation()}>
+            <GuardaFoco alCerrar={() => setModal(null)} />
             <div className="flex justify-between items-center px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
-              <h3 className="font-black text-sm text-gray-900">Asignar Responsable de Enlace</h3>
+              <h3 className="nx-titulo font-bold text-sm text-gray-900">Asignar Responsable de Enlace</h3>
               <button 
                 type="button" 
                 onClick={() => setModal(null)} 
@@ -484,7 +487,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
 
             <div className="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 pb-16">
               <div>
-                <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Operador / Enlace Responsable</label>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Operador / Enlace Responsable</label>
                 <select
                   value={selectedUserId}
                   onChange={e => setSelectedUserId(e.target.value)}

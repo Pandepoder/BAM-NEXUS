@@ -87,6 +87,17 @@ export function juntarSeccionesSueltas<T>(
   return salida;
 }
 
+/** El menú completo de quien tiene estos roles: de aquí salen el riel, el cajón y el buscador. */
+export function seccionesDelMenu(roles: readonly string[]): Array<{ clave: NavSectionKey; titulo: string; items: NavItemConfig[] }> {
+  return juntarSeccionesSueltas(
+    SECCIONES_DEL_MENU.map(({ clave, titulo }) => ({
+      clave,
+      titulo,
+      items: getNavSection(clave).filter((item) => item.allowedRoles.some((rol) => roles.includes(rol)))
+    }))
+  );
+}
+
 /**
  * El nombre de las pantallas que no tienen entrada directa en el menú (para la barra superior móvil).
  */

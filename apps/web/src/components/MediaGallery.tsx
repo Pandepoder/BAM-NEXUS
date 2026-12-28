@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Image as ImageIcon, Video, FileText, Download, Play, X, Maximize2 } from "lucide-react";
+import { GuardaFoco } from "@tonala/ui";
+import { comoBoton } from "@/lib/como-boton";
 
 export interface GalleryMediaItem {
   url: string;
@@ -50,13 +53,12 @@ export function MediaGallery({
           alignItems: "center",
           gap: "6px",
           marginBottom: "6px",
-          fontSize: "10px",
-          fontWeight: "800",
-          color: "#475569",
-          textTransform: "uppercase"
+          fontSize: "var(--text-12)",
+          fontWeight: "700",
+          color: "var(--text-muted)"
         }}
       >
-        <ImageIcon size={13} style={{ color: "#2563eb" }} />
+        <ImageIcon size={13} style={{ color: "var(--text-primary)" }} />
         <span>
           {title} ({normalizedItems.length})
         </span>
@@ -84,9 +86,9 @@ export function MediaGallery({
                   position: "relative",
                   borderRadius: "10px",
                   overflow: "hidden",
-                  border: "1px solid #E2DDD0",
-                  background: "#FAF8F2",
-                  color: "#0C3148",
+                  border: "1px solid var(--border-subtle)",
+                  background: "var(--surface-sunken)",
+                  color: "var(--text-primary)",
                   textDecoration: "none",
                   padding: "10px 8px",
                   display: "flex",
@@ -100,7 +102,7 @@ export function MediaGallery({
                 <FileText size={22} />
                 <span
                   style={{
-                    fontSize: "10px",
+                    fontSize: "var(--text-12)",
                     fontWeight: "700",
                     textAlign: "center",
                     maxWidth: "100%",
@@ -112,7 +114,7 @@ export function MediaGallery({
                 >
                   {item.name || "Documento"}
                 </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontSize: "9px", fontWeight: "800", color: "#9F4C04" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontSize: "var(--text-12)", fontWeight: "700", color: "var(--status-warning-text)" }}>
                   <Download size={10} /> Descargar
                 </span>
               </a>
@@ -122,12 +124,13 @@ export function MediaGallery({
           return (
             <div
               key={item.url + idx}
-              onClick={() => setActiveItem(item)}
+              {...comoBoton(() => setActiveItem(item))}
+              aria-label={`Ver ${item.name || (isVideo ? "video" : "foto")}`}
               style={{
                 position: "relative",
                 borderRadius: "8px",
                 overflow: "hidden",
-                border: "1px solid #cbd5e1",
+                border: "1px solid var(--border-strong)",
                 cursor: "pointer",
                 background: "#0f172a",
                 aspectRatio: normalizedItems.length === 1 ? "16/9" : "1",
@@ -161,7 +164,7 @@ export function MediaGallery({
                   >
                     <Play size={16} fill="white" />
                   </div>
-                  <span style={{ fontSize: "9px", fontWeight: "800", textTransform: "uppercase" }}>Ver Video</span>
+                  <span style={{ fontSize: "var(--text-12)", fontWeight: "700" }}>Ver Video</span>
                 </div>
               ) : (
                 <img
@@ -190,8 +193,8 @@ export function MediaGallery({
                   alignItems: "center",
                   gap: "3px",
                   color: "white",
-                  fontSize: "8px",
-                  fontWeight: "800"
+                  fontSize: "var(--text-12)",
+                  fontWeight: "700"
                 }}
               >
                 {isVideo ? <Video size={10} /> : <ImageIcon size={10} />}
@@ -203,7 +206,8 @@ export function MediaGallery({
       </div>
 
       {/* Lightbox / Video Player Modal */}
-      {activeItem && (
+      {/* Va al final del documento: dentro de una tarjeta de vidrio, `fixed` se mide contra la tarjeta. */}
+      {activeItem && createPortal(
         <div
           onClick={() => setActiveItem(null)}
           style={{
@@ -219,6 +223,9 @@ export function MediaGallery({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeItem.name || "Evidencia"}
             onClick={(e) => e.stopPropagation()}
             style={{
               position: "relative",
@@ -232,6 +239,7 @@ export function MediaGallery({
               flexDirection: "column"
             }}
           >
+            <GuardaFoco alCerrar={() => setActiveItem(null)} />
             <div
               style={{
                 position: "absolute",
@@ -243,14 +251,17 @@ export function MediaGallery({
               }}
             >
               <button
+                type="button"
+                aria-label="Cerrar"
+                className="nx-visor__cerrar"
                 onClick={() => setActiveItem(null)}
                 style={{
                   background: "rgba(0, 0, 0, 0.7)",
                   color: "white",
                   border: "none",
                   borderRadius: "50%",
-                  width: "36px",
-                  height: "36px",
+                  width: "44px",
+                  height: "44px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -288,10 +299,10 @@ export function MediaGallery({
 
             <div
               style={{
-                padding: "8px 14px",
+                padding: "0 14px",
                 background: "rgba(15, 23, 42, 0.95)",
                 color: "#e2e8f0",
-                fontSize: "11px",
+                fontSize: "var(--text-12)",
                 fontWeight: "700",
                 display: "flex",
                 alignItems: "center",
@@ -303,13 +314,14 @@ export function MediaGallery({
                 href={activeItem.url}
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: "#38bdf8", textDecoration: "none", display: "flex", alignItems: "center", gap: "4px" }}
+                style={{ color: "#38bdf8", textDecoration: "none", minHeight: "44px", display: "flex", alignItems: "center", gap: "4px" }}
               >
                 <Maximize2 size={12} /> Abrir original
               </a>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

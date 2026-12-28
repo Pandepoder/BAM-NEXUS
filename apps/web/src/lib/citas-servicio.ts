@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, inArray, isNotNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { ActorContext } from "@tonala/shared/auth";
@@ -295,6 +295,21 @@ export async function listarCitas(actorId: string, ahora: Date = new Date()): Pr
     });
   }
   return { citas, esCliente, coordina: coordinaCitas(alcance) };
+}
+
+export type CitaDelDia = { id: string; motivo: string; cliente: string; inicio: string };
+
+/** Las citas confirmadas que empiezan en `[desde, hasta)`, de las que ve este alcance, en orden de hora. */
+export async function citasConfirmadasEntre(alcance: UserNetworkScope, desde: Date, hasta: Date): Promise<CitaDelDia[]> {
+  const db = getDatabaseClient();
+  const ca = schema.clientAppointments;
+  const filas = await db
+    .select({ id: ca.id, motivo: ca.reason, cliente: schema.userProfiles.displayName, inicio: ca.scheduledStart })
+    .from(ca)
+    .innerJoin(schema.userProfiles, eq(ca.clientUserId, schema.userProfiles.id))
+    .where(and(eq(ca.status, "confirmada"), gte(ca.scheduledStart, desde), lt(ca.scheduledStart, hasta), condicionDeCitas(db, alcance)))
+    .orderBy(asc(ca.scheduledStart), asc(ca.id));
+  return filas.flatMap((f) => (f.inicio ? [{ id: f.id, motivo: f.motivo, cliente: f.cliente, inicio: f.inicio.toISOString() }] : []));
 }
 
 /** Las citas por confirmar que le tocan a alguien del equipo: el número del menú. */

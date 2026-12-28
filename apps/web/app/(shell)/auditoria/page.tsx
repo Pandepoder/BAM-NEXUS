@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { History } from "lucide-react";
 
+import { Vacio } from "@/components/ui/EstadosDeBloque";
 import { requirePageAccess } from "@/lib/authorization";
 import { ACCIONES, consultarAuditoria, GRUPOS_DE_ACCIONES, POR_PAGINA_DE_AUDITORIA } from "@/lib/auditoria";
 
@@ -50,9 +50,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-          <History size={22} className="text-blue-700" /> Auditoría de cambios
-        </h1>
+        <h1 className="sr-only">Auditoría de cambios</h1>
         <p className="text-sm text-slate-600 max-w-3xl">
           Quién cambió qué y cuándo: cuentas, roles, municipios, admisiones, contraseñas, exportaciones del padrón y las fichas
           que abre el administrador maestro. Lo hecho desde la consola del servidor aparece sin autor.
@@ -75,7 +73,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
           {total.toLocaleString("es-MX")} {total === 1 ? "registro" : "registros"}
         </div>
         {filas.length === 0 ? (
-          <p className="m-0 px-4 py-3 text-sm text-slate-600">No hay registros.</p>
+          <Vacio compacto titulo="No hay registros" />
         ) : (
           <ul className="m-0 p-0 list-none divide-y divide-slate-100">
             {filas.map((f) => {
@@ -83,9 +81,9 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
               const sobre = f.entidadId === f.quienId ? null : (f.sobrePersona ?? f.sobreCiudadano);
               return (
                 <li key={f.id} className="px-4 py-2.5 grid gap-0.5 md:grid-cols-[10rem_1fr]">
-                  <time dateTime={f.fecha.toISOString()} className="text-[11px] text-slate-500">{fecha(f.fecha)}</time>
+                  <time dateTime={f.fecha.toISOString()} className="text-xs text-slate-500">{fecha(f.fecha)}</time>
                   <div className="min-w-0">
-                    <div className="text-[13px] text-slate-900">
+                    <div className="text-sm text-slate-900">
                       <strong>{f.quien ?? "Consola del servidor"}</strong> · {ACCIONES[f.accion] ?? f.accion}
                       {sobre ? (
                         <>
@@ -101,7 +99,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
                       ) : null}
                     </div>
                     {f.antes || f.despues ? (
-                      <div className="text-[11px] text-slate-500 break-words">
+                      <div className="text-xs text-slate-500 break-words">
                         {f.antes ? <span>{resumen(f.antes)} → </span> : null}
                         <span className="text-slate-700">{resumen(f.despues)}</span>
                       </div>

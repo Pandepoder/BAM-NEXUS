@@ -19,7 +19,7 @@ export function ElegirResultado({
 }: Readonly<{ valor: string; onElegir: (clave: string) => void; etiqueta?: string }>) {
   return (
     <fieldset>
-      <legend className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">{etiqueta}</legend>
+      <legend className="block text-xs font-bold text-gray-700 mb-1">{etiqueta}</legend>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Resultado">
         {CLAVES_RESULTADO.map((k) => {
           const elegido = valor === k;
@@ -30,7 +30,7 @@ export function ElegirResultado({
               role="radio"
               aria-checked={elegido}
               onClick={() => onElegir(k)}
-              className={`min-h-[52px] px-3 py-2 rounded-2xl border-2 text-left text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+              className={`min-h-[52px] px-3 py-2 rounded-xl border-2 text-left text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${
                 elegido ? ASPECTO[k]?.elegido ?? "border-blue-500 bg-blue-50" : "border-gray-200 bg-white text-gray-800 hover:bg-gray-50"
               } ${k === "rejected" ? "col-span-2 sm:col-span-1" : ""}`}
             >

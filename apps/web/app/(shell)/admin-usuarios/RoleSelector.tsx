@@ -50,6 +50,7 @@ export function RoleSelector({
   return (
     <div className="relative inline-flex items-center">
       <select
+        aria-label="Rol de la cuenta"
         value={role}
         onChange={handleChange}
         disabled={isUpdating}

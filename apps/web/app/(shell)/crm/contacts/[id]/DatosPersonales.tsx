@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { GuardaFoco } from "@tonala/ui";
 import { AlertCircle, Cake, Home, Mail, Phone, UserRound, X } from "lucide-react";
 
 /**
@@ -80,8 +81,8 @@ function Dato({ icono, etiqueta, valor }: { icono: React.ReactNode; etiqueta: st
     <div className="flex items-start gap-2.5 min-w-0">
       <span className="mt-0.5 text-gray-400 shrink-0">{icono}</span>
       <div className="min-w-0">
-        <div className="text-[10px] font-bold text-gray-500 uppercase">{etiqueta}</div>
-        <div className={`text-sm font-bold break-words ${valor ? "text-gray-900" : "text-gray-400"}`}>{valor || "Sin dato"}</div>
+        <div className="text-xs font-bold text-gray-500">{etiqueta}</div>
+        <div className={`text-sm break-words ${valor ? "font-bold text-gray-900" : "text-gray-400"}`}>{valor || "Sin dato"}</div>
       </div>
     </div>
   );
@@ -167,7 +168,7 @@ export function DatosPersonales({
   }
 
   const campo = "w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-900";
-  const etiqueta = "block text-[10px] font-bold text-gray-500 uppercase mb-1";
+  const etiqueta = "block text-xs font-bold text-gray-500 mb-1";
 
   return (
     <>
@@ -175,13 +176,13 @@ export function DatosPersonales({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <UserRound size={16} className="text-blue-600" />
-            <h3 className="font-extrabold text-xs text-gray-900 uppercase">Datos personales</h3>
+            <h3 className="nx-titulo font-bold text-xs text-gray-900">Datos personales</h3>
           </div>
           <button
             type="button"
             hidden={!detail.canEditData}
             onClick={abrir}
-            className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+            className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
           >
             Editar datos
           </button>
@@ -203,8 +204,9 @@ export function DatosPersonales({
             className="bg-white rounded-3xl max-w-lg w-full shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-gray-100 animate-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
+            <GuardaFoco alCerrar={() => !guardando && setAbierto(false)} />
             <div className="flex justify-between items-center px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
-              <h3 className="font-black text-sm text-gray-900">Editar datos personales</h3>
+              <h3 className="nx-titulo font-bold text-sm text-gray-900">Editar datos personales</h3>
               <button
                 type="button"
                 onClick={() => setAbierto(false)}
@@ -232,11 +234,11 @@ export function DatosPersonales({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {repetido.contactoId && (
-                      <Link href={`/crm/contacts/${repetido.contactoId}`} target="_blank" className="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-amber-900 font-extrabold">
+                      <Link href={`/crm/contacts/${repetido.contactoId}`} target="_blank" className="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-amber-900 font-bold">
                         Ver la otra ficha
                       </Link>
                     )}
-                    <button type="button" disabled={guardando} onClick={() => void guardar(true)} className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold cursor-pointer disabled:opacity-60">
+                    <button type="button" disabled={guardando} onClick={() => void guardar(true)} className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-60">
                       Es otra persona: guardar
                     </button>
                   </div>
@@ -314,7 +316,7 @@ export function DatosPersonales({
                   <input id="dp-numero" name="addressNumber" maxLength={40} value={f.addressNumber} onChange={(e) => poner("addressNumber", e.target.value)} className={campo} />
                 </div>
               </div>
-              <p className="text-[11px] text-gray-500 font-medium">Cada cambio queda registrado con tu nombre.</p>
+              <p className="text-xs text-gray-500 font-medium">Cada cambio queda registrado con tu nombre.</p>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
                 <button type="button" onClick={() => setAbierto(false)} disabled={guardando} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-bold text-gray-600 cursor-pointer">

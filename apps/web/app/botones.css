@@ -1,0 +1,117 @@
+/* ==========================================================================
+   Botones neumórficos: relieve de sombras suaves con la luz arriba a la izquierda.
+
+   - Reposo: elevado. Al pasar: un poco más arriba. Presionado o elegido: hundido. Deshabilitado: plano.
+   - El relieve no carga solo con el contraste: cada botón conserva un filo, su texto en AA y el aro de
+     foco. Lo elegido en un filtro cambia además de color.
+   - Tres materiales: claro (papel), de color (rojo, petróleo, verde) y sobre oscuro.
+
+   La segunda mitad lleva `!important` porque alcanza a los botones escritos con utilidades de
+   Tailwind, que también lo llevan.
+   ========================================================================== */
+
+/* Sobre una superficie oscura o roja, la luz es tenue y la sombra más honda. */
+:is(.nx-boton--claro, .nx-hero, .nx-saludo, .sidebar, .mobile-drawer, .aviso-panel, .aviso-celebracion),
+.content :is(div, section, header):is([class~="bg-blue-600"], [class~="bg-blue-900"], [class~="bg-slate-900"], [class~="bg-gray-900"], [class~="bg-bam-petrol"], [class~="bg-bam-night"], [class~="bg-bam-crimson"], [class~="bg-gradient-to-r"], [class~="bg-gradient-to-br"]) {
+  --neu-luz: rgb(var(--bam-blanco) / 0.08);
+  --neu-sombra: rgb(var(--bam-noche) / 0.42);
+  --neu-filo: rgb(var(--bam-blanco) / 0.16);
+}
+
+/* ── Las piezas ─────────────────────────────────────────────────────────── */
+.nx-boton {
+  border: 1px solid var(--neu-filo);
+  background: var(--neu-fondo);
+  color: var(--text-primary);
+  box-shadow: -3px -3px 8px var(--neu-luz), 4px 4px 11px var(--neu-sombra);
+  transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color var(--transition-fast);
+}
+.nx-boton--fantasma { box-shadow: -2px -2px 5px var(--neu-luz), 2px 2px 6px var(--neu-sombra); }
+.nx-boton--peligro { border-color: var(--status-danger-border); background: var(--status-danger-surface); color: var(--status-danger-text); }
+.nx-boton--sobre-rojo { background: var(--neu-fondo-claro); color: var(--text-on-light); }
+.nx-boton:is(.nx-boton--primario, .nx-boton--secundario) {
+  border-color: transparent;
+  color: var(--text-on-action);
+  background-image: var(--neu-tinte);
+  box-shadow: -3px -3px 8px var(--neu-luz), 4px 5px 12px var(--neu-sombra), inset 1px 1px 1px rgb(var(--bam-blanco) / 0.3), inset -2px -2px 5px rgb(var(--bam-noche) / 0.2);
+}
+.nx-boton--primario { background-color: var(--action-primary); }
+.nx-boton--secundario { background-color: var(--action-secondary); }
+.nx-boton--claro { border-color: rgb(var(--bam-arena) / 0.4); background: rgb(var(--bam-petroleo-claro) / 0.55); color: var(--text-on-dark); }
+
+@media (hover: hover) and (pointer: fine) {
+  .nx-boton:hover:not(:disabled, [aria-disabled="true"]) { box-shadow: -4px -4px 11px var(--neu-luz), 6px 7px 17px var(--neu-sombra); }
+  .nx-boton:is(.nx-boton--primario, .nx-boton--secundario):hover:not(:disabled, [aria-disabled="true"]) { box-shadow: -4px -4px 11px var(--neu-luz), 6px 8px 18px var(--neu-sombra), inset 1px 1px 1px rgb(var(--bam-blanco) / 0.34), inset -2px -2px 5px rgb(var(--bam-noche) / 0.2); }
+  .nx-boton--primario:hover:not(:disabled) { background-color: var(--action-primary-hover); }
+  .nx-boton--secundario:hover:not(:disabled) { background-color: var(--action-secondary-hover); }
+}
+
+.nx-boton:active:not(:disabled, [aria-disabled="true"]),
+.nx-boton[aria-pressed="true"] { box-shadow: inset 3px 3px 8px var(--neu-sombra), inset -3px -3px 7px var(--neu-luz); }
+.nx-boton:is(.nx-boton--primario, .nx-boton--secundario):active:not(:disabled, [aria-disabled="true"]) { box-shadow: inset 3px 4px 10px rgb(var(--bam-noche) / 0.5), inset -2px -2px 6px rgb(var(--bam-blanco) / 0.14); }
+.nx-boton:is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
+
+/* El segmentado: un canal hundido con la opción elegida en relieve. */
+.nx-segmento { border-color: transparent; background: var(--neu-hueco); box-shadow: inset 2px 2px 6px var(--neu-sombra), inset -2px -2px 5px var(--neu-luz); }
+.nx-segmento :is(button, a) { transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color var(--transition-fast), color var(--transition-fast); }
+.nx-segmento :is(button, a):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) { background: var(--neu-tinte) var(--action-secondary); box-shadow: 2px 3px 8px var(--neu-sombra), inset 1px 1px 1px rgb(var(--bam-blanco) / 0.28); }
+
+/* Armazón: el «+», la ficha de quien entró y las entradas del menú. */
+.fab-boton { background-image: var(--neu-tinte); box-shadow: -4px -4px 11px var(--neu-luz), 6px 8px 20px rgb(var(--bam-petroleo) / 0.34), inset 1px 1px 1px rgb(var(--bam-blanco) / 0.32), inset -2px -3px 6px rgb(var(--bam-noche) / 0.2); transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color var(--transition-fast); }
+.fab-boton:hover { box-shadow: -5px -5px 13px var(--neu-luz), 8px 11px 26px rgb(var(--bam-petroleo) / 0.4), inset 1px 1px 1px rgb(var(--bam-blanco) / 0.36), inset -2px -3px 6px rgb(var(--bam-noche) / 0.2); }
+.fab-boton:active { box-shadow: inset 3px 4px 10px rgb(var(--bam-noche) / 0.5), inset -2px -2px 6px rgb(var(--bam-blanco) / 0.14); }
+.fab-opcion, .mobile-buscar { border: 1px solid var(--neu-filo); background: var(--neu-fondo); box-shadow: -3px -3px 8px var(--neu-luz), 4px 4px 11px var(--neu-sombra); }
+.mobile-buscar { transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+:is(.fab-opcion, .mobile-buscar):active { transform: scale(0.98); box-shadow: inset 3px 3px 8px var(--neu-sombra), inset -3px -3px 7px var(--neu-luz); }
+.nav-button { transition: transform 140ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color var(--transition-fast), color var(--transition-fast); }
+.nav-button.is-active .nav-icono { color: var(--text-on-light) !important; }
+.nav-button.is-active { box-shadow: -2px -2px 6px var(--neu-luz), 3px 4px 10px var(--neu-sombra); }
+.nav-button:not(.is-active):active { box-shadow: inset 2px 3px 7px var(--neu-sombra), inset -2px -2px 5px var(--neu-luz); }
+@media (hover: hover) and (pointer: fine) {
+  .nav-button:not(.is-active):hover { box-shadow: -2px -2px 6px var(--neu-luz), 3px 3px 8px var(--neu-sombra); }
+  .mobile-buscar:hover { box-shadow: -4px -4px 11px var(--neu-luz), 6px 6px 16px var(--neu-sombra); }
+}
+
+/* ── Botones escritos con utilidades ────────────────────────────────────────
+   Fuera quedan las piezas de arriba, los interruptores, las opciones de una lista, lo que va dentro de
+   un menú flotante y las filas y tarjetas que se tocan enteras: no son botones a la vista. */
+.content button[class*="rounded"]:not(.nx-boton, .nx-segmento *, [role="switch"], [role="option"], [role="menuitem"], .text-left:not(.border-2), .rounded-2xl, .rounded-3xl),
+.content a[class*="rounded"]:is([class~="border"], [class*="px-"]):is([class~="border"], [class~="bg-white"], [class~="bg-gray-100"], [class~="bg-gray-50"], [class~="bg-slate-100"], [class~="bg-blue-50"]):not(.nx-boton, .text-left:not(.border-2), .rounded-2xl, .rounded-3xl, .p-3, .p-4),
+.contact-save, .envios-aviso__boton, .que-es-esto-boton {
+  border-color: var(--neu-filo) !important;
+  box-shadow: -2px -2px 6px var(--neu-luz), 3px 3px 9px var(--neu-sombra) !important;
+  transition: transform var(--neu-hundir, 140ms) var(--ease-out), box-shadow 180ms var(--ease-out), background-color var(--transition-fast), color var(--transition-fast) !important;
+}
+
+/* Claro: todo el que no trae un color propio. */
+.content button[class*="rounded"]:not(.nx-boton, .nx-segmento *, [role="switch"], [role="option"], [role="menuitem"], .text-left:not(.border-2), .rounded-2xl, .rounded-3xl):not([class^="bg-"], [class*=" bg-"], [style*="background"]),
+.content :is(button, a)[class*="rounded"]:is([class~="bg-white"], [class~="bg-gray-50"], [class~="bg-gray-100"], [class~="bg-slate-50"], [class~="bg-slate-100"], [class~="bg-blue-50"], [class~="bg-indigo-50"], [class~="bg-bam-paper"]):not(.nx-boton, .nx-segmento *, [role="switch"], [role="option"], [role="menuitem"], .text-left:not(.border-2), .rounded-2xl, .rounded-3xl, .p-3, .p-4) {
+  background-image: var(--neu-fondo) !important;
+}
+.content button[class*="rounded"]:is(.text-slate-300, .text-slate-400, .text-gray-300, .text-gray-400):not([role="switch"]) { color: var(--text-muted) !important; }
+
+/* De color: el tinte solo oscurece hacia la esquina, así que el texto blanco conserva su contraste. */
+.content :is(button, a)[class*="rounded"]:is([class~="bg-blue-600"], [class~="bg-indigo-600"], [class~="bg-slate-900"], [class~="bg-gray-900"], [class~="bg-bam-petrol"], [class~="bg-bam-night"], [class~="bg-bam-crimson"], [class~="bg-red-600"], [class~="bg-rose-600"], [class~="bg-emerald-600"], .text-white[style*="background"]):not(.nx-boton, .nx-folio, [role="switch"], [role="option"]),
+.contact-save, .envios-aviso__boton:not(.envios-aviso__boton--claro) {
+  border-color: transparent !important;
+  background-image: var(--neu-tinte) !important;
+  box-shadow: -3px -3px 8px var(--neu-luz), 4px 5px 12px var(--neu-sombra), inset 1px 1px 1px rgb(var(--bam-blanco) / 0.3), inset -2px -2px 5px rgb(var(--bam-noche) / 0.2) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .content :is(button, a)[class*="rounded"]:not(.nx-boton, .nx-segmento *, .nx-folio, [role="switch"], [role="option"], [role="menuitem"], .text-left:not(.border-2), .rounded-2xl, .rounded-3xl, .p-3, .p-4, :disabled):is(button, [class~="border"], [class*="px-"]):hover { box-shadow: -3px -3px 9px var(--neu-luz), 5px 6px 15px var(--neu-sombra) !important; }
+}
+.content :is(button, a)[class*="rounded"]:not(.nx-boton, .nx-segmento *, .nx-folio, [role="switch"], [role="option"], [role="menuitem"], .text-left:not(.border-2), .rounded-2xl, .rounded-3xl, .p-3, .p-4, :disabled):is(button, [class~="border"], [class*="px-"]):active,
+.content button[class*="rounded"]:is([aria-pressed="true"], [aria-selected="true"]):not(.nx-boton, .nx-segmento *, [role="switch"], .rounded-2xl) {
+  box-shadow: inset 3px 3px 8px rgb(var(--bam-noche) / 0.3), inset -2px -2px 6px var(--neu-luz) !important;
+}
+.content button[class*="rounded"]:disabled:not(.nx-boton, .nx-segmento *, [role="switch"]) { box-shadow: none !important; }
+
+/* Sin sombras (colores forzados del sistema), el límite del botón es una línea. */
+@media (forced-colors: active) {
+  :is(.nx-boton, .fab-boton, .nx-segmento, .content button[class*="rounded"]) { border: 1px solid ButtonText !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --neu-hundir: 0s; }
+  :is(.fab-opcion, .mobile-buscar):active { transform: none; }
+}

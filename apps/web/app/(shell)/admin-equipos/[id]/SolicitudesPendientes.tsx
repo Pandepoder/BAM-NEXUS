@@ -54,11 +54,11 @@ export function SolicitudesPendientes({
   return (
     <section
       className="rounded-2xl p-5 mb-5"
-      style={{ background: "#fefce8", border: "1px solid #fde68a" }}
+      style={{ background: "var(--hueco-dorado)", border: "1px solid var(--status-warning-border)" }}
     >
       <div className="flex items-center gap-2 mb-4">
-        <UserPlus size={18} style={{ color: "#a16207" }} />
-        <h2 className="font-bold" style={{ color: "#713f12" }}>
+        <UserPlus size={18} style={{ color: "var(--status-warning-text)" }} />
+        <h2 className="font-bold" style={{ color: "var(--status-warning-text)" }}>
           {lista.length === 1
             ? "1 persona quiere unirse a este equipo"
             : `${lista.length} personas quieren unirse a este equipo`}
@@ -70,13 +70,13 @@ export function SolicitudesPendientes({
           <li
             key={s.userId}
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3"
-            style={{ background: "#fff", border: "1px solid #fde68a" }}
+            style={{ background: "var(--surface-card)", border: "1px solid var(--status-warning-border)" }}
           >
             <div className="min-w-0">
-              <p className="font-bold truncate" style={{ color: "#0b1f3a" }}>
+              <p className="font-bold truncate" style={{ color: "var(--text-primary)" }}>
                 {s.displayName}
               </p>
-              <p className="text-xs mt-0.5" style={{ color: "#8b7355" }}>
+              <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
                 {s.invitadoPor ? `Invitada por ${s.invitadoPor}` : "Solicitud pendiente histórica de equipo"}
               </p>
             </div>
@@ -86,7 +86,7 @@ export function SolicitudesPendientes({
                 type="button"
                 onClick={() => decidir(s.userId, "aceptar")}
                 disabled={ocupado === s.userId}
-                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider rounded-lg px-3 py-2 text-white disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold rounded-lg px-3 py-2 text-white disabled:opacity-50 cursor-pointer"
                 style={{ background: "#15803d" }}
               >
                 <Check size={14} /> Aceptar
@@ -95,8 +95,8 @@ export function SolicitudesPendientes({
                 type="button"
                 onClick={() => decidir(s.userId, "rechazar")}
                 disabled={ocupado === s.userId}
-                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider rounded-lg px-3 py-2 disabled:opacity-50 cursor-pointer"
-                style={{ background: "#fff", color: "#7c2d12", border: "1px solid #fed7aa" }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold rounded-lg px-3 py-2 disabled:opacity-50 cursor-pointer"
+                style={{ background: "var(--surface-card)", color: "var(--status-warning-text)", border: "1px solid var(--status-warning-border)" }}
               >
                 <X size={14} /> Rechazar
               </button>

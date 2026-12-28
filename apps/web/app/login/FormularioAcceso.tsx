@@ -4,7 +4,24 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, ArrowRight, Check, Loader2, Eye, EyeOff, AlertCircle, Info } from "lucide-react";
+import { EscenaDeEntrada } from "@/components/EscenaDeEntrada";
+import { CLAVE_DIA_DE_ENTRADA, COOKIE_ENTRADA, ESPERA_EN_EL_ACCESO, SEGUNDOS_DE_LA_COOKIE, escribirEntrada } from "@/lib/entrada";
+import type { TipoDeEntrada } from "@/lib/entrada";
 import { MARCA } from "@/lib/marca";
+
+/** La entrada completa se ve una vez al día en cada equipo; después, la corta. */
+function entradaDeHoy(): TipoDeEntrada {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "corta";
+  try {
+    const hoy = new Date().toDateString();
+    if (window.localStorage.getItem(CLAVE_DIA_DE_ENTRADA) === hoy) return "corta";
+    window.localStorage.setItem(CLAVE_DIA_DE_ENTRADA, hoy);
+    return "completa";
+  } catch {
+    // Sin almacenamiento no se sabe si ya la vio: mejor no hacer esperar.
+    return "corta";
+  }
+}
 
 export function FormularioAcceso() {
   const searchParams = useSearchParams();
@@ -23,12 +40,12 @@ export function FormularioAcceso() {
   // Cada intento fallido vuelve a sacudir el aviso, aunque el mensaje sea el mismo.
   const [intentos, setIntentos] = useState(0);
   // La contraseña ya pasó y el panel está cargando: en una red lenta tarda, y sin esto parecería trabado.
-  const [entrando, setEntrando] = useState(false);
+  const [entrando, setEntrando] = useState<TipoDeEntrada | null>(null);
 
   useEffect(() => {
     // Con el botón «atrás» el navegador puede devolver la página tal como quedó, con la cortina puesta.
     const alVolver = (e: PageTransitionEvent) => {
-      if (e.persisted) setEntrando(false);
+      if (e.persisted) setEntrando(null);
     };
     window.addEventListener("pageshow", alVolver);
     return () => window.removeEventListener("pageshow", alVolver);
@@ -39,6 +56,8 @@ export function FormularioAcceso() {
     if (loading) return;
     setError("");
     setLoading(true);
+    // Mientras se comprueba la contraseña llegan las imágenes de la entrada, para que el fuego no suba sin puntas.
+    for (const src of [...Object.values(MARCA.firmaEnCapas), ...MARCA.muroDeFuego]) new Image().src = src;
 
     const formData = new FormData(event.currentTarget);
     const formEmail = formData.get("email") as string;
@@ -64,8 +83,11 @@ export function FormularioAcceso() {
         return url.pathname + url.search + url.hash;
       };
       const target = localPath(from) || localPath(data.redirectTo) || "/crm";
-      setEntrando(true);
-      window.location.href = target;
+      const tipo = entradaDeHoy();
+      const segura = window.location.protocol === "https:" ? "; secure" : "";
+      document.cookie = `${COOKIE_ENTRADA}=${escribirEntrada({ tipo, inicio: Date.now() })}; path=/; max-age=${SEGUNDOS_DE_LA_COOKIE}; samesite=lax${segura}`;
+      setEntrando(tipo);
+      window.setTimeout(() => { window.location.href = target; }, ESPERA_EN_EL_ACCESO[tipo]);
     } catch {
       setError("Error de conexión. Intenta de nuevo.");
       setIntentos((n) => n + 1);
@@ -161,7 +183,7 @@ export function FormularioAcceso() {
         </label>
       </div>
 
-      <button className="login-boton" type="submit" disabled={loading || entrando}>
+      <button className="login-boton" type="submit" disabled={loading || entrando !== null}>
         {loading ? (
           <>
             <Loader2 className="login-girando" size={20} aria-hidden="true" />
@@ -169,7 +191,7 @@ export function FormularioAcceso() {
           </>
         ) : (
           <>
-            Entrar a mi nexo
+            Entrar a nexus
             <ArrowRight className="login-boton-flecha" size={20} aria-hidden="true" />
           </>
         )}
@@ -186,11 +208,7 @@ export function FormularioAcceso() {
       </p>
 
       {entrando ? (
-        <div className="login-cortina" role="status">
-          <div className="pub-aurora" aria-hidden="true"><i /><i /><i /></div>
-          <img src={MARCA.monograma.blanco} alt="" width={72} height={72} />
-          <p>Conectando tu nexo…</p>
-        </div>
+        <EscenaDeEntrada fase={entrando === "completa" ? "sube" : "aparece"} tipo={entrando} anuncia />
       ) : null}
     </form>
   );

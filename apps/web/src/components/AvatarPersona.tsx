@@ -34,7 +34,7 @@ export function AvatarPersona({
     <span
       aria-hidden="true"
       style={estilo}
-      className={`rounded-full shrink-0 inline-flex items-center justify-center font-black bg-blue-100 text-blue-800 ${className}`}
+      className={`rounded-full shrink-0 inline-flex items-center justify-center font-bold bg-blue-100 text-blue-800 ${className}`}
     >
       {iniciales}
     </span>

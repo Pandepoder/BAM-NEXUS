@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wireframe de Inicio · BAM NEXUS · fase 5</title>
+<style>
+  :root { --t: #2b2f33; --s: #5d646b; --l: #a9afb5; --r: #d9dde0; --f: #eceef0; --p: #fff; --o: #3f454b; --n: #1c4fd6; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #cfd3d6; color: var(--t); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; padding: 40px; display: grid; gap: 48px; justify-items: start; }
+  h1 { font-size: 24px; } h2 { font-size: 18px; } ul { list-style: none; padding: 0; }
+  .marco { background: var(--f); position: relative; overflow: hidden; }
+  .rotulo { font-weight: 600; margin-bottom: 12px; }
+  /* Armazón: ya aprobado en la fase 4; aquí solo ocupa su lugar. */
+  .riel { position: absolute; inset: 0 auto 0 0; width: 76px; background: var(--l); }
+  .barra { height: 72px; background: var(--p); border-bottom: 1px solid var(--l); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+  .barra .busca { width: 380px; border: 1px solid var(--l); border-radius: 12px; padding: 10px 14px; color: var(--s); }
+  .contenido { padding: 24px 28px 96px; display: grid; gap: 24px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .caja { background: var(--p); border: 1px solid var(--l); border-radius: 20px; padding: 24px; position: relative; min-width: 0; }
+  .hero { background: var(--o); border-color: var(--o); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+  .hero h1 { font-size: 36px; line-height: 1.15; } .hero p { font-size: 18px; margin: 8px 0 24px; }
+  .boton { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 12px; background: #fff; color: var(--t); font-weight: 700; }
+  .anillo { display: grid; justify-items: center; gap: 8px; text-align: center; flex: none; font-size: 14px; }
+  .anillo svg { width: 132px; } .anillo strong { display: block; }
+  .agenda .fecha { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .agenda .dia { font-size: 36px; font-weight: 700; line-height: 1; }
+  .fila-a { display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid var(--r); }
+  .fila-a span:nth-child(2) { flex: 1; min-width: 0; } .fila-a b { font-weight: 600; font-size: 14px; }
+  .ico { width: 18px; height: 18px; border-radius: 50%; background: var(--l); flex: none; }
+  .enlace { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; min-height: 44px; align-items: center; }
+  .kpi { padding: 16px 20px; display: grid; align-content: start; gap: 2px; grid-template-columns: 1fr auto; }
+  .kpi .et { display: flex; justify-content: space-between; font-weight: 600; grid-column: 1 / -1; }
+  .kpi .va { font-size: 36px; font-weight: 700; line-height: 1.15; } .kpi .co { font-size: 14px; color: var(--s); grid-column: 1 / -1; }
+  .kpi svg { width: 96px; height: 34px; align-self: center; }
+  .cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .cab small { font-size: 14px; color: var(--s); font-weight: 400; margin-left: 8px; }
+  .pedido { padding: 14px 0; border-top: 1px solid var(--r); display: grid; gap: 4px; }
+  .pedido .c { display: flex; gap: 8px; align-items: center; font-size: 14px; } .pedido .t { font-weight: 700; }
+  .pedido .d { color: var(--s); font-size: 14px; display: flex; flex-wrap: wrap; gap: 2px 14px; } .pedido .d b { color: var(--t); }
+  .chip { border: 1px solid var(--s); border-radius: 99px; padding: 1px 10px; font-size: 12px; font-style: normal; } .chip.f { background: var(--s); color: #fff; }
+  .persona { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--r); min-height: 56px; }
+  .persona div:first-child { display: flex; justify-content: space-between; gap: 8px; } .persona b + span { color: var(--s); font-size: 14px; }
+  .linea { height: 8px; background: var(--r); border-radius: 9px; } .linea i { display: block; height: 100%; background: var(--s); border-radius: 9px; }
+  .sin { margin-top: 12px; border: 1px dashed var(--s); border-radius: 12px; min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+  .pasos { min-height: 56px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-style: dashed; }
+  .crear { position: absolute; background: var(--t); color: #fff; font-weight: 700; border-radius: 12px; padding: 16px 20px; }
+  .n { position: absolute; top: -11px; left: -11px; width: 26px; height: 26px; border-radius: 50%; background: var(--n); color: #fff; font: 700 14px/26px "Segoe UI", sans-serif; text-align: center; z-index: 3; }
+  .corte { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--n); z-index: 4; }
+  .corte span { position: absolute; right: 8px; top: -24px; background: var(--n); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+  .c8 { grid-column: span 8; } .c4 { grid-column: span 4; } .c3 { grid-column: span 3; } .c6 { grid-column: span 6; } .c12 { grid-column: span 12; }
+  /* Teléfono */
+  .tel { width: 375px; } .tel .contenido { display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 160px; }
+  .tel .barra { padding: 0 16px; } .tel .caja { padding: 16px; } .tel .hero h1 { font-size: 24px; } .tel .hero p { font-size: 15px; margin: 4px 0 14px; }
+  .tel .hero { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; } .tel .hero > div:not(.anillo) { display: contents; } .tel .hero h1 { grid-area: 1 / 1; align-self: end; } .tel .hero p { grid-area: 2 / 1; align-self: start; } .tel .hero .anillo { grid-area: 1 / 2 / 3 / 3; } .tel .hero .boton { grid-column: 1 / -1; margin-top: 12px; justify-content: center; } .tel .persona > div:first-child { flex-direction: column; gap: 0; } .tel .anillo svg { width: 84px; } .tel .anillo { font-size: 12px; } .tel .boton { padding: 0 16px; }
+  .tel .n { left: -8px; top: -8px; } .tel .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; position: relative; } .tel .kpi { padding: 12px 14px; } .tel .kpi svg { width: 52px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--l); }
+  .abajo { position: absolute; left: 0; right: 0; height: 64px; background: var(--p); border-top: 1px solid var(--l); display: flex; justify-content: space-around; align-items: center; font-size: 12px; z-index: 5; }
+  .tableta { width: 768px; }
+  .estados { width: 1364px; padding: 28px; display: grid; gap: 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .estados h2 { grid-column: 1 / -1; } .g { background: var(--r); border-radius: 8px; } .estados p { color: var(--s); }
+  .estados .caja:not(.hero) { display: grid; gap: 12px; align-content: start; } .g { display: block; }
+  .contorno { border: 1px solid var(--s); background: none; justify-self: start; }
+</style>
+</head>
+<body>
+
+<template id="t-anillo"><div class="anillo"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#7b8289" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="12" stroke-dasharray="78.5 314.2" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">25%</text></svg><span><strong>Entregas de la semana</strong>1 de 4</span></div></template>
+
+<template id="t-hero"><b class="n">1</b><div><h1>Buenas tardes, Admin</h1><p>2 pedidos vencidos y 1 vence hoy.</p><span class="boton">Atender los 2 vencidos →</span></div><slot-anillo></slot-anillo></template>
+
+<template id="t-agenda"><b class="n">2</b><div class="fecha"><span class="dia">27</span><span><b>Domingo</b><br>de diciembre</span></div>
+  <div class="fila-a"><i class="ico"></i><span>Revisión de avances <em>(cita de ejemplo)</em></span><b>Cita · 17:00</b></div>
+  <div class="fila-a"><i class="ico"></i><span>Video de presentación del equipo</span><b>Vence</b></div>
+  <span class="enlace">Ver la agenda →</span></template>
+
+<template id="t-siguiente"><b class="n">4</b><div class="cab"><h2>Tu siguiente movimiento<small>6 de 8</small></h2><span class="enlace">Toda la bandeja →</span></div>
+  <ul>
+    <li class="pedido"><span class="c">BAM-0001 <i class="chip f">Urgente</i><i class="chip">En proceso</i></span><span class="t">Carteles para la campaña de enero</span><span class="d"><span>Diseño</span><span>Cliente de Pruebas</span><span>Especialista</span><b>⚠ Vencido hace 2 días</b></span></li>
+    <li class="pedido"><span class="c">BAM-0004 <i class="chip f">Urgente</i><i class="chip">Aceptado</i></span><span class="t">Correo que no sincroniza</span><span class="d"><span>Soporte IT</span><span>Cliente de Pruebas</span><b>Sin responsable</b><b>⚠ Vencido desde ayer</b></span></li>
+    <li class="pedido"><span class="c">BAM-0002 <i class="chip f">Alta</i><i class="chip">En proceso</i></span><span class="t">Video de presentación del equipo</span><span class="d"><span>Multimedia</span><span>Cliente de Pruebas</span><span>Especialista</span><b>Vence hoy</b></span></li>
+    <li class="pedido mas"><span class="c">BAM-0003 <i class="chip">Media</i><i class="chip">Aceptado</i></span><span class="t">Ajustes al formulario de contacto</span><span class="d"><span>Programación</span><span>Cliente de Pruebas</span><span>PM</span><span>Vence el 29 dic</span></span></li>
+    <li class="pedido mas"><span class="c">BAM-0009 <i class="chip f">Alta</i><i class="chip">Aceptado</i></span><span class="t">Informe de campaña de diciembre</span><span class="d"><span>Marketing</span><span>Cliente de Pruebas</span><b>Sin responsable</b><span>Vence el 30 dic</span></span></li>
+    <li class="pedido mas"><span class="c">BAM-0005 <i class="chip">Media</i><i class="chip">Aceptado</i></span><span class="t">Calendario de publicaciones</span><span class="d"><span>Marketing</span><span>Cliente de Pruebas</span><span>PM</span><span>Vence el 31 dic</span></span></li>
+  </ul></template>
+
+<template id="t-pulso"><b class="n">5</b><div class="cab"><h2>Pulso del equipo</h2></div>
+  <div class="persona"><div><b>Especialista de Pruebas</b><span>4 abiertos · 1 vencido →</span></div><div class="linea"><i style="width:100%"></i></div></div>
+  <div class="persona"><div><b>PM de Pruebas</b><span>3 abiertos →</span></div><div class="linea"><i style="width:75%"></i></div></div>
+  <div class="sin"><span>2 pedidos sin responsable</span><span>Repartir →</span></div></template>
+
+<template id="t-pasos"><span>Primeros pasos</span><span class="enlace">Ver guía</span></template>
+
+<section>
+  <p class="rotulo">Escritorio · 1440 px</p>
+  <div class="marco" id="escritorio" style="width:1440px">
+    <div class="riel"></div>
+    <div style="margin-left:76px">
+      <div class="barra"><b style="font-size:24px">Inicio</b><span class="busca">Buscar pantallas, pedidos o contactos</span></div>
+      <div class="contenido">
+        <section class="caja hero c8" data-t="t-hero"></section>
+        <section class="caja agenda c4" data-t="t-agenda"></section>
+        <div class="caja kpi c3"><b class="n">3</b><span class="et">Vencidos <span>↗</span></span><span class="va">2</span><span class="co">El más atrasado, hace 2 días</span></div>
+        <div class="caja kpi c3"><span class="et">En curso <span>↗</span></span><span class="va">8</span><span class="co">2 sin responsable</span></div>
+        <div class="caja kpi c3"><span class="et">Con el cliente <span>↗</span></span><span class="va">1</span><span class="co">Espera su aprobación</span></div>
+        <div class="caja kpi c3"><span class="et">Recibidos esta semana <span>↗</span></span><span class="va">10</span><svg viewBox="0 0 96 34"><polyline points="4,28 92,5" fill="none" stroke="#5d646b" stroke-width="2.5"/></svg><span class="co">2 la semana pasada</span></div>
+        <section class="caja c8" data-t="t-siguiente"></section>
+        <section class="caja c4" style="align-self:start" data-t="t-pulso"></section>
+        <div class="caja pasos c12"><b class="n">6</b><span>Primeros pasos</span><span class="enlace">Ver guía</span></div>
+      </div>
+    </div>
+    <div class="corte" style="top:900px"><span>Primer vistazo a 900 px</span></div>
+    <span class="crear" style="right:24px;top:820px">+ Crear</span>
+  </div>
+</section>
+
+<section style="display:flex;gap:64px;align-items:flex-start">
+  <div>
+    <p class="rotulo">Teléfono · 375 px</p>
+    <div class="marco tel" id="telefono">
+      <div class="barra"><b style="font-size:18px">Inicio</b><i class="avatar"></i></div>
+      <div class="contenido">
+        <section class="caja hero" data-t="t-hero"></section>
+        <section class="caja" data-t="t-siguiente" data-corta></section>
+        <div class="kpis"><b class="n">3</b>
+          <div class="caja kpi"><span class="et">Vencidos <span>↗</span></span><span class="va">2</span><span class="co">Hace 2 días</span></div>
+          <div class="caja kpi"><span class="et">En curso <span>↗</span></span><span class="va">8</span><span class="co">2 sin responsable</span></div>
+          <div class="caja kpi"><span class="et">Con el cliente <span>↗</span></span><span class="va">1</span><span class="co">Espera aprobación</span></div>
+          <div class="caja kpi"><span class="et">Recibidos <span>↗</span></span><span class="va">10</span><svg viewBox="0 0 96 34"><polyline points="4,28 92,5" fill="none" stroke="#5d646b" stroke-width="4"/></svg><span class="co">Esta semana</span></div>
+        </div>
+        <section class="caja agenda" data-t="t-agenda"></section>
+        <section class="caja" data-t="t-pulso"></section>
+        <div class="caja pasos"><b class="n">6</b><span>Primeros pasos</span><span class="enlace">Ver guía</span></div>
+      </div>
+      <div class="abajo" style="bottom:0"><span>Agenda</span><span>Directorio</span><b>Inicio</b><span>Bandeja</span><span>Más</span></div>
+      <span class="crear" style="right:16px;bottom:80px;z-index:6">+</span>
+      <div class="corte" style="top:748px"><span>Primer vistazo (812 px, sin la barra)</span></div>
+    </div>
+  </div>
+  <div>
+    <p class="rotulo">Tableta · 768 px</p>
+    <div class="marco tableta" id="tableta">
+      <div class="barra"><b style="font-size:24px">Inicio</b><i class="avatar"></i></div>
+      <div class="contenido">
+        <section class="caja hero c12" data-t="t-hero"></section>
+        <section class="caja c12" data-t="t-siguiente" data-corta></section>
+        <div class="caja kpi c6"><b class="n">3</b><span class="et">Vencidos <span>↗</span></span><span class="va">2</span><span class="co">El más atrasado, hace 2 días</span></div>
+        <div class="caja kpi c6"><span class="et">En curso <span>↗</span></span><span class="va">8</span><span class="co">2 sin responsable</span></div>
+        <div class="caja kpi c6"><span class="et">Con el cliente <span>↗</span></span><span class="va">1</span><span class="co">Espera su aprobación</span></div>
+        <div class="caja kpi c6"><span class="et">Recibidos esta semana <span>↗</span></span><span class="va">10</span><svg viewBox="0 0 96 34"><polyline points="4,28 92,5" fill="none" stroke="#5d646b" stroke-width="2.5"/></svg><span class="co">2 la semana pasada</span></div>
+        <section class="caja agenda c6" data-t="t-agenda"></section>
+        <section class="caja c6" data-t="t-pulso"></section>
+        <div class="caja pasos c12"><b class="n">6</b><span>Primeros pasos</span><span class="enlace">Ver guía</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <p class="rotulo">Estados de cada bloque</p>
+  <div class="marco estados" id="estados">
+    <h2>Cargando: cada bloque con su forma</h2>
+    <div class="caja hero"><div style="flex:1;display:grid;gap:12px"><i class="g" style="height:34px;width:70%"></i><i class="g" style="height:18px;width:90%"></i><i class="g" style="height:48px;width:55%"></i></div><i class="g" style="width:110px;height:110px;border-radius:50%"></i></div>
+    <div class="caja"><i class="g" style="height:16px;width:45%"></i><i class="g" style="height:36px;width:20%"></i><i class="g" style="height:14px;width:60%"></i></div>
+    <div class="caja"><i class="g" style="height:16px;width:50%"></i><i class="g" style="height:20px;width:85%"></i><i class="g" style="height:14px;width:70%"></i><i class="g" style="height:20px;width:80%"></i></div>
+    <h2>Vacío: dice qué sigue</h2>
+    <div class="caja hero"><div><h1 style="font-size:24px">Buenos días, Admin</h1><p style="font-size:15px;color:#fff">Nada vencido ni para hoy. Lo siguiente vence el 30 de diciembre.</p><span class="boton">Abrir la bandeja →</span></div></div>
+    <div class="caja"><h2>Tu siguiente movimiento</h2><p>No hay pedidos abiertos esperando a BAM.</p><span class="boton contorno">Crear un pedido</span></div>
+    <div class="caja"><b>27 · Domingo de diciembre</b><p>Nada para hoy. Sin citas ni fechas que venzan.</p><span class="enlace">Ver la agenda →</span></div>
+    <h2>Error: solo cae el bloque que falló</h2>
+    <div class="caja"><h2>Pulso del equipo</h2><p>No se pudo cargar esta parte. El resto de Inicio sigue al día.</p><span class="boton contorno">Reintentar</span></div>
+    <div class="caja kpi"><span class="et">En curso</span><span class="va">—</span><span class="co">No se pudo cargar.</span><span class="enlace">Reintentar</span></div>
+    <div class="caja"><h2>El botón del bloque 1 cambia con el día</h2><p>Hay vencidos: <b>Atender los 2 vencidos</b><br>Vence algo hoy: <b>Ver lo que vence hoy</b><br>Hay pedidos por aceptar: <b>Revisar 3 pedidos</b><br>Nada de lo anterior: <b>Abrir la bandeja</b></p></div>
+  </div>
+</section>
+
+<script>
+  const copia = (id) => document.getElementById(id).content.cloneNode(true);
+  for (const caja of document.querySelectorAll("[data-t]")) {
+    caja.append(copia(caja.dataset.t));
+    caja.querySelector("slot-anillo")?.replaceWith(copia("t-anillo"));
+    if ("corta" in caja.dataset) {
+      caja.querySelectorAll(".mas").forEach((li) => li.remove());
+      caja.querySelector("small").textContent = "3 de 8";
+      // En teléfono el enlace va al pie: junto al título no cabe en una línea.
+      if (caja.closest(".tel")) caja.append(caja.querySelector(".cab .enlace"));
+    }
+  }
+</script>
+</body>
+</html>

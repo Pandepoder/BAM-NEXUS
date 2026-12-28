@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, BarChart3, Calendar, Plus, Settings2 } from "lucide-react";
+import { BarChart3, Calendar, Plus, Settings2 } from "lucide-react";
 
 import type { ActividadItem, FiltrosBitacora, PaginaBitacora, ResumenBitacora } from "@/lib/bitacora-tipos";
 import type { Recordatorios } from "@/lib/recordatorios";
@@ -87,33 +87,28 @@ export default function AgendaClient({
 
   return (
     <div className="workspace-page agenda-page p-4 md:p-8 max-w-6xl mx-auto space-y-6">
-      <div className="workspace-hero flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          {/* En el teléfono, solo el título: el encabezado entero empujaba los recordatorios fuera de la primera pantalla (C5). */}
-          <span className="hidden md:inline-flex text-xs font-black uppercase tracking-wider bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-md items-center gap-1.5 mb-1">
-            <Activity size={13} aria-hidden="true" /> Registra · Encuentra · Da seguimiento
-          </span>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-blue-950 tracking-tight">Tu agenda</h1>
-          <p className="hidden md:block text-gray-500 mt-1">Registra lo que haces, encuentra lo guardado y no pierdas el siguiente paso.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <header className="nx-encabezado">
+        <h1 className="sr-only">Tu agenda</h1>
+        {/* En el teléfono, solo las acciones: la frase empujaba los recordatorios fuera de la primera pantalla (C5). */}
+        <p className="nx-encabezado__texto hidden md:block">Registra lo que haces, encuentra lo guardado y no pierdas el siguiente paso.</p>
+        <div className="nx-encabezado__acciones">
           {puedeCrear && (
-            <button type="button" onClick={() => setAdministrando(true)} className="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer">
+            <button type="button" onClick={() => setAdministrando(true)} className="nx-boton nx-boton--contorno">
               <Settings2 size={15} aria-hidden="true" /> Administrar opciones
             </button>
           )}
           {puedeCrear && (
-            <button type="button" onClick={nueva} className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-md text-sm inline-flex items-center gap-2 cursor-pointer active:scale-95">
+            <button type="button" onClick={nueva} className="nx-boton nx-boton--primario">
               <Plus size={16} aria-hidden="true" /> Nueva actividad
             </button>
           )}
         </div>
-      </div>
+      </header>
 
       <nav aria-label="Secciones de la bitácora" className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
         {PESTANAS.map(({ clave, etiqueta, href, Icono }) => (
           <Link key={clave} href={href} aria-current={pestana === clave ? "page" : undefined}
-            className={`px-4 py-2 rounded-xl font-extrabold text-sm inline-flex items-center gap-2 transition-all ${pestana === clave ? "bg-blue-600 text-white shadow-md shadow-blue-500/20" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
+            className={`px-4 py-2 rounded-xl font-bold text-sm inline-flex items-center gap-2 transition-all ${pestana === clave ? "bg-blue-600 text-white shadow-md shadow-blue-500/20" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
             <Icono size={15} aria-hidden="true" /> {etiqueta}
           </Link>
         ))}

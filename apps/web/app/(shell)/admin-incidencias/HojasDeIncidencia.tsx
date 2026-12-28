@@ -80,7 +80,7 @@ export function HojaAsignar({
           type="button"
           onClick={guardar}
           disabled={guardando}
-          className="w-full min-h-[52px] rounded-2xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[52px] rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           {guardando && <Loader2 size={18} className="animate-spin" aria-hidden="true" />} {guardando ? "Guardando…" : "Guardar"}
         </button>

@@ -70,10 +70,10 @@ export function QueEsEsto({ termino, className = "" }: Readonly<{ termino: Termi
           <div className="flex items-start gap-3">
             <HelpCircle size={20} className="shrink-0 mt-0.5 text-[#FBBF48]" aria-hidden="true" />
             <div className="flex-1 min-w-0">
-              <strong className="block text-[15px] font-black text-white">{titulo}</strong>
+              <strong className="block text-base font-bold text-white">{titulo}</strong>
               <p className="text-sm font-medium text-[#FAF8F2] leading-relaxed mt-0.5">{texto}</p>
             </div>
-            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar explicación" className="shrink-0 -mr-2 -mt-2 w-11 h-11 grid place-items-center rounded-xl text-[#EAE2B7] hover:bg-white/10 cursor-pointer">
+            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar explicación" className="shrink-0 -mr-2 -mt-2 w-11 h-11 grid place-items-center rounded-xl text-[#EAE2B7] hover:bg-luz/10 cursor-pointer">
               <X size={18} />
             </button>
           </div>

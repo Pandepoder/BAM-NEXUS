@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AppShell } from "@tonala/ui";
+import { AppShell, esMac, getHomePathForRole, moduloDeEntrada, rolesDeAcceso, seccionesDelMenu } from "@tonala/ui";
 
+import { BuscadorDelNexo } from "@/components/BuscadorDelNexo";
 import { CapaDeAvisos } from "@/components/CapaDeAvisos";
 import { CapaDeCelebracion } from "@/components/CapaDeCelebracion";
 import { EnviosPendientes } from "@/components/EnviosPendientes";
@@ -43,9 +44,13 @@ export type ShellWrapperProps = Readonly<{
   porAceptar?: number | undefined;
   /** Citas de clientes por confirmar que le tocan a la persona: el número junto a «Citas con clientes». */
   citasPorConfirmar?: number | undefined;
+  /** El menú lateral quedó fijado en este equipo. */
+  menuFijo?: boolean | undefined;
+  /** En este equipo se eligió el modo oscuro. */
+  temaOscuro?: boolean | undefined;
 }>;
 
-export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, userRoleLabel, userRoleKey, esMaestro = false, puedeCoordinar, municipality, appName, problemasNuevos = 0, respuestasNuevas = 0, porAceptar = 0, citasPorConfirmar = 0 }: ShellWrapperProps) {
+export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, userRoleLabel, userRoleKey, esMaestro = false, puedeCoordinar, municipality, appName, problemasNuevos = 0, respuestasNuevas = 0, porAceptar = 0, citasPorConfirmar = 0, menuFijo = false, temaOscuro = false }: ShellWrapperProps) {
   const pathname = usePathname();
 
   // Para que «Reportar un problema», abierto desde el menú, ya diga en qué pantalla estaba (§9 del plan).
@@ -99,14 +104,39 @@ export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, 
     activeNavKey = pathname.split("/")[1] || (userRoleKey === "cliente" ? "mis-tickets" : "resumen");
   }
 
+  // El buscador: Ctrl+K (⌘K en Mac) desde cualquier pantalla, o sus botones en el menú y el encabezado.
+  const [buscador, setBuscador] = useState<{ animar: boolean } | null>(null);
+  const ventana = useRef<HTMLDialogElement>(null);
+  const abrirBuscador = useCallback((porTeclado: boolean) => setBuscador({ animar: !porTeclado }), []);
+  const cerrarBuscador = useCallback(() => setBuscador(null), []);
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "k" || e.altKey || e.shiftKey || e.repeat || !(esMac() ? e.metaKey : e.ctrlKey)) return;
+      e.preventDefault();
+      if (ventana.current) ventana.current.close();
+      // Con otra ventana abierta no se busca: salir a otra pantalla perdería lo que se está llenando.
+      else if (!document.querySelector('[aria-modal="true"], [class*="z-[110]"], .mobile-drawer-overlay')) abrirBuscador(true);
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [abrirBuscador]);
+  const pantallas = useMemo(
+    () => seccionesDelMenu(rolesDeAcceso(userRoleKey, esMaestro)).flatMap((s) => s.items.map((i) => ({ ...i, grupo: s.titulo, modulo: moduloDeEntrada(i.key)?.nombre ?? "" }))),
+    [userRoleKey, esMaestro]
+  );
+
   return (
+    <>
     <AppShell
+      alBuscar={abrirBuscador}
       activeNavKey={activeNavKey}
       userDisplayName={userDisplayName}
       userPhotoUrl={userPhotoUrl ?? null}
       userRoleLabel={userRoleLabel}
       userRoleKey={userRoleKey}
       esMaestro={esMaestro}
+      menuFijo={menuFijo}
+      temaOscuro={temaOscuro}
       puedeCoordinar={puedeCoordinar}
       municipality={municipality}
       {...(appName ? { appName } : {})}
@@ -118,8 +148,8 @@ export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, 
       <UsuarioActualProvider usuario={{ id: userId, rol: userRoleKey, puedeCoordinar }}>
         {/* Lo que quedó guardado en el teléfono sin señal se reenvía desde cualquier pantalla. */}
         <EnviosPendientes usuarioId={userId} />
-        {/* Lo básico de cada rol, en su pantalla de inicio, hasta que lo cierra. */}
-        <PrimerosPasos usuarioId={userId} rol={userRoleKey} nombre={userDisplayName} />
+        {/* Lo básico de cada rol, en su pantalla de inicio, hasta que lo cierra. En `/resumen` va al final y lo pone la página. */}
+        {getHomePathForRole(userRoleKey) === "/resumen" ? null : <PrimerosPasos usuarioId={userId} rol={userRoleKey} />}
         {children}
         {/* Aviso, vibración y confeti al guardar o enviar algo. */}
         <CapaDeCelebracion />
@@ -127,5 +157,8 @@ export function ShellWrapper({ children, userId, userDisplayName, userPhotoUrl, 
         <CapaDeAvisos />
       </UsuarioActualProvider>
     </AppShell>
+    {/* Fuera del panel: ahí los botones llevan relieve y las pantallas se mueven al entrar. */}
+    {buscador ? <BuscadorDelNexo ref={ventana} pantallas={pantallas} activa={activeNavKey} animar={buscador.animar} onCerrar={cerrarBuscador} /> : null}
+    </>
   );
 }

@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Image as ImageIcon, Video, FileText, UploadCloud, X, Loader2, Play, AlertTriangle } from "lucide-react";
+import { GuardaFoco } from "@tonala/ui";
+import { comoBoton } from "@/lib/como-boton";
 
 export interface MediaFile {
   url: string;
@@ -34,6 +37,7 @@ export function MediaUploader({
   permitirDocumentos?: boolean;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const zonaRef = useRef<HTMLDivElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [previewMedia, setPreviewMedia] = useState<MediaFile | null>(null);
@@ -82,16 +86,18 @@ export function MediaUploader({
   const handleRemove = (index: number) => {
     const next = safeFiles.filter((_, i) => i !== index);
     onChange(next);
+    // El botón que se tocó desaparece: el foco vuelve a la zona de subir, no al principio de la página.
+    requestAnimationFrame(() => zonaRef.current?.focus());
   };
 
   return (
     <div style={{ width: "100%" }}>
       {label && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "4px" }}>
-          <label style={{ fontSize: "10px", fontWeight: "800", color: "#475569", textTransform: "uppercase" }}>
+          <label style={{ fontSize: "var(--text-12)", fontWeight: "700", color: "var(--text-muted)" }}>
             {label} ({safeFiles.length}/{maxFiles})
           </label>
-          {helperText && <span style={{ fontSize: "9px", color: "#94a3b8" }}>{helperText}</span>}
+          {helperText && <span style={{ fontSize: "var(--text-12)", color: "var(--text-muted)" }}>{helperText}</span>}
         </div>
       )}
 
@@ -109,16 +115,15 @@ export function MediaUploader({
       {/* Drop / Click Zone */}
       {safeFiles.length < maxFiles && (
         <div
-          onClick={() => {
-            if (!disabled && !isUploading) fileInputRef.current?.click();
-          }}
+          ref={zonaRef}
+          {...comoBoton(() => fileInputRef.current?.click(), !disabled && !isUploading)}
           style={{
-            border: "2px dashed #cbd5e1",
+            border: "2px dashed var(--border-strong)",
             borderRadius: "10px",
             padding: "12px",
             textAlign: "center",
             cursor: disabled || isUploading ? "not-allowed" : "pointer",
-            background: isUploading ? "#f1f5f9" : "#f8fafc",
+            background: isUploading ? "var(--hueco-petroleo)" : "var(--hueco-claro)",
             transition: "all 0.15s",
             display: "flex",
             flexDirection: "column",
@@ -130,13 +135,13 @@ export function MediaUploader({
           {isUploading ? (
             <>
               <Loader2 size={20} className="animate-spin text-blue-600" />
-              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2563eb" }}>Subiendo archivos multimedia...</span>
+              <span style={{ fontSize: "var(--text-12)", fontWeight: "700", color: "var(--text-primary)" }}>Subiendo archivos multimedia...</span>
             </>
           ) : (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#64748b" }}>
-                <UploadCloud size={18} style={{ color: "#0C3148" }} />
-                <span style={{ fontSize: "11px", fontWeight: "700", color: "#0C3148" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)" }}>
+                <UploadCloud size={18} style={{ color: "var(--text-primary)" }} />
+                <span style={{ fontSize: "var(--text-12)", fontWeight: "700", color: "var(--text-primary)" }}>
                   {soloImagenes
                     ? "Tomar foto o elegirla de la galería"
                     : permitirDocumentos
@@ -144,7 +149,7 @@ export function MediaUploader({
                       : "Tomar foto, video o seleccionar de la galería"}
                 </span>
               </div>
-              <span style={{ fontSize: "10px", color: "#64748b" }}>
+              <span style={{ fontSize: "var(--text-12)", color: "var(--text-muted)" }}>
                 {soloImagenes
                   ? "Formatos: JPG, PNG, WEBP, HEIC"
                   : permitirDocumentos
@@ -157,7 +162,7 @@ export function MediaUploader({
       )}
 
       {uploadError && (
-        <div style={{ marginTop: "4px", fontSize: "10px", color: "#dc2626", fontWeight: "700", display: "flex", alignItems: "center", gap: "4px" }}>
+        <div style={{ marginTop: "4px", fontSize: "var(--text-12)", color: "var(--status-danger-text)", fontWeight: "700", display: "flex", alignItems: "center", gap: "4px" }}>
           <AlertTriangle size={11} /> {uploadError}
         </div>
       )}
@@ -187,8 +192,8 @@ export function MediaUploader({
                   aspectRatio: "1",
                   borderRadius: "8px",
                   overflow: "hidden",
-                  border: "1px solid #cbd5e1",
-                  background: isDoc ? "#FAF8F2" : "#0C3148"
+                  border: "1px solid var(--border-strong)",
+                  background: isDoc ? "var(--surface-sunken)" : "#0C3148"
                 }}
               >
                 {isDoc ? (
@@ -205,14 +210,14 @@ export function MediaUploader({
                       justifyContent: "center",
                       padding: "6px",
                       textDecoration: "none",
-                      color: "#0C3148",
+                      color: "var(--text-primary)",
                       gap: "4px"
                     }}
                   >
                     <FileText size={22} />
                     <span
                       style={{
-                        fontSize: "9px",
+                        fontSize: "var(--text-12)",
                         fontWeight: "700",
                         textAlign: "center",
                         overflow: "hidden",
@@ -227,7 +232,8 @@ export function MediaUploader({
                   </a>
                 ) : isVideo ? (
                   <div
-                    onClick={() => setPreviewMedia(file)}
+                    {...comoBoton(() => setPreviewMedia(file))}
+                    aria-label={`Ver ${file.name || "video adjunto"}`}
                     style={{
                       width: "100%",
                       height: "100%",
@@ -254,13 +260,13 @@ export function MediaUploader({
                     >
                       <Play size={14} fill="white" />
                     </div>
-                    <span style={{ fontSize: "8px", fontWeight: "800", textTransform: "uppercase" }}>Video</span>
+                    <span style={{ fontSize: "var(--text-12)", fontWeight: "700" }}>Video</span>
                   </div>
                 ) : (
                   <img
                     src={file.url}
-                    alt={file.name || "Foto adjunta"}
-                    onClick={() => setPreviewMedia(file)}
+                    alt={`Ver ${file.name || "foto adjunta"}`}
+                    {...comoBoton(() => setPreviewMedia(file))}
                     style={{
                       width: "100%",
                       height: "100%",
@@ -284,8 +290,8 @@ export function MediaUploader({
                     alignItems: "center",
                     gap: "2px",
                     color: "white",
-                    fontSize: "8px",
-                    fontWeight: "800"
+                    fontSize: "var(--text-12)",
+                    fontWeight: "700"
                   }}
                 >
                   {isDoc ? <FileText size={10} /> : isVideo ? <Video size={10} /> : <ImageIcon size={10} />}
@@ -300,24 +306,11 @@ export function MediaUploader({
                       e.stopPropagation();
                       handleRemove(idx);
                     }}
-                    style={{
-                      position: "absolute",
-                      top: "3px",
-                      right: "3px",
-                      background: "rgba(220, 38, 38, 0.9)",
-                      color: "white",
-                      border: "none",
-                      borderRadius: "50%",
-                      width: "18px",
-                      height: "18px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer"
-                    }}
-                    title="Eliminar archivo"
+                    className="nx-quitar"
+                    aria-label={`Quitar ${file.name || "archivo"}`}
+                    title="Quitar archivo"
                   >
-                    <X size={12} />
+                    <span><X size={14} aria-hidden="true" /></span>
                   </button>
                 )}
               </div>
@@ -327,7 +320,8 @@ export function MediaUploader({
       )}
 
       {/* Lightbox / Preview Modal */}
-      {previewMedia && (
+      {/* Va al final del documento: dentro de una tarjeta de vidrio, `fixed` se mide contra la tarjeta. */}
+      {previewMedia && createPortal(
         <div
           onClick={() => setPreviewMedia(null)}
           style={{
@@ -343,6 +337,9 @@ export function MediaUploader({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewMedia.name || "Vista previa"}
             onClick={(e) => e.stopPropagation()}
             style={{
               position: "relative",
@@ -354,7 +351,11 @@ export function MediaUploader({
               boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)"
             }}
           >
+            <GuardaFoco alCerrar={() => setPreviewMedia(null)} />
             <button
+              type="button"
+              aria-label="Cerrar"
+              className="nx-visor__cerrar"
               onClick={() => setPreviewMedia(null)}
               style={{
                 position: "absolute",
@@ -365,8 +366,8 @@ export function MediaUploader({
                 color: "white",
                 border: "none",
                 borderRadius: "50%",
-                width: "32px",
-                height: "32px",
+                width: "44px",
+                height: "44px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -401,7 +402,8 @@ export function MediaUploader({
               />
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

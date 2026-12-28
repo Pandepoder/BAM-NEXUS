@@ -233,14 +233,14 @@ export function TicketDetalleClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={volverHref}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimson"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-bam-petrol hover:text-bam-crimsonDark"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           {permisos.esCliente ? "Volver a Mis pedidos" : "Volver a la bandeja de pedidos"}
         </Link>
         <div className="flex items-center gap-2">
           {ticket.folio ? (
-            <span className="px-3 py-1 rounded-lg bg-bam-petrol text-white font-mono text-xs font-extrabold">
+            <span className="px-3 py-1 rounded-lg bg-bam-petrol text-white font-mono text-xs font-bold">
               {ticket.folio}
             </span>
           ) : null}
@@ -271,13 +271,13 @@ export function TicketDetalleClient({
           </span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-bam-petrol leading-tight">{ticket.titulo}</h1>
+        <h1 className="nx-nombre text-2xl sm:text-3xl font-bold text-bam-petrol leading-tight">{ticket.titulo}</h1>
         <p className="text-sm sm:text-base text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.descripcion}</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-bam-line text-xs">
           <div className="rounded-xl bg-bam-paper p-3 space-y-0.5">
-            <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Cliente / Solicitante</span>
-            <p className="font-extrabold text-bam-petrol text-sm flex items-center gap-1.5">
+            <span className="font-bold text-slate-500 text-xs">Cliente / Solicitante</span>
+            <p className="font-bold text-bam-petrol text-sm flex items-center gap-1.5">
               <Building2 size={14} className="text-bam-flameDark shrink-0" aria-hidden="true" />
               {ticket.clienteNombre ?? ticket.creadorNombre ?? "—"}
             </p>
@@ -285,8 +285,8 @@ export function TicketDetalleClient({
           </div>
 
           <div className="rounded-xl bg-bam-paper p-3 space-y-0.5">
-            <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Atiende en BAM</span>
-            <p className="font-extrabold text-bam-petrol text-sm flex items-center gap-1.5">
+            <span className="font-bold text-slate-500 text-xs">Atiende en BAM</span>
+            <p className="font-bold text-bam-petrol text-sm flex items-center gap-1.5">
               {ticket.asignadaNombre ? (
                 <UserCheck size={14} className="text-bam-petrol shrink-0" aria-hidden="true" />
               ) : (
@@ -297,7 +297,7 @@ export function TicketDetalleClient({
           </div>
 
           <div className="rounded-xl bg-bam-paper p-3 space-y-0.5">
-            <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Fechas</span>
+            <span className="font-bold text-slate-500 text-xs">Fechas</span>
             <p className="font-semibold text-bam-petrol flex items-center gap-1">
               <Clock size={12} aria-hidden="true" /> Creado: {fechaHora(ticket.creada)}
             </p>
@@ -319,13 +319,13 @@ export function TicketDetalleClient({
 
       {/* Banner de aprobación para Cliente cuando BAM marca «En revisión» */}
       {permisos.puedeAprobarORechazarEntrega ? (
-        <section className="rounded-3xl border-2 border-[#F07F12] bg-[#FEF6E4] p-5 sm:p-6 shadow-sm space-y-4">
+        <section className="rounded-3xl border-2 border-[#F07F12] bg-amber-50 p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex items-start gap-3">
             <span className="w-10 h-10 rounded-xl bg-bam-petrol text-[#FBBF48] flex items-center justify-center shrink-0">
               <Eye size={20} aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-bam-petrol">Entregable listo para tu revisión</h2>
+              <h2 className="text-base font-bold text-bam-petrol">Entregable listo para tu revisión</h2>
               <p className="text-sm text-slate-700 mt-0.5">
                 Revisa los archivos o comentarios de BAM. Puedes aprobar para cerrar el pedido o solicitar ajustes.
               </p>
@@ -334,7 +334,7 @@ export function TicketDetalleClient({
 
           {pidiendoCambios ? (
             <div className="space-y-3 bg-white rounded-2xl p-4 border border-bam-line">
-              <label htmlFor="nota-cambios" className="block text-xs font-extrabold uppercase tracking-wider text-bam-petrol">
+              <label htmlFor="nota-cambios" className="block text-xs font-bold text-bam-petrol">
                 Indica los ajustes que necesitas *
               </label>
               <textarea
@@ -357,7 +357,7 @@ export function TicketDetalleClient({
                   type="button"
                   disabled={accionClienteOcupada}
                   onClick={() => { void accionCliente("cambios_solicitados"); }}
-                  className="px-4 py-2 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
                   Enviar solicitud de cambios
                 </button>
@@ -369,7 +369,7 @@ export function TicketDetalleClient({
                 type="button"
                 disabled={accionClienteOcupada}
                 onClick={() => { void accionCliente("resolved"); }}
-                className="min-h-[44px] px-5 rounded-xl bg-[#1C6B4D] hover:bg-[#15533b] text-white text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="min-h-[44px] px-5 rounded-xl bg-[#1C6B4D] hover:bg-[#15533b] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <CheckCircle2 size={17} aria-hidden="true" /> Aprobar y cerrar entrega
               </button>
@@ -377,7 +377,7 @@ export function TicketDetalleClient({
                 type="button"
                 disabled={accionClienteOcupada}
                 onClick={() => setPidiendoCambios(true)}
-                className="min-h-[44px] px-5 rounded-xl bg-white border border-bam-crimson text-bam-crimson hover:bg-red-50 text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="min-h-[44px] px-5 rounded-xl bg-white border border-bam-crimsonDark text-bam-crimsonDark hover:bg-red-50 text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <RotateCcw size={16} aria-hidden="true" /> Solicitar cambios
               </button>
@@ -394,15 +394,15 @@ export function TicketDetalleClient({
               <CalendarClock size={20} aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-bam-petrol">¿Prefieres verlo en vivo?</h2>
+              <h2 className="text-base font-bold text-bam-petrol">¿Prefieres verlo en vivo?</h2>
               <p className="text-sm text-slate-700 mt-0.5">Pide una videollamada, llamada o reunión con BAM sobre este pedido.</p>
             </div>
           </div>
           <Link
             href={`/mis-citas/nueva?ticket=${ticket.id}`}
-            className="min-h-[44px] px-5 rounded-xl border border-bam-petrol text-bam-petrol hover:bg-bam-paper text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0"
+            className="min-h-[44px] px-5 py-2 rounded-xl border border-bam-petrol text-bam-petrol hover:bg-bam-paper text-sm font-bold text-center inline-flex items-center justify-center gap-2 sm:shrink-0"
           >
-            Agendar una reunión sobre este pedido
+            Agendar reunión
           </Link>
         </section>
       ) : null}
@@ -415,13 +415,13 @@ export function TicketDetalleClient({
               <LifeBuoy size={20} aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-bam-petrol">¿Volvió a fallar o necesitas algo más sobre esto?</h2>
+              <h2 className="text-base font-bold text-bam-petrol">¿Volvió a fallar o necesitas algo más sobre esto?</h2>
               <p className="text-sm text-slate-700 mt-0.5">Abre un pedido nuevo: BAM verá de cuál viene.</p>
             </div>
           </div>
           <Link
             href={`/mis-tickets/nuevo?relacionado=${ticket.id}`}
-            className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0"
+            className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0"
           >
             Pedir soporte otra vez
           </Link>
@@ -444,7 +444,7 @@ export function TicketDetalleClient({
       {/* Panel de gestión interna (SOLO equipo BAM: Admin, PM, Especialista) */}
       {permisos.esEquipoBam && permisos.puedeCambiarEstado ? (
         <section className="bg-white rounded-3xl border border-bam-line p-5 sm:p-6 shadow-sm space-y-5">
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-bam-petrol">
+          <h2 className="text-sm font-bold text-bam-petrol">
             Gestión operativa BAM
           </h2>
 
@@ -547,7 +547,7 @@ export function TicketDetalleClient({
               type="button"
               disabled={guardandoMeta}
               onClick={() => { void guardarGestion(); }}
-              className="min-h-[44px] px-5 rounded-xl bg-bam-petrol hover:bg-bam-petrolMid text-white text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[44px] px-5 rounded-xl bg-bam-petrol hover:bg-bam-petrolMid text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {guardandoMeta ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
               {guardandoMeta ? "Guardando…" : "Guardar cambios"}
@@ -569,7 +569,7 @@ export function TicketDetalleClient({
                   type="button"
                   disabled={guardandoEntregables}
                   onClick={() => { void guardarEntregables(); }}
-                  className="min-h-[40px] px-4 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="min-h-[40px] px-4 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <Paperclip size={14} aria-hidden="true" />
                   {guardandoEntregables ? "Adjuntando…" : `Adjuntar ${nuevosEntregables.length} archivo(s)`}
@@ -583,7 +583,7 @@ export function TicketDetalleClient({
       {/* Hilo de conversación y actividad */}
       <section className="bg-white rounded-3xl border border-bam-line p-5 sm:p-6 shadow-sm space-y-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-extrabold text-bam-petrol flex items-center gap-2">
+          <h2 className="text-base font-bold text-bam-petrol flex items-center gap-2">
             <MessageSquare size={18} aria-hidden="true" />
             Seguimiento y conversación ({comentarios.length})
           </h2>
@@ -602,25 +602,25 @@ export function TicketDetalleClient({
                   key={c.id}
                   className={`rounded-2xl border p-4 space-y-2 ${
                     esInterna
-                      ? "bg-[#FEF6E4] border-[#F3CF85]"
+                      ? "bg-amber-50 border-[#F3CF85]"
                       : c.actorRol === "cliente"
                         ? "bg-white border-bam-line"
-                        : "bg-[#EFF4F7]/70 border-[#B5CEDC]"
+                        : "bg-blue-50/70 border-blue-200"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2">
-                      <strong className="text-bam-petrol font-extrabold">{c.actorNombre}</strong>
+                      <strong className="text-bam-petrol font-bold">{c.actorNombre}</strong>
                       {esInterna ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bam-petrol text-[#FBBF48] text-[10px] font-extrabold uppercase">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bam-petrol text-[#FBBF48] text-xs font-bold">
                           <Lock size={10} aria-hidden="true" /> Nota interna BAM
                         </span>
                       ) : c.actorRol === "cliente" ? (
-                        <span className="px-2 py-0.5 rounded-md bg-bam-paper border border-bam-line text-slate-600 text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 rounded-md bg-bam-paper border border-bam-line text-slate-600 text-xs font-bold">
                           Cliente
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md bg-bam-petrol text-white text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 rounded-md bg-bam-petrol text-white text-xs font-bold">
                           Equipo BAM
                         </span>
                       )}
@@ -646,7 +646,7 @@ export function TicketDetalleClient({
               <button
                 type="button"
                 onClick={() => setVisibilidad("public")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                   visibilidad === "public"
                     ? "bg-bam-petrol text-white border-bam-petrol"
                     : "bg-white text-slate-600 border-bam-line"
@@ -657,9 +657,9 @@ export function TicketDetalleClient({
               <button
                 type="button"
                 onClick={() => setVisibilidad("internal")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1 cursor-pointer transition-colors ${
                   visibilidad === "internal"
-                    ? "bg-[#FEF6E4] text-bam-flameDark border-[#F07F12]"
+                    ? "bg-realce text-bam-flameDark border-[#F07F12]"
                     : "bg-white text-slate-600 border-bam-line"
                 }`}
               >
@@ -669,6 +669,7 @@ export function TicketDetalleClient({
           ) : null}
 
           <textarea
+            aria-label="Escribir un mensaje en el pedido"
             rows={3}
             maxLength={2000}
             value={mensaje}
@@ -678,9 +679,9 @@ export function TicketDetalleClient({
                 ? "Escribe una nota interna para el equipo BAM (el cliente nunca la verá)…"
                 : "Escribe una actualización, duda o comentario…"
             }
-            className={`w-full px-4 py-3 rounded-2xl border text-sm text-bam-petrol outline-none ${
+            className={`w-full px-4 py-3 rounded-xl border text-sm text-bam-petrol outline-none ${
               visibilidad === "internal" && permisos.puedeComentarInterno
-                ? "bg-[#FEF6E4]/60 border-[#F3CF85] focus:border-[#F07F12]"
+                ? "bg-realce/60 border-[#F3CF85] focus:border-[#F07F12]"
                 : "bg-bam-paper/60 border-bam-line focus:bg-white focus:border-bam-petrol"
             }`}
           />
@@ -698,7 +699,7 @@ export function TicketDetalleClient({
             <button
               type="submit"
               disabled={enviandoComentario}
-              className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[44px] px-5 rounded-xl bg-bam-crimson hover:bg-bam-crimsonDark text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {enviandoComentario ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
               {enviandoComentario

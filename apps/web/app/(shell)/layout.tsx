@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { eq } from "drizzle-orm";
@@ -5,16 +6,20 @@ import { cache } from "react";
 
 import { schema } from "@tonala/shared/database";
 
+import "../entrada.css";
+
+import { EntradaAlPanel } from "@/components/EntradaAlPanel";
 import { ShellWrapper } from "@/components/ShellWrapper";
 import { getDatabaseClient } from "@/lib/db-client";
 import { actorFromSession } from "@/lib/api-helpers";
 import { RUTA_SESION_INACTIVA } from "@/lib/authorization";
+import { COOKIE_ENTRADA, leerEntrada } from "@/lib/entrada";
 import { getServerSession } from "@/lib/session-server";
 import { resolveUserNetworkScope } from "@/lib/network-hierarchy";
 import { contarProblemasNuevos, contarRespuestasNuevas } from "@/lib/problemas-servicio";
 import { contarCitasPorConfirmar } from "@/lib/citas-servicio";
 import { contarPorAceptar } from "@/lib/incidencias-consulta";
-import { puedeAbrir, rolesDeAcceso } from "@tonala/ui";
+import { COOKIE_MENU_FIJO, COOKIE_TEMA, TEMA_OSCURO, puedeAbrir, rolesDeAcceso } from "@tonala/ui";
 
 /**
  * Nombre visible del rol. La barra lateral lo tomaba de la cookie, así que a quien le cambiaban
@@ -80,22 +85,33 @@ export default async function ShellLayout({ children }: Readonly<{ children: Rea
   const abreCitas = Boolean(alcance && rolesDeAcceso(alcance.roleKey, alcance.isMaster).some((r) => puedeAbrir("/citas", r)));
   const citasPorConfirmar = alcance && abreCitas ? await contarCitasPorConfirmar(alcance).catch(() => 0) : 0;
 
+  const galletas = await cookies();
+  const menuFijo = galletas.get(COOKIE_MENU_FIJO)?.value === "1";
+  const temaOscuro = galletas.get(COOKIE_TEMA)?.value === TEMA_OSCURO;
+  // Solo justo después de iniciar sesión: el panel sale con la escena de entrada ya puesta.
+  const entrada = leerEntrada(galletas.get(COOKIE_ENTRADA)?.value);
+
   return (
-    <ShellWrapper
-      userId={session.userId}
-      userDisplayName={session.displayName}
-      userPhotoUrl={foto}
-      userRoleLabel={etiquetaDelRol}
-      userRoleKey={rolVigente}
-      esMaestro={Boolean(alcance?.isMaster)}
-      puedeCoordinar={puedeCoordinar}
-      appName={NOMBRE_POR_OMISION}
-      problemasNuevos={problemasNuevos}
-      respuestasNuevas={respuestasNuevas}
-      porAceptar={porAceptar}
-      citasPorConfirmar={citasPorConfirmar}
-    >
-      {children}
-    </ShellWrapper>
+    <>
+      {entrada ? <EntradaAlPanel entrada={entrada} /> : null}
+      <ShellWrapper
+        menuFijo={menuFijo}
+        temaOscuro={temaOscuro}
+        userId={session.userId}
+        userDisplayName={session.displayName}
+        userPhotoUrl={foto}
+        userRoleLabel={etiquetaDelRol}
+        userRoleKey={rolVigente}
+        esMaestro={Boolean(alcance?.isMaster)}
+        puedeCoordinar={puedeCoordinar}
+        appName={NOMBRE_POR_OMISION}
+        problemasNuevos={problemasNuevos}
+        respuestasNuevas={respuestasNuevas}
+        porAceptar={porAceptar}
+        citasPorConfirmar={citasPorConfirmar}
+      >
+        {children}
+      </ShellWrapper>
+    </>
   );
 }

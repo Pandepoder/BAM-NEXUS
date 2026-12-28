@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Building2, Calendar, CheckCircle, ChevronRight, FileText, Sparkles, UserCheck, Users } from "lucide-react";
+import { AlertTriangle, Building2, Calendar, CheckCircle, ChevronRight, FileText, UserCheck, Users } from "lucide-react";
 
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
 import { PredictiveCombobox } from "@/components/PredictiveCombobox";
@@ -132,20 +132,12 @@ export default function ReportesClient({
 
   return (
     <div className="workspace-page incident-page p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
-      <div className="workspace-hero flex items-center gap-4">
-        <div className="w-12 h-12 bg-white/10 border border-[#FBBF48]/40 text-[#FBBF48] rounded-2xl flex items-center justify-center shadow-sm shrink-0">
-          <FileText size={24} />
-        </div>
+      <header className="nx-encabezado">
         <div>
-          <h1 className="text-2xl font-bold text-white flex flex-wrap items-center gap-2">
-            Nuevo ticket BAM
-            <span className="text-xs bg-white/10 border border-[#FBBF48]/35 text-[#FBBF48] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
-              <Sparkles size={12} /> Alta interna
-            </span>
-          </h1>
-          <p className="text-sm text-[#EAE2B7]">Registra un pedido para un cliente o tarea interna, asigna departamento y fija fecha compromiso.</p>
+          <h1 className="voz-titular text-xl">Nuevo ticket BAM</h1>
+          <p className="nx-encabezado__texto">Registra un pedido para un cliente o tarea interna, asigna departamento y fija fecha compromiso.</p>
         </div>
-      </div>
+      </header>
 
       {pedidosEsperan && !success && (
         <p className="p-4 bg-[#EAE2B7]/40 border border-bam-line text-bam-petrol text-sm rounded-2xl">
@@ -176,7 +168,7 @@ export default function ReportesClient({
           </div>
           <Link
             href={createdId ? `/tickets/${createdId}` : "/admin-incidencias"}
-            className="px-4 py-2 rounded-xl bg-bam-petrol text-white text-xs font-extrabold"
+            className="px-4 py-2 rounded-xl bg-bam-petrol text-white text-xs font-bold"
           >
             {createdId ? "Abrir ticket →" : "Ir a bandeja →"}
           </Link>
@@ -202,7 +194,7 @@ export default function ReportesClient({
                     key={c.value}
                     aria-pressed={form.category === c.value}
                     onClick={() => setForm((prev) => ({ ...prev, category: c.value }))}
-                    className={`min-h-[48px] px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer transition-all ${
+                    className={`min-h-[48px] px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
                       form.category === c.value
                         ? "bg-bam-petrol text-white border-bam-petrol shadow-sm"
                         : "bg-bam-paper text-bam-petrol border-bam-line hover:border-bam-petrol/40"
@@ -216,7 +208,7 @@ export default function ReportesClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="md:col-span-2">
-                <label htmlFor="incident-title" className="block text-xs font-bold text-bam-petrol uppercase tracking-wider mb-1.5">
+                <label htmlFor="incident-title" className="block text-xs font-bold text-bam-petrol mb-1.5">
                   Título del ticket *
                 </label>
                 <input
@@ -232,7 +224,7 @@ export default function ReportesClient({
               </div>
 
               <div>
-                <label htmlFor="incident-priority" className="block text-xs font-bold text-bam-petrol uppercase tracking-wider mb-1.5">
+                <label htmlFor="incident-priority" className="block text-xs font-bold text-bam-petrol mb-1.5">
                   Prioridad
                 </label>
                 <select
@@ -248,7 +240,7 @@ export default function ReportesClient({
               </div>
 
               <div className="md:col-span-2">
-                <label htmlFor="incident-description" className="block text-xs font-bold text-bam-petrol uppercase tracking-wider mb-1.5">
+                <label htmlFor="incident-description" className="block text-xs font-bold text-bam-petrol mb-1.5">
                   Brief / Descripción completa *
                 </label>
                 <textarea
@@ -284,7 +276,7 @@ export default function ReportesClient({
                   <PredictiveCombobox
                     label="Cliente dueño del pedido"
                     allowCustom={false}
-                    placeholder="Buscar cliente por nombre o empresa…"
+                    placeholder="Nombre o empresa…"
                     value={form.clientUserId}
                     onChange={(val) => setForm({ ...form, clientUserId: val })}
                     options={clientOptions}
@@ -295,11 +287,12 @@ export default function ReportesClient({
               ) : null}
 
               <div>
-                <label className="block text-xs font-bold text-bam-petrol uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-bam-petrol mb-1.5">
                   <span className="inline-flex items-center gap-1"><Calendar size={12} /> Fecha compromiso</span>
                 </label>
                 <input
                   type="date"
+                  aria-label="Fecha compromiso"
                   value={form.dueAt}
                   onChange={(e) => setForm({ ...form, dueAt: e.target.value })}
                   className="w-full p-3 bg-bam-paper/60 border border-bam-line rounded-xl text-sm font-semibold text-bam-petrol"
@@ -310,7 +303,7 @@ export default function ReportesClient({
                 <PredictiveCombobox
                   label="Equipo responsable"
                   allowCustom={false}
-                  placeholder="Buscar equipo BAM…"
+                  placeholder="Nombre del equipo…"
                   value={form.assignedTeamId}
                   onChange={(val) => setForm({ ...form, assignedTeamId: val })}
                   options={teamOptions}
@@ -339,7 +332,7 @@ export default function ReportesClient({
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center justify-center gap-3 w-full md:w-auto bg-bam-crimson hover:bg-bam-crimsonDark disabled:opacity-50 text-white font-bold py-4 px-10 rounded-2xl transition-all shadow-md text-base cursor-pointer"
+              className="flex items-center justify-center gap-3 w-full md:w-auto bg-bam-crimson hover:bg-bam-crimsonDark disabled:opacity-50 text-white font-bold py-4 px-10 rounded-xl transition-all shadow-md text-base cursor-pointer"
             >
               {saving ? "Creando ticket…" : "Crear ticket"} <ChevronRight size={20} />
             </button>

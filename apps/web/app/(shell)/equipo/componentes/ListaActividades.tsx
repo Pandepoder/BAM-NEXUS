@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, Filter, Loader2, MapPin, Search, User, X } from "lucide-react";
 
+import { Segmentado } from "@/components/ui/Segmentado";
 import { CLAVES_RESULTADO, RESULTADOS_ACTIVIDAD } from "@/lib/actividades";
 import { ESTADOS_FILTRO, VISTAS_BITACORA, type ActividadItem, type FiltrosBitacora, type PaginaBitacora } from "@/lib/bitacora-tipos";
 
@@ -92,24 +93,19 @@ export function ListaActividades({
   return (
     <div className="space-y-4">
       {/* Vistas rápidas */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Vistas de la bitácora">
-        {VISTAS_BITACORA.filter((v) => v.rapida).map((v) => {
-          const activa = !(filtros.desde || filtros.hasta) && filtros.vista === v.clave;
-          const n = pagina.conteos[v.clave];
-          return (
-            <button key={v.clave} type="button" role="tab" aria-selected={activa}
-              onClick={() => aplicar({ vista: v.clave, desde: null, hasta: null })}
-              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition-colors ${activa ? "bg-blue-900 text-white shadow" : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"}`}>
-              {v.etiqueta}
-              {n !== undefined && (
-                <span className={`px-1.5 py-0.5 rounded-md text-[11px] ${activa ? "bg-white/20" : v.clave === "vencidas" && n > 0 ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600"}`}>{n}</span>
-              )}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmentado
+          etiqueta="Vistas de la bitácora"
+          valor={filtros.desde || filtros.hasta ? null : filtros.vista}
+          onCambio={(vista) => aplicar({ vista, desde: null, hasta: null })}
+          opciones={VISTAS_BITACORA.filter((v) => v.rapida).map((v) => {
+            const n = pagina.conteos[v.clave];
+            return { clave: v.clave, texto: v.etiqueta, alerta: v.clave === "vencidas", ...(n === undefined ? {} : { cuenta: n }) };
+          })}
+        />
         <select aria-label="Otros periodos" value={["semana", "mes", "todas"].includes(filtros.vista) && !(filtros.desde || filtros.hasta) ? filtros.vista : ""}
           onChange={(e) => e.target.value && aplicar({ vista: e.target.value, desde: null, hasta: null })}
-          className="px-3 py-2 rounded-xl text-xs font-extrabold border border-gray-200 bg-white text-gray-700 cursor-pointer">
+          className="px-3 py-2 rounded-xl text-xs font-bold border border-gray-200 bg-white text-gray-700 cursor-pointer">
           <option value="">Otro periodo…</option>
           {VISTAS_BITACORA.filter((v) => !v.rapida).map((v) => <option key={v.clave} value={v.clave}>{v.etiqueta}</option>)}
         </select>
@@ -124,7 +120,7 @@ export function ListaActividades({
               className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
           <button type="button" onClick={() => setAvanzados((v) => !v)} aria-expanded={avanzados}
-            className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-extrabold text-gray-700 inline-flex items-center justify-center gap-1.5 cursor-pointer">
+            className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 inline-flex items-center justify-center gap-1.5 cursor-pointer">
             <Filter size={13} aria-hidden="true" /> Filtros {activos.length > 0 && <span className="bg-blue-600 text-white rounded-full px-1.5">{activos.length}</span>}
           </button>
         </div>
@@ -184,13 +180,13 @@ export function ListaActividades({
         {activos.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" aria-label="Filtros activos">
             {activos.map((f) => (
-              <span key={f.clave} className="inline-flex items-center gap-1 bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-bold rounded-lg pl-2.5 pr-1 py-1">
+              <span key={f.clave} className="inline-flex items-center gap-1 bg-blue-50 border border-blue-200 text-blue-900 text-xs font-bold rounded-lg pl-2.5 pr-1 py-1">
                 {f.texto}
                 <button type="button" aria-label={`Quitar filtro ${f.texto}`} onClick={() => { if (f.clave === "q") setTexto(""); aplicar(f.quitar); }} className="p-0.5 rounded hover:bg-blue-100 cursor-pointer"><X size={11} /></button>
               </span>
             ))}
             <button type="button" onClick={() => { setTexto(""); aplicar({ q: null, tipo: null, estado: null, resultado: null, etiqueta: null, contacto: null, leaderId: null, responsable: null, desde: null, hasta: null }); }}
-              className="text-[11px] font-extrabold text-gray-600 hover:text-gray-900 underline cursor-pointer">Limpiar filtros</button>
+              className="text-xs font-bold text-gray-600 hover:text-gray-900 underline cursor-pointer">Limpiar filtros</button>
           </div>
         )}
       </div>
@@ -209,13 +205,13 @@ export function ListaActividades({
           const paso = proximoPaso(a);
           return (
             <li key={a.id}>
-              <button type="button" onClick={() => onAbrir(a)} className="w-full text-left bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all p-4 cursor-pointer">
+              <button type="button" onClick={() => onAbrir(a)} className="w-full text-left bg-white rounded-xl border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all p-4 cursor-pointer">
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   <EtiquetaEstado estado={a.estado} />
                   {a.tipo && <InsigniaTipo nombre={a.tipo.nombre} color={a.tipo.color} />}
-                  {a.etiquetas.slice(0, 3).map((t) => <span key={t.id} className="text-[11px] font-bold text-gray-600 bg-gray-100 rounded-lg px-2 py-0.5">#{t.name}</span>)}
+                  {a.etiquetas.slice(0, 3).map((t) => <span key={t.id} className="text-xs font-bold text-gray-600 bg-gray-100 rounded-lg px-2 py-0.5">#{t.name}</span>)}
                 </div>
-                <h3 className="text-sm sm:text-base font-extrabold text-gray-900 leading-snug">{a.title}</h3>
+                <h3 className="text-sm sm:text-base font-bold text-gray-900 leading-snug">{a.title}</h3>
                 <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-gray-600">
                   <span className="inline-flex items-center gap-1"><CalendarClock size={12} aria-hidden="true" />{formatearFechaHora(a.scheduledAt)}</span>
                   <span className="inline-flex items-center gap-1"><User size={12} aria-hidden="true" />{a.assignedUserName}</span>
@@ -241,25 +237,25 @@ export function ListaActividades({
         <div className="text-center bg-white rounded-2xl border border-dashed border-gray-300 p-8 space-y-3">
           {activos.length > 0 ? (
             <>
-              <p className="font-extrabold text-gray-800">Nada con estos filtros.</p>
+              <p className="font-bold text-gray-800">Nada con estos filtros.</p>
               <button type="button" onClick={() => { setTexto(""); aplicar({ q: null, tipo: null, estado: null, resultado: null, etiqueta: null, contacto: null, leaderId: null, responsable: null, desde: null, hasta: null }); }}
-                className="min-h-[44px] px-5 rounded-xl bg-gray-900 text-white text-sm font-extrabold cursor-pointer">Limpiar filtros</button>
+                className="min-h-[44px] px-5 rounded-xl bg-gray-900 text-white text-sm font-bold cursor-pointer">Limpiar filtros</button>
             </>
           ) : puedeCrear ? (
             <>
-              <p className="font-extrabold text-gray-800">Aquí no hay actividades todavía.</p>
+              <p className="font-bold text-gray-800">Aquí no hay actividades todavía.</p>
               <p className="text-sm text-gray-600">Registra una reunión, una entrega o una presentación y asígnala a alguien de tu equipo. También puedes cambiar de vista arriba.</p>
               {onNueva && (
-                <button type="button" onClick={onNueva} className="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold cursor-pointer">
+                <button type="button" onClick={onNueva} className="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer">
                   Nueva actividad
                 </button>
               )}
             </>
           ) : (
             <>
-              <p className="font-extrabold text-gray-800">Por ahora no tienes nada asignado aquí.</p>
+              <p className="font-bold text-gray-800">Por ahora no tienes nada asignado aquí.</p>
               <p className="text-sm text-gray-600">Cuando administración o un PM te asigne una reunión o una entrega, aparecerá en esta lista y en tus recordatorios. Mientras, puedes revisar tus contactos asignados.</p>
-              <a href="/crm/contacts?asignados=mios" className="inline-flex items-center min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold">
+              <a href="/crm/contacts?asignados=mios" className="inline-flex items-center min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">
                 Ver mis contactos asignados
               </a>
             </>
@@ -270,10 +266,10 @@ export function ListaActividades({
       {ultimaPagina > 1 && (
         <nav className="flex items-center justify-between" aria-label="Paginación">
           <button type="button" disabled={pagina.pagina <= 1} onClick={() => aplicar({ pagina: String(pagina.pagina - 1) }, true)}
-            className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"><ChevronLeft size={14} /> Anterior</button>
+            className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"><ChevronLeft size={14} /> Anterior</button>
           <span className="text-xs font-bold text-gray-600">Página {pagina.pagina} de {ultimaPagina}</span>
           <button type="button" disabled={pagina.pagina >= ultimaPagina} onClick={() => aplicar({ pagina: String(pagina.pagina + 1) }, true)}
-            className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">Siguiente <ChevronRight size={14} /></button>
+            className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">Siguiente <ChevronRight size={14} /></button>
         </nav>
       )}
     </div>
@@ -283,7 +279,7 @@ export function ListaActividades({
 function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-[11px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">{etiqueta}</span>
+      <span className="block text-xs font-bold text-gray-500 mb-1">{etiqueta}</span>
       {children}
     </label>
   );

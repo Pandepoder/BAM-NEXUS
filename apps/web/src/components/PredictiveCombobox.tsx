@@ -60,6 +60,8 @@ export function PredictiveCombobox({
   const [customDetail, setCustomDetail] = useState<string>("");
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
+  /** Si desde que llegó el foco se escribió algo o se bajó por la lista. Solo pasar con Tab no elige nada. */
+  const tocado = useRef(false);
 
   // Detect if current selection is "Otro", "Otra", "Otras", "Otros"
   const valLower = (selectedValue || "").toLowerCase().trim();
@@ -184,6 +186,7 @@ export function PredictiveCombobox({
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
+      tocado.current = true;
       if (!isOpen) {
         setIsOpen(true);
       } else {
@@ -191,6 +194,7 @@ export function PredictiveCombobox({
       }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
+      tocado.current = true;
       setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
@@ -200,11 +204,13 @@ export function PredictiveCombobox({
         handleCustomSelect();
       }
     } else if (e.key === "Escape") {
+      // Con la lista abierta, Escape cierra la lista y no la ventana que la contiene.
+      if (isOpen) e.preventDefault();
       setIsOpen(false);
     } else if (e.key === "Tab") {
-      if (isOpen && filteredOptions.length > 0 && filteredOptions[0]) {
-        handleSelect(filteredOptions[0]);
-      }
+      const opcion = filteredOptions[highlightedIndex] ?? filteredOptions[0];
+      if (isOpen && tocado.current && opcion) handleSelect(opcion);
+      else setIsOpen(false);
     }
   };
 
@@ -213,12 +219,12 @@ export function PredictiveCombobox({
       {name && <input type="hidden" name={name} value={effectiveValue} />}
 
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1 flex items-center justify-between">
+        <label htmlFor={inputId} className="block text-xs font-bold text-gray-700 mb-1 flex flex-wrap items-center justify-between gap-x-2">
           <span className="flex items-center gap-1.5">
-            {icon} {label} {required && <span className="text-rose-500">*</span>}
+            {icon} {label} {required && <span className="text-rose-700">*</span>}
           </span>
           {selectedValue && (
-            <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+            <span className="text-xs text-emerald-800 font-semibold flex items-center gap-1">
               <Check size={12} /> Preseleccionado
             </span>
           )}
@@ -235,11 +241,13 @@ export function PredictiveCombobox({
           placeholder={placeholder}
           required={required && !effectiveValue}
           onFocus={() => {
+            tocado.current = false;
             setIsOpen(true);
             setHighlightedIndex(0);
           }}
           onChange={(e) => {
             const val = e.target.value;
+            tocado.current = val.trim() !== "";
             setSearchTerm(val);
             setIsOpen(true);
             setHighlightedIndex(0);
@@ -249,7 +257,7 @@ export function PredictiveCombobox({
             }
           }}
           onKeyDown={handleKeyDown}
-          className={`w-full pr-16 pl-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-sm ${
+          className={`w-full ${searchTerm ? "pr-[6.5rem]" : "pr-14"} text-ellipsis pl-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-sm ${
             disabled ? "bg-gray-100 text-gray-400 cursor-not-allowed" : ""
           }`}
           autoComplete="off"
@@ -276,6 +284,7 @@ export function PredictiveCombobox({
           <button
             type="button"
             tabIndex={-1}
+            aria-label="Mostrar opciones"
             onClick={() => {
               if (!disabled) {
                 setIsOpen(!isOpen);
@@ -289,12 +298,12 @@ export function PredictiveCombobox({
         </div>
       </div>
 
-      {helperText && <p className="text-[11px] text-gray-500">{helperText}</p>}
+      {helperText && <p className="text-xs text-gray-500">{helperText}</p>}
 
       {/* DEDICATED MANUAL WRITING FIELD WHEN "OTRO" / "OTRA" IS SELECTED */}
       {isOther && (
         <div className="p-3.5 bg-gradient-to-r from-purple-50/90 to-indigo-50/90 border border-purple-200 rounded-2xl animate-in fade-in slide-in-from-top-2 duration-200 shadow-sm space-y-1.5">
-          <label htmlFor={otherInputId} className="block text-[11px] font-bold text-purple-950 uppercase tracking-wider flex items-center gap-1.5">
+          <label htmlFor={otherInputId} className="block text-xs font-bold text-purple-950 flex items-center gap-1.5">
             <Edit3 size={13} className="text-purple-600" />
             {customOtherLabel} <span className="text-purple-600 font-semibold">(Escritura manual)</span>
           </label>
@@ -319,7 +328,7 @@ export function PredictiveCombobox({
               </span>
             )}
           </div>
-          <p className="text-[10px] text-purple-700 font-medium">
+          <p className="text-xs text-purple-700 font-medium">
             Se registrará exactamente lo que escribas aquí en la base de datos del contacto.
           </p>
         </div>
@@ -330,7 +339,7 @@ export function PredictiveCombobox({
         <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white/95 backdrop-blur-md border border-gray-200/80 rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
           {filteredOptions.length > 0 ? (
             <div className="py-1">
-              <div className="px-3 py-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
+              <div className="px-3 py-1.5 text-xs font-bold text-gray-400 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
                 <span>Coincidencias ({filteredOptions.length})</span>
                 <span className="text-gray-400 font-normal">Usa ↑↓ o Enter</span>
               </div>
@@ -356,19 +365,19 @@ export function PredictiveCombobox({
                       <span className="text-sm font-medium text-gray-900 leading-tight flex items-center gap-1.5">
                         {option.label}
                         {(option.value.toLowerCase().includes("otro") || option.value.toLowerCase().includes("otra")) && (
-                          <span className="text-[10px] font-normal text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded-md border border-purple-200">
+                          <span className="text-xs font-normal text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded-md border border-purple-200">
                             + Permite escribir manual
                           </span>
                         )}
                       </span>
                       {option.sublabel && (
-                        <span className="text-[11px] text-gray-500 mt-0.5">{option.sublabel}</span>
+                        <span className="text-xs text-gray-500 mt-0.5">{option.sublabel}</span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
                       {option.badge && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-100/80 text-blue-700">
+                        <span className="text-xs px-2 py-0.5 rounded-full font-bold bg-blue-100/80 text-blue-700">
                           {option.badge}
                         </span>
                       )}

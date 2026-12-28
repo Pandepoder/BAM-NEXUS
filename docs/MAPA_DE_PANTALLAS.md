@@ -71,6 +71,25 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 ## Fichas
 
+### Con el teclado (en todas las pantallas)
+
+- El primer Tab ofrece «Saltar al contenido». Las ventanas atrapan el foco, se cierran con Escape y lo devuelven a quien
+  las abrió. Adjuntar archivos y abrir una foto también se hace con Enter. Medición: `docs/auditoria-ux/fase-7/`.
+
+### Buscador del panel · Ctrl+K (en todas las pantallas)
+
+- **Para qué:** ir a una pantalla, un pedido o un contacto sin recorrer el menú. No es una pantalla: es una ventana
+  que se abre con Ctrl+K (⌘K en Mac), desde «Buscar» en el menú y la barra superior, o la lupa del teléfono.
+- **Quién:** todos. Pantallas: las de su menú (`ACCESO_A_PANTALLAS`). Pedidos: los que ya ve (`incidentScopeCondition`),
+  nunca actividades de la Agenda. Contactos: solo quien abre el Directorio, con su alcance (`contactosVisibles`).
+- **Por qué coincide:** pantalla por nombre o módulo; pedido por folio, título y, para el equipo, nombre o empresa del
+  cliente; contacto por nombre o teléfono completo (por su huella). La descripción de un pedido se busca en la Bandeja.
+- **Privacidad:** lo escrito va en el cuerpo de `POST /api/buscar` y no se guarda; un contacto llega solo con su nombre,
+  sin teléfono ni correo; el cliente no recibe nombres de clientes. Tope de 120 búsquedas por minuto y persona.
+- **Código:** `src/components/BuscadorDelNexo.tsx`, `src/lib/buscador.ts` (puro), `src/lib/buscador-servicio.ts`,
+  `app/api/buscar/route.ts`; el atajo vive en `ShellWrapper.tsx`.
+- **Pruebas:** `buscador` (unidad) y `buscador` (integración, alcance por rol).
+
 ### Incidencias · `/admin-incidencias`
 
 - **Para qué:** aceptar lo que llega de campo, asignarlo y seguir su avance; buscar y revisar lo cerrado.
@@ -91,7 +110,9 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 - **APIs:** `POST /api/incidencias/consulta`; `PATCH /api/map/reports/[id]` (estado, sección, asignación);
   server action `updateReportStatusAction`.
 - **Chips → código:** «Por aceptar» `por_aceptar=1`, «Sin asignar» `responsable=sin`, «Más de 7 días»
-  `antiguedad=7`, «Sin sección» `sin_seccion=1`, «Asignadas a mí» `responsable=mias`. Se leen en
+  `antiguedad=7`, «Sin sección» `sin_seccion=1`, «Asignadas a mí» `responsable=mias`, «Vencidos» `corte=vencidos`, «Vencen
+  hoy» `corte=hoy`; en «Más filtros → Situación», también `corte=en_curso` y `con_cliente`, y con periodo
+  (`semanas=4|12|26`; sin él, la actual) `recibidos`, `cerrados`, `entregados` y `tarde`. `cliente=sin` deja los internos. Se leen en
   `leerFiltrosDeIncidencias` (`lib/incidencias-filtros.ts`); la condición de cada uno y su número (`indicadores`)
   están en `consultarIncidencias` (`lib/incidencias-consulta.ts`), siempre dentro de `condicionDeIncidencias`.
   Pruebas del chip: `incidencias-consulta` (lo que trae y su número por perfil, también contra la otra brigada de
@@ -466,24 +487,40 @@ Siguen existiendo solo para que un enlace o marcador viejo no se rompa.
 
 ### Resumen · `/resumen`
 
-- **Para qué:** el inicio de administración y PM (rediseño BAM NEXUS): pedidos de un vistazo, «Tu siguiente
-  movimiento», el pulso del equipo y los módulos del nexo. Sin «Mi día», tablero de medallas ni «Poner meta»
-  (salieron con la Fase 2 del plan de limpieza).
+- **Para qué:** que administración y PM sepan en segundos qué urge, cómo va la semana y qué sigue: portada con una
+  sola acción y el anillo «Entregas de la semana», «Tu siguiente movimiento», cuatro cifras, la agenda de hoy, el
+  pulso del equipo y, al final, «Primeros pasos». Los módulos están en el menú y en Ctrl+K.
+- **Qué cuenta cada cifra** (`lib/inicio-nexo.ts`, hora de Ciudad de México, semana de lunes a domingo):
+  - *Vencidos:* abiertos con fecha de un día anterior; los que están «en revisión» no (esperan al cliente). *Vence
+    hoy:* lo mismo, con fecha de hoy.
+  - *En curso:* aceptados, en proceso y con cambios. *Con el cliente:* en revisión. *Recibidos:* creados desde el lunes.
+  - *Entregas de la semana:* entregados entre los que tienen fecha de esta semana, sin rechazados ni cancelados. Un
+    archivado cuenta solo si su historial registra la entrega.
+  - *Pulso:* pedidos abiertos por persona y cuántos vencidos; también nombra a quien no tiene ninguno.
+- **Cada cifra abre su lista:** `direccionDeCorte` (`lib/incidencias-filtros.ts`) lleva a la Bandeja con `corte`.
+- **Si algo falla:** cada bloque carga aparte y ofrece «Reintentar»; los demás siguen.
 - **Quién entra:** administración y PM (`MANDO`; es su pantalla de inicio).
-- **Archivos:** `resumen/page.tsx`, `InicioNexo.tsx`; `lib/inicio-nexo.ts`, `lib/fechas-nexo.ts`. `/api/resumen` y
+- **Archivos:** `resumen/page.tsx`, `InicioNexo.tsx`, `InicioCargando.tsx`, `ReintentarBloque.tsx`;
+  `lib/inicio-nexo.ts`, `lib/inicio-textos.ts` (puro), `lib/fechas-nexo.ts`. `/api/resumen` y
   `lib/resumen-kpis.ts`, que ninguna pantalla usaba, salieron en la Fase 3 del plan de limpieza.
-- **Pruebas:** `alcance-mando`.
+- **Pruebas:** `inicio` (cada cifra, su lista y su alcance por rol), `alcance-mando`; unidad: `inicio-textos`, `fechas-nexo`.
 - Ficha de referencia.
 
-### Análisis Demográfico · `/analytics`
+### Análisis · `/analytics`
 
-- **Para qué:** el padrón en números: crecimiento, edades, origen del registro, militancia, canal y horario, avance
-  por equipo, lo que urge en sus colonias y las áreas de participación (contadas por área, no por combinación).
-- **Quién entra:** administración y dirección. **Qué ve:** los ciudadanos de su alcance.
-- **Archivos:** `analytics/page.tsx`, `AnalyticsClient.tsx`, `graficas.tsx`; `lib/analisis-demografico.ts`,
-  `lib/areas-de-participacion.ts`.
-- **Pruebas:** `analisis-demografico`, `areas-de-participacion` (unidad).
-- Ficha de referencia.
+- **Para qué:** tres pestañas, en la dirección.
+  - *Pedidos* (la de entrada): recibidos, cerrados, a tiempo y días para entregar en 4, 12 o 26 semanas (`?periodo=`),
+    recibidos contra cerrados por semana y carga abierta por departamento y estado.
+  - *Clientes* (`?vista=clientes`): de más a menos por pedidos, abiertos o vencidos, y su reparto. Los pedidos sin
+    cliente van aparte.
+  - *Contactos* (`?vista=contactos`): el directorio en números, como estaba.
+- **Quién entra:** administración y PM. **Qué ve:** los pedidos y contactos de su alcance.
+- **Las cifras:** cada una abre la bandeja con ese mismo número. «A tiempo» compara la fecha compromiso con el día en que
+  BAM envió a revisión la versión aprobada; no entran los rechazados ni los archivados sin entregar. Las fechas salen de
+  `activity_history`, no de `closed_at`, que archivar reescribe. Definiciones: `docs/auditoria-ux/fase-6/`.
+- **Archivos:** `analytics/`; `lib/analisis-pedidos.ts`, `lib/entregas.ts`, `lib/analisis-textos.ts`,
+  `lib/analisis-demografico.ts`.
+- **Pruebas:** `analisis-pedidos`, `analisis-demografico` (integración), `analisis-textos` (unidad).
 
 ### Reportar un problema · `/reportar-problema` y Problemas reportados · `/problemas-reportados`
 

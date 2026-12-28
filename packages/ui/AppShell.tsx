@@ -1,33 +1,18 @@
 "use client";
 
-import { useState, type ComponentType, type ReactNode } from "react";
-import {
-  Users,
-  MessageSquare,
-  LogOut,
-  User,
-  UserPlus,
-  CalendarCheck,
-  AlertTriangle,
-  BarChart,
-  Megaphone,
-  PieChart,
-  Headset,
-  Shield,
-  History,
-  Menu,
-  LifeBuoy,
-  Bug,
-  ClipboardList,
-  FilePlus2,
-  CalendarClock,
-  X
-} from "lucide-react";
+import { useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { LogOut, Menu, Search, X } from "lucide-react";
+import { AtajoDeBusqueda } from "./AtajoDeBusqueda.js";
 import { puedeAbrir, rolesDeAcceso } from "./capacidades.js";
+import { GuardaFoco } from "./GuardaFoco.js";
+import { IconoDelMenu } from "./IconoDelMenu.js";
+import { InterruptorDeTema } from "./InterruptorDeTema.js";
 import type { NavItemConfig } from "./role-home.js";
-import { getNavSection, itemsDeBarraMovil, juntarSeccionesSueltas, SECCIONES_DEL_MENU, TITULOS_FUERA_DEL_MENU } from "./role-home.js";
-import { moduloDeEntrada } from "./modulos.js";
+import { itemsDeBarraMovil, seccionesDelMenu, TITULOS_FUERA_DEL_MENU } from "./role-home.js";
+import { RielDelMenu } from "./RielDelMenu.js";
 import { QuickCreateFab } from "./QuickCreateFab.js";
+import { COOKIE_TEMA, TEMA_OSCURO } from "./tema.js";
 
 export type AppShellProps = Readonly<{
   children: ReactNode;
@@ -66,31 +51,13 @@ export type AppShellProps = Readonly<{
   insignias?: Readonly<Record<string, number>> | undefined;
   /** El enlace del menú (ver `ComponenteEnlace`): con `next/link`, cambiar de pantalla no recarga la página. */
   Enlace?: ComponenteEnlace | undefined;
+  /** En este equipo el menú lateral se dejó fijado (ver `COOKIE_MENU_FIJO`). */
+  menuFijo?: boolean | undefined;
+  /** En este equipo se eligió el modo oscuro (ver `COOKIE_TEMA`). */
+  temaOscuro?: boolean | undefined;
+  /** Abre el buscador (Ctrl+K). `porTeclado`: se activó con el teclado y no debe animarse. */
+  alBuscar: (porTeclado: boolean) => void;
 }>;
-
-const getIconForNavKey = (key: string, size = 18) => {
-  switch (key) {
-    case "resumen": return <BarChart size={size} />;
-    case "analytics": return <PieChart size={size} />;
-    case "crm": return <Users size={size} />;
-    case "crm-nuevo": return <UserPlus size={size} />;
-    case "equipo": return <CalendarCheck size={size} />;
-    case "admin-equipos": return <Users size={size} />;
-    case "admin-usuarios": return <Shield size={size} />;
-    case "inbox": return <Headset size={size} />;
-    case "admin-incidencias": return <AlertTriangle size={size} />;
-    case "reportes": return <Megaphone size={size} />;
-    case "mis-tickets": return <ClipboardList size={size} />;
-    case "mis-tickets-nuevo": return <FilePlus2 size={size} />;
-    case "mis-citas": return <CalendarClock size={size} />;
-    case "citas": return <CalendarClock size={size} />;
-    case "perfil": return <User size={size} />;
-    case "auditoria": return <History size={size} />;
-    case "reportar-problema": return <LifeBuoy size={size} />;
-    case "problemas-reportados": return <Bug size={size} />;
-    default: return <MessageSquare size={size} />;
-  }
-};
 
 type ElementoNav = NavItemConfig & { active: boolean; insignia: number };
 
@@ -134,7 +101,7 @@ function EnlaceNav({ item, alNavegar, Enlace }: { item: ElementoNav; alNavegar?:
       {...(alNavegar ? { onClick: alNavegar } : {})}
     >
       <span className="nav-acento" style={{ background: item.acento }} aria-hidden="true" />
-      <span className="nav-icono" style={item.active ? { color: item.acento } : undefined}>{getIconForNavKey(item.key)}</span>
+      <span className="nav-icono" style={item.active ? { color: item.acento } : undefined}><IconoDelMenu clave={item.key} /></span>
       <span className={item.ayuda ? "nav-texto nav-texto--con-ayuda" : "nav-texto"}>
         {item.label}
         {item.ayuda && <span className="nav-ayuda">{item.ayuda}</span>}
@@ -175,13 +142,14 @@ function SeccionNav({
   );
 }
 
-/** «BAM NEXUS»: la primera palabra en blanco y el resto en dorado. */
+/** El logotipo ya dice «BAM»: a su lado va solo lo demás («NEXUS»). El lector de pantalla oye todo. */
 function Marca({ nombre }: { nombre: string }) {
   const [primera, ...resto] = nombre.split(" ");
+  if (primera !== "BAM" || resto.length === 0) return <>{nombre}</>;
   return (
     <>
-      {primera}
-      {resto.length > 0 ? <> <span className="brand-acento">{resto.join(" ")}</span></> : null}
+      <span className="sr-only">BAM </span>
+      {resto.join(" ")}
     </>
   );
 }
@@ -199,23 +167,33 @@ export function AppShell({
   appName,
   logoutAction = "/api/auth/logout",
   insignias,
-  Enlace = EnlaceSimple
+  Enlace = EnlaceSimple,
+  menuFijo = false,
+  temaOscuro = false,
+  alBuscar
 }: AppShellProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const cerrarCajon = () => setIsDrawerOpen(false);
 
-  const rolesQueAbren = rolesDeAcceso(userRoleKey, esMaestro);
-  const filterNavItems = (items: NavItemConfig[]) => {
-    return items
-      .filter((item) => item.allowedRoles.some((rol) => rolesQueAbren.includes(rol)))
-      .map(item => ({
-        ...item,
-        active: item.key === activeNavKey,
-        insignia: insignias?.[item.key] ?? 0
-      }));
+  const [oscuro, setOscuro] = useState(temaOscuro);
+  const cambiarTema = (e: MouseEvent) => {
+    const valor = !oscuro;
+    document.cookie = `${COOKIE_TEMA}=${valor ? TEMA_OSCURO : ""}; path=/; max-age=${valor ? 60 * 60 * 24 * 365 : 0}; samesite=lax`;
+    // Las dos versiones se funden en vez de saltar; con teclado (`detail` 0) o menos movimiento, de golpe.
+    const deGolpe = e.detail === 0 || !document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (deGolpe) setOscuro(valor);
+    else {
+      const raiz = document.documentElement;
+      raiz.dataset.cambiandoTema = "";
+      void document.startViewTransition(() => flushSync(() => setOscuro(valor))).finished.finally(() => delete raiz.dataset.cambiandoTema);
+    }
   };
 
-  const secciones = juntarSeccionesSueltas(SECCIONES_DEL_MENU.map(({ clave, titulo }) => ({ clave, titulo, items: filterNavItems(getNavSection(clave)) })));
+  const rolesQueAbren = rolesDeAcceso(userRoleKey, esMaestro);
+  const secciones = seccionesDelMenu(rolesQueAbren).map((s) => ({
+    ...s,
+    items: s.items.map((item) => ({ ...item, active: item.key === activeNavKey, insignia: insignias?.[item.key] ?? 0 }))
+  }));
   const allItems = secciones.flatMap((s) => s.items);
   const barraMovil = itemsDeBarraMovil(userRoleKey, allItems);
   const activaFueraDeBarra = allItems.some((item) => item.active) && !barraMovil.some((item) => item.active);
@@ -224,58 +202,76 @@ export function AppShell({
   const pendientesEnMas = allItems.filter((item) => !barraMovil.includes(item)).reduce((n, item) => n + item.insignia, 0);
   const marca = appName || "BAM NEXUS";
   const activeTitle = allItems.find((n) => n.active)?.label ?? TITULOS_FUERA_DEL_MENU[activeNavKey] ?? marca;
-  const moduloActivo = moduloDeEntrada(activeNavKey)?.nombre ?? (activeNavKey === "tickets" ? "Pedidos" : marca);
+
+  // `detail` es 0 cuando el clic viene del teclado.
+  const abrirBuscador = (e: MouseEvent) => alBuscar(e.detail === 0);
+  const queSeBusca = rolesQueAbren.some((rol) => puedeAbrir("/crm/contacts", rol)) ? "Buscar pantallas, pedidos o contactos" : "Buscar pantallas o pedidos";
+  const retrato = userPhotoUrl ? <img src={userPhotoUrl} alt="" width={40} height={40} /> : <span aria-hidden="true">{iniciales(userDisplayName)}</span>;
 
   return (
-    <div className="shell">
-      {/* DESKTOP SIDEBAR */}
-      <aside className="sidebar" aria-label="Navegación general" style={{ paddingBottom: "24px" }}>
-        <div className="brand">
-          <div className="brand-mark">
-            <img src="/brand/bam-isotipo-blanco.svg" alt="" width={24} height={40} />
-          </div>
-          <div>
-            <h1 className="brand-title"><Marca nombre={marca} /></h1>
-            <p className="brand-subtitle">Pedidos, equipo y clientes</p>
-          </div>
-        </div>
+    <div className="shell" data-tema={oscuro ? TEMA_OSCURO : undefined}>
+      <a className="nx-saltar" href="#contenido">Saltar al contenido</a>
+      {/* DESKTOP SIDEBAR: riel de iconos que se despliega y empuja el panel al poner el cursor encima. */}
+      <RielDelMenu pantalla={activeNavKey} fijoAlInicio={menuFijo}>
+        {(botonFijar) => (
+          <aside id="menu-lateral" className="sidebar" aria-label="Navegación general">
+            <div className="brand">
+              <div className="brand-mark">
+                <img src="/brand/bam-firma-arena.svg" alt="" width={60} height={76} />
+              </div>
+              <div>
+                <p className="brand-title"><Marca nombre={marca} /></p>
+                <p className="brand-subtitle">Pedidos, equipo y clientes</p>
+              </div>
+            </div>
 
-        <div className="sidebar-scrollable">
-          {secciones.map((s) => (
-            <SeccionNav key={s.clave} titulo={s.titulo} items={s.items} Enlace={Enlace} />
-          ))}
-        </div>
+            <div className="sidebar-busqueda">
+              <button type="button" className="nav-button nav-buscar" title="Buscar" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={abrirBuscador}>
+                <span className="nav-icono"><Search size={18} aria-hidden="true" /></span>
+                <span className="nav-texto">Buscar<AtajoDeBusqueda /></span>
+              </button>
+            </div>
 
-        {/* Profile / Logout Section at bottom */}
-        <div className="sidebar-salida">
-          <form action={logoutAction} method="post">
-            <button className="nav-button nav-salir" type="submit">
-              <span className="nav-icono"><LogOut size={18} /></span>
-              <span className="nav-texto">Cerrar sesión</span>
-            </button>
-          </form>
-        </div>
-      </aside>
+            <div className="sidebar-scrollable">
+              {secciones.map((s) => (
+                <SeccionNav key={s.clave} titulo={s.titulo} items={s.items} Enlace={Enlace} />
+              ))}
+            </div>
+
+            {/* Profile / Logout Section at bottom */}
+            <div className="sidebar-salida">
+              <Enlace className="nav-ficha" href="/perfil" aria-label={`Mi perfil: ${userDisplayName}`} title={userDisplayName}>
+                <span className="nav-ficha__retrato">{retrato}</span>
+                <span className="nav-texto nav-ficha__datos">
+                  <strong>{userDisplayName}</strong>
+                  <span>{userRoleLabel}</span>
+                </span>
+              </Enlace>
+              {botonFijar}
+              <form action={logoutAction} method="post">
+                <button className="nav-button nav-salir" type="submit" title="Cerrar sesión">
+                  <span className="nav-icono"><LogOut size={18} /></span>
+                  <span className="nav-texto">Cerrar sesión</span>
+                </button>
+              </form>
+              <InterruptorDeTema oscuro={oscuro} alCambiar={cambiarTema} />
+            </div>
+          </aside>
+        )}
+      </RielDelMenu>
 
       {/* MAIN CONTENT AREA */}
       <main className="content">
         {/* DESKTOP TOPBAR */}
         <header className="topbar">
           <div className="min-w-0">
-            <p className="topbar-modulo">{moduloActivo}</p>
             <h2 className="page-title">{activeTitle}</h2>
           </div>
-          <Enlace className="user-chip" href="/perfil" aria-label={`Mi perfil: ${userDisplayName}`} title={userDisplayName}>
-            {userPhotoUrl ? (
-              <img className="user-chip__foto" src={userPhotoUrl} alt="" />
-            ) : (
-              <span className="user-chip__iniciales" aria-hidden="true">{iniciales(userDisplayName)}</span>
-            )}
-            <span className="user-chip__datos">
-              <strong>{userDisplayName}</strong>
-              <span>{userRoleLabel}</span>
-            </span>
-          </Enlace>
+          <button type="button" className="nx-buscar" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={abrirBuscador}>
+            <Search size={18} aria-hidden="true" />
+            <span className="nx-buscar__texto">{queSeBusca}</span>
+            <AtajoDeBusqueda />
+          </button>
         </header>
 
         {/* MOBILE HEADER */}
@@ -286,14 +282,19 @@ export function AppShell({
             <h2 className="mobile-title">{activeTitle}</h2>
             <p className="mobile-subtitle">{userRoleLabel}</p>
           </div>
-          <Enlace className="mobile-avatar" href="/perfil" aria-label={`Mi perfil: ${userDisplayName}`} title={userDisplayName}>
-            {userPhotoUrl ? <img src={userPhotoUrl} alt="" width={40} height={40} /> : <span aria-hidden="true">{iniciales(userDisplayName)}</span>}
-          </Enlace>
+          <div className="mobile-acciones">
+            <button type="button" className="mobile-buscar" aria-label={queSeBusca} aria-haspopup="dialog" onClick={abrirBuscador}>
+              <Search size={20} aria-hidden="true" />
+            </button>
+            <Enlace className="mobile-avatar" href="/perfil" aria-label={`Mi perfil: ${userDisplayName}`} title={userDisplayName}>
+              {retrato}
+            </Enlace>
+          </div>
         </header>
 
         {/* CHILDREN (VIEWS). El hueco final deja ver lo último de cada pantalla por encima del botón
             flotante; lo define globals.css (--hueco-boton-flotante) y el mapa lo descuenta de su alto. */}
-        <div style={{ paddingBottom: "var(--hueco-boton-flotante, calc(64px + env(safe-area-inset-bottom)))" }}>
+        <div id="contenido" tabIndex={-1} style={{ paddingBottom: "var(--hueco-boton-flotante, calc(64px + env(safe-area-inset-bottom)))" }}>
           {children}
         </div>
       </main>
@@ -301,11 +302,12 @@ export function AppShell({
       {/* MOBILE DRAWER */}
       {isDrawerOpen && (
         <div className="mobile-drawer-overlay" onClick={() => setIsDrawerOpen(false)}>
-          <div className="mobile-drawer" onClick={e => e.stopPropagation()}>
+          <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menú" onClick={e => e.stopPropagation()}>
+            <GuardaFoco alCerrar={cerrarCajon} />
             <div className="mobile-drawer-header">
               <div className="brand brand--cajon">
                 <div className="brand-mark">
-                  <img src="/brand/bam-isotipo-blanco.svg" alt="" width={20} height={34} />
+                  <img src="/brand/bam-firma-arena.svg" alt="" width={57} height={72} />
                 </div>
                 <div>
                   <p className="brand-title"><Marca nombre={marca} /></p>
@@ -332,6 +334,7 @@ export function AppShell({
                   <span className="nav-texto">Cerrar sesión</span>
                 </button>
               </form>
+              <InterruptorDeTema oscuro={oscuro} alCambiar={cambiarTema} />
             </div>
           </div>
         </div>
@@ -348,7 +351,7 @@ export function AppShell({
             {...(item.active ? { "aria-current": "page" as const } : {})}
           >
             <span className="mobile-nav-marca" aria-hidden="true" />
-            {getIconForNavKey(item.key, 21)}
+            <IconoDelMenu clave={item.key} size={21} />
             {item.insignia > 0 && (
               <span className="mobile-nav-insignia" aria-label={`${item.insignia} pendientes`}>{textoInsignia(item.insignia)}</span>
             )}

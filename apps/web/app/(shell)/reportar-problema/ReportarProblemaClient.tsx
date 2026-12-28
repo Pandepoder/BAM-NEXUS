@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, CheckCircle2, LifeBuoy, Loader2, Send } from "lucide-react";
+import { Camera, CheckCircle2, Loader2, Send } from "lucide-react";
 
 import { MediaUploader, type MediaFile } from "@/components/MediaUploader";
+import { Vacio } from "@/components/ui/EstadosDeBloque";
 import { avisar } from "@/lib/avisos";
 import { enviarOEncolar, TEXTO_DE_ESPERA } from "@/lib/cola-de-envios";
 import {
@@ -149,11 +150,11 @@ export default function ReportarProblemaClient({
 
   const misReportes = (
     <section id="mis-reportes" aria-labelledby="mis-reportes-titulo" className="space-y-2 scroll-mt-24">
-      <h2 id="mis-reportes-titulo" className="text-lg font-black text-slate-900">
+      <h2 id="mis-reportes-titulo" className="text-lg font-bold text-slate-900">
         {nuevas.size > 0 ? (nuevas.size === 1 ? "Te respondieron" : `Te respondieron ${nuevas.size} reportes`) : "Mis reportes"}
       </h2>
       {reportes.length === 0 ? (
-        <p className="text-sm text-slate-600">Todavía no has reportado nada. Cuando lo hagas, aquí verás en qué va.</p>
+        <Vacio compacto titulo="Todavía no has reportado nada" texto="Cuando lo hagas, aquí verás en qué va." />
       ) : (
         <ul className="space-y-2">
           {reportes.map((r) => {
@@ -163,19 +164,19 @@ export default function ReportarProblemaClient({
             return (
               <li key={r.id} className={`rounded-2xl border bg-white p-3.5 space-y-1.5 ${esNueva ? "border-emerald-300 ring-2 ring-emerald-100" : "border-gray-200"}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-extrabold text-gray-900 min-w-0">
+                  <p className="text-sm font-bold text-gray-900 min-w-0">
                     <span aria-hidden="true">{t?.emoji}</span> {r.lugar}
                   </p>
-                  <span className={`shrink-0 text-xs font-extrabold px-2 py-0.5 rounded-full border ${estado.estilo}`}>{estado.paraQuienReporta}</span>
+                  <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded-full border ${estado.estilo}`}>{estado.paraQuienReporta}</span>
                 </div>
                 <p className="text-sm text-gray-700 line-clamp-3">{r.descripcion}</p>
                 {r.respuesta && (
                   <p className="text-sm rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2 text-emerald-950">
-                    {esNueva && <span className="mr-1.5 text-[11px] font-black uppercase tracking-wide text-emerald-700">Nueva</span>}
+                    {esNueva && <span className="mr-1.5 text-xs font-bold text-emerald-700">Nueva</span>}
                     <strong>Respuesta:</strong> {r.respuesta}
                   </p>
                 )}
-                {!r.respuesta && esNueva && <p className="text-xs font-extrabold text-emerald-700">Cambió de estado</p>}
+                {!r.respuesta && esNueva && <p className="text-xs font-bold text-emerald-700">Cambió de estado</p>}
                 <p className="text-xs font-semibold text-gray-500">{fecha(r.creado)}</p>
               </li>
             );
@@ -190,11 +191,9 @@ export default function ReportarProblemaClient({
 
   return (
     <div className="max-w-2xl mx-auto px-4 pt-3 pb-4 md:p-6 space-y-4">
-      {/* En el teléfono el nombre ya está arriba, en el encabezado: aquí solo lo que hace falta. */}
+      {/* El nombre ya está arriba, en la barra: aquí solo lo que hace falta. */}
       <header className="space-y-1">
-        <h1 className="hidden md:flex text-3xl font-black text-slate-900 tracking-tight items-center gap-2">
-          <LifeBuoy className="text-blue-600 shrink-0" size={28} aria-hidden="true" /> Reportar un problema
-        </h1>
+        <h1 className="sr-only">Reportar un problema</h1>
         {/* Quien viene de un aviso de error ya sabe para qué está aquí: en el teléfono, más espacio al formulario. */}
         <p className={`text-sm text-slate-600 ${errorDelAviso ? "hidden md:block" : ""}`}>¿Algo falla o no se entiende? Cuéntanos y te respondemos aquí abajo.</p>
       </header>
@@ -206,7 +205,7 @@ export default function ReportarProblemaClient({
         <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex gap-3">
           <CheckCircle2 className="text-emerald-600 shrink-0" size={22} aria-hidden="true" />
           <div className="space-y-2">
-            <p className="font-extrabold text-emerald-950">{listo.enviado ? "¡Gracias! Recibimos tu reporte." : "Tu reporte está a salvo."}</p>
+            <p className="font-bold text-emerald-950">{listo.enviado ? "¡Gracias! Recibimos tu reporte." : "Tu reporte está a salvo."}</p>
             <p className="text-sm font-semibold text-emerald-900">{listo.texto}</p>
             <button type="button" onClick={() => setListo(null)} className="min-h-[40px] px-3 rounded-xl bg-white border border-emerald-200 text-sm font-bold text-emerald-800 cursor-pointer">
               Reportar otra cosa
@@ -218,13 +217,13 @@ export default function ReportarProblemaClient({
       {!listo && (
         <form onSubmit={enviar} className="rounded-3xl border border-gray-200 bg-white p-4 md:p-5 space-y-4 shadow-sm" noValidate>
           {errorDelAviso && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[13px] leading-snug text-amber-950 line-clamp-2" title={errorDelAviso}>
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm leading-snug text-amber-950 line-clamp-2" title={errorDelAviso}>
               <strong>Te salió:</strong> «{errorDelAviso}»
             </p>
           )}
 
           <div>
-            <label htmlFor="reporte-lugar" className="block text-sm font-extrabold text-gray-900 mb-1">1. ¿Dónde pasó?</label>
+            <label htmlFor="reporte-lugar" className="block text-sm font-bold text-gray-900 mb-1">1. ¿Dónde pasó?</label>
             <select
               id="reporte-lugar"
               value={lugar}
@@ -250,7 +249,7 @@ export default function ReportarProblemaClient({
           </div>
 
           <fieldset>
-            <legend className="block text-sm font-extrabold text-gray-900 mb-1">2. ¿Qué pasó?</legend>
+            <legend className="block text-sm font-bold text-gray-900 mb-1">2. ¿Qué pasó?</legend>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Qué pasó">
               {TIPOS_DE_PROBLEMA.map((t) => (
                 <button
@@ -259,7 +258,7 @@ export default function ReportarProblemaClient({
                   role="radio"
                   aria-checked={tipo === t.clave}
                   onClick={() => setTipo(t.clave)}
-                  className={`min-h-[44px] px-3 rounded-2xl border-2 text-left text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[44px] px-3 rounded-xl border-2 text-left text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${
                     tipo === t.clave ? "border-blue-600 bg-blue-50 text-blue-950" : `bg-white text-gray-800 hover:bg-gray-50 ${problemaCampo?.campo === "tipo" ? "border-rose-300" : "border-gray-200"}`
                   }`}
                 >
@@ -271,12 +270,12 @@ export default function ReportarProblemaClient({
           </fieldset>
 
           <div>
-            <label htmlFor="reporte-descripcion" className="block text-sm font-extrabold text-gray-900 mb-1">
+            <label htmlFor="reporte-descripcion" className="block text-sm font-bold text-gray-900 mb-1">
               3. {tipoElegido?.pregunta ?? "Cuéntanos qué pasó"}
             </label>
             {/* Las frases van primero y en una sola fila que se desliza: con un toque ya hay algo escrito. */}
             {tipoElegido && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1.5 -mx-1 px-1" aria-label="Frases rápidas">
+              <div className="flex gap-1.5 overflow-x-auto py-2 -my-1 -mx-2 px-2" aria-label="Frases rápidas">
                 {tipoElegido.frases.map((frase) => (
                   <button
                     key={frase}
@@ -332,7 +331,7 @@ export default function ReportarProblemaClient({
             <button
               type="submit"
               disabled={enviando}
-              className="w-full min-h-[52px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[52px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {enviando ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
               {enviando ? "Enviando…" : "Enviar reporte"}

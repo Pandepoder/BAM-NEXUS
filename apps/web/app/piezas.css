@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Las piezas de BAM NEXUS (`src/components/ui` y las pastillas). Un patrón por problema: todo lo que
+   se repite en las pantallas vive aquí y lee solo tokens.
+
+   Estados de lo que se toca: normal · al pasar (solo con puntero fino) · foco visible (anillo global
+   de `nexus.css`) · presionado (escala 0.98) · elegido (`aria-pressed`, `aria-selected`,
+   `aria-current`) · deshabilitado.
+   ========================================================================== */
+
+/* Las tarjetas escritas con utilidades usan el mismo vidrio que `.nx-tarjeta`. Fuera quedan ventanas,
+   menús flotantes y barras fijas, que deben tapar lo que tienen detrás. */
+.content .bg-white:is(.rounded-2xl, .rounded-3xl):is(.border, .shadow-sm):not(.fixed, .fixed *, .absolute, .sticky) {
+  background: var(--card-sheen), var(--card-bg) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+/* El borde que lleva un color con significado (rojo de vencido, ámbar de aviso) se queda como está. */
+.content .bg-white:is(.rounded-2xl, .rounded-3xl):is(.border-gray-100, .border-gray-200, .border-slate-100, .border-slate-200, .border-bam-line):not(.fixed, .fixed *, .absolute, .sticky) {
+  border-color: var(--card-edge) !important;
+}
+
+/* Lo que va dentro de una tarjeta también es vidrio, sin desenfoque propio: neutro o teñido según su estado. */
+.content :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-bam-paper, .bg-gray-50, .bg-slate-50):not(input, select, textarea, button, a, img, .fixed *, .absolute, .sticky) { background-color: var(--hueco-claro) !important; }
+.content :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-blue-50, .bg-blue-50\/70):not(input, select, textarea, button, a, img, .fixed *, .absolute, .sticky) { background-color: var(--hueco-petroleo) !important; }
+.content :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-amber-50):not(input, select, textarea, button, a, img, .fixed *, .absolute, .sticky) { background-color: var(--hueco-dorado) !important; }
+.content :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-emerald-50, .bg-emerald-50\/60, .bg-emerald-50\/70):not(input, select, textarea, button, a, img, .fixed *, .absolute, .sticky) { background-color: var(--hueco-verde) !important; }
+.content :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-red-50, .bg-rose-50):not(input, select, textarea, button, a, img, .fixed *, .absolute, .sticky) { background-color: var(--hueco-rojo) !important; }
+/* Los encabezados oscuros (ficha de contacto, perfil): vidrio teñido de petróleo. */
+.content .rounded-3xl:is(.from-slate-900, .from-bam-petrolDark) { border: 1px solid rgb(var(--bam-blanco) / 0.22); background: var(--card-tinte-petroleo) !important; box-shadow: var(--card-shadow) !important; }
+.content .rounded-3xl:is(.from-slate-900, .from-bam-petrolDark):not(:has(.fixed, .absolute[class*="z-"])) { -webkit-backdrop-filter: var(--card-filter); backdrop-filter: var(--card-filter); }
+
+.content .rounded-3xl.from-bam-petrolDark span.bg-luz\/10 { background: rgb(var(--bam-noche) / 0.4) !important; }
+
+/* El menú «⋮» de las últimas filas de una tabla que se desliza quedaba cortado por su borde: mientras está
+   abierto, la tabla le hace sitio. */
+.content .overflow-x-auto:has(tbody tr:nth-last-child(-n + 3) .absolute.origin-top-right) { padding-bottom: 200px; }
+
+/* ── Botón ──────────────────────────────────────────────────────────────── */
+.nx-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  padding: 8px 20px;
+  border: 1.5px solid transparent;
+  border-radius: var(--control-radius);
+  font-size: var(--text-14);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nx-boton--primario { background: var(--action-primary); color: var(--text-on-action); }
+.nx-boton--secundario { background: var(--action-secondary); color: var(--text-on-action); }
+.nx-boton--contorno { background: transparent; border-color: var(--action-secondary); color: var(--text-primary); }
+.nx-boton--fantasma { background: transparent; color: var(--text-primary); }
+.nx-boton--peligro { background: var(--status-danger-surface); border-color: var(--status-danger-border); color: var(--status-danger-text); }
+.nx-boton--claro { background: transparent; border-color: rgb(var(--bam-arena) / 0.6); color: var(--text-on-dark); }
+.nx-boton--sobre-rojo { background: rgb(var(--bam-blanco)); color: var(--text-on-light); }
+.nx-boton:disabled, .nx-boton[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.nx-boton[aria-busy="true"] { cursor: progress; }
+@media (hover: hover) and (pointer: fine) {
+  .nx-boton--primario:hover:not(:disabled) { background: var(--action-primary-hover); }
+  .nx-boton--secundario:hover:not(:disabled) { background: var(--action-secondary-hover); }
+  .nx-boton--contorno:hover:not(:disabled) { background: var(--surface-selected); }
+  .nx-boton--fantasma:hover:not(:disabled) { background: var(--surface-hover); }
+  .nx-boton--peligro:hover:not(:disabled) { border-color: var(--status-danger); }
+  .nx-boton--claro:hover:not(:disabled) { background: rgb(var(--bam-arena) / 0.12); }
+  .nx-boton--sobre-rojo:hover:not(:disabled) { background: rgb(var(--bam-papel)); }
+}
+.nx-gira { animation: nx-gira 800ms linear infinite; }
+@keyframes nx-gira { to { rotate: 360deg; } }
+
+/* ── Pastillas ──────────────────────────────────────────────────────────── */
+.nx-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 8px; border-radius: var(--chip-radius); font-size: var(--text-12); font-weight: 400; line-height: 1.2; white-space: nowrap; }
+/* El color y el icono ya dicen el estado; la negrita queda para la prioridad que apura. */
+.nx-chip--manda { font-weight: 700; }
+.nx-chip svg { flex: none; }
+
+/* ── Control segmentado ─────────────────────────────────────────────────── */
+.nx-segmento { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; overflow-x: auto; border-radius: var(--control-radius); background: var(--surface-card); border: 1px solid var(--border-subtle); }
+.nx-segmento--ancho { display: flex; width: 100%; }
+.nx-segmento.nx-segmento--ancho > * { flex: 1 0 auto; }
+.nx-segmento :is(button, a) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--control-radius) - 4px);
+  background: transparent;
+  color: rgb(var(--neutro-700));
+  font-size: var(--text-14);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* El anillo de foco va por dentro: el contenedor se desliza y por fuera quedaría cortado. */
+.nx-segmento { --aro-lejos: -3px; }
+.nx-segmento :is(button, a):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) { background: var(--action-secondary); color: var(--text-on-action); }
+.nx-segmento > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { --aro: var(--focus-ring-on-dark); }
+.nx-segmento :is(button, a):disabled { opacity: 0.45; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) {
+  .nx-segmento :is(button, a):not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]):hover { background: var(--surface-hover); color: var(--text-primary); }
+}
+@media (pointer: coarse), (max-width: 767px) { .nx-segmento :is(button, a) { min-height: 44px; } }
+.nx-segmento__cuenta { display: inline-flex; align-items: center; gap: 4px; min-width: 22px; justify-content: center; padding: 0 6px; border-radius: var(--chip-radius); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--text-12); font-variant-numeric: tabular-nums; }
+.nx-segmento__cuenta--alerta { background: var(--status-danger-surface); color: var(--status-danger-text); }
+
+/* ── Cargando, vacío y error ────────────────────────────────────────────── */
+.nx-esqueleto { display: grid; gap: 12px; }
+.nx-esqueleto--cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nx-esqueleto--tarjetas { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.nx-esqueleto--tabla { gap: 1px; }
+.nx-esqueleto__pieza { display: grid; gap: 8px; padding: 16px; border: var(--card-border); border-radius: var(--card-radius); background: var(--card-sheen), var(--card-bg); }
+.nx-esqueleto--tabla .nx-esqueleto__pieza { grid-template-columns: 1fr 2fr; align-items: center; border-radius: var(--radius-control); }
+.nx-esqueleto__linea { position: relative; display: block; height: 12px; overflow: hidden; border-radius: 4px; background: var(--data-track); animation: nx-late 1.4s ease-in-out infinite; }
+.nx-esqueleto__linea--corta { width: 34%; }
+.nx-esqueleto__linea--media { width: 62%; }
+@media (min-width: 768px) { .nx-esqueleto--cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@keyframes nx-late { 50% { opacity: 0.45; } }
+
+.nx-vacio { margin: 0; color: var(--text-muted); font-size: var(--text-14); line-height: 1.5; }
+.nx-vacio:not(.nx-vacio--compacto) { display: grid; justify-items: center; gap: 8px; padding: 32px 20px; text-align: center; }
+.nx-vacio--compacto { display: grid; justify-items: start; gap: 4px; padding: 16px 20px; border-radius: var(--control-radius); background: var(--hueco-claro); }
+.nx-vacio__icono { color: var(--text-muted); }
+.nx-vacio__titulo { margin: 0; color: var(--text-primary); font-size: var(--text-15); font-weight: 700; }
+.nx-vacio__texto { margin: 0; max-width: 48ch; }
+.nx-vacio__accion { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+
+.nx-error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--status-danger-border); border-radius: var(--control-radius); background: var(--status-danger-surface); color: var(--status-danger-text); }
+.nx-error__icono { flex: none; }
+.nx-error__mensaje { flex: 1 1 200px; margin: 0; font-size: var(--text-14); font-weight: 700; line-height: 1.45; }
+
+/* ── Cifra con contexto ─────────────────────────────────────────────────── */
+.nx-kpi { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 8px; padding: 16px; background: var(--card-sheen), var(--card-bg); color: var(--text-primary); text-decoration: none; border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+.nx-kpi__titulo { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: var(--text-14); font-weight: 400; color: var(--text-muted); }
+.nx-kpi__titulo svg { flex: none; }
+.nx-kpi__ir { flex: none; margin-left: auto; }
+.nx-kpi__valor { font-size: var(--text-36); line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.nx-kpi__nota { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-12); color: var(--text-muted); }
+.nx-kpi__nota--alerta { color: var(--status-danger-text); font-weight: 700; }
+/* La línea va a la derecha de su cifra, para que todas las tarjetas midan lo mismo. */
+.nx-kpi__linea { grid-area: 2 / 2; justify-self: end; width: min(100%, 120px); height: 32px; stroke: var(--data-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Fecha comprometida ─────────────────────────────────────────────────── */
+.nx-vence { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.nx-vence--vencido { color: var(--status-danger-text); }
+.nx-vence--pronto { color: var(--status-warning-text); }
+.nx-vence--normal { color: var(--text-muted); }
+
+/* ── Fila de pedido ─────────────────────────────────────────────────────── */
+.nx-movimiento { display: grid; gap: 8px; padding: 12px 8px; border-radius: var(--control-radius); color: var(--text-primary); text-decoration: none; }
+.nx-movimiento__cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nx-movimiento__cabeza .nx-folio { margin-right: 4px; font-size: var(--text-12); color: var(--text-muted); }
+.nx-movimiento__titulo { font-weight: 700; font-size: var(--text-15); line-height: 1.35; overflow-wrap: anywhere; }
+.nx-movimiento__datos { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--text-14); color: var(--text-muted); }
+.nx-movimiento__datos > span { display: inline-flex; align-items: center; gap: 4px; }
+.nx-movimiento__datos > .nx-movimiento__sin { color: var(--status-danger-text); font-weight: 700; }
+.nx-movimiento[aria-current="true"] { background: var(--surface-hover); box-shadow: inset 3px 0 0 var(--action-primary); }
+
+/* ── Lo que se toca en una tarjeta ──────────────────────────────────────── */
+:is(.nx-movimiento, .nx-agenda__asunto, .nx-pulso-equipo__persona, .nx-sin-asignar, a.nx-carga__fila, a.nx-kpi, .nx-cliente--enlace) { transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast); }
+:is(.nx-movimiento, .nx-agenda__asunto, .nx-pulso-equipo__persona, .nx-sin-asignar, a.nx-carga__fila, a.nx-kpi, .nx-cliente--enlace):active { transform: scale(0.98); }
+a.nx-kpi[aria-current="true"], .nx-cliente--enlace[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--action-secondary); }
+@media (hover: hover) and (pointer: fine) {
+  :is(.nx-movimiento, .nx-agenda__asunto, .nx-pulso-equipo__persona, a.nx-carga__fila):hover { background: var(--surface-hover); }
+  :is(a.nx-kpi, .nx-cliente--enlace):hover { background: var(--card-sheen), var(--card-bg-hover); }
+}
+
+/* ── Cliente ────────────────────────────────────────────────────────────── */
+.nx-cliente { display: grid; gap: 8px; padding: 16px 20px; color: var(--text-primary); text-decoration: none; }
+.nx-cliente__cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nx-cliente__nombre { min-width: 0; font-size: var(--text-15); overflow-wrap: anywhere; }
+.nx-cliente__medida { flex: none; margin-left: auto; font-size: var(--text-15); font-weight: 700; font-variant-numeric: tabular-nums; }
+.nx-cliente .nx-barra > span { transform-origin: 0 50%; }
+.nx-cliente__cifras { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--text-14); }
+.nx-cliente__proxima { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-14); color: var(--text-muted); }
+
+/* ── Portada del día ────────────────────────────────────────────────────── */
+.nx-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 16px 12px; padding: 20px; overflow: hidden; border: 1px solid rgb(var(--bam-blanco) / 0.3); border-radius: var(--card-radius); background: var(--card-tinte-rojo); color: var(--text-on-red); box-shadow: inset 0 1px 0 rgb(var(--bam-blanco) / 0.35), 0 16px 36px -16px rgb(var(--bam-rojo-hondo) / 0.55); }
+.nx-hero__texto { min-width: 0; }
+.nx-hero__titulo { margin: 0; color: var(--text-on-red); font-size: var(--text-24); overflow-wrap: anywhere; }
+.nx-hero__resumen { margin: 8px 0 0; max-width: 52ch; color: var(--text-on-red); font-size: var(--text-15); line-height: 1.5; }
+.nx-hero__accion { grid-column: 1 / -1; display: grid; }
+.nx-hero__lateral { grid-area: 1 / 2; }
+.nx-hero .nx-anillo { width: 124px; gap: 4px; }
+.nx-hero .nx-anillo__dibujo { width: 72px; height: 72px; }
+.nx-hero .nx-anillo__cifra { font-size: var(--text-18); }
+@media (min-width: 768px) {
+  .nx-hero { gap: 24px; padding: 32px; }
+  .nx-hero__texto { align-self: end; }
+  .nx-hero__titulo { font-size: var(--text-36); }
+  .nx-hero__resumen { font-size: var(--text-18); }
+  .nx-hero__accion { grid-column: 1; align-self: start; justify-content: start; }
+  .nx-hero__lateral { grid-area: 1 / 2 / 3 / 3; }
+  .nx-hero .nx-anillo { width: 160px; gap: 8px; }
+  .nx-hero .nx-anillo__cifra { font-size: var(--text-24); }
+  .nx-hero .nx-anillo__dibujo { width: 132px; height: 132px; }
+}
+.nx-hero { --aro: var(--text-on-red); }
+
+/* ── Anillo de avance ───────────────────────────────────────────────────── */
+.nx-anillo { display: grid; justify-items: center; gap: 8px; margin: 0; text-align: center; }
+.nx-anillo__dibujo { position: relative; width: 120px; height: 120px; }
+.nx-anillo__dibujo svg { width: 100%; height: 100%; fill: none; stroke-width: 10; }
+.nx-anillo__fondo { stroke: var(--data-track); }
+.nx-anillo__media { stroke: var(--data-2); transform-origin: 60px 60px; transform-box: view-box; }
+.nx-anillo__cifra { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--text-24); }
+.nx-anillo figcaption { display: grid; font-size: var(--text-12); }
+.nx-anillo figcaption > span:first-child { display: grid; }
+.nx-hero .nx-anillo__fondo { stroke: rgb(var(--bam-blanco) / 0.28); }
+.nx-hero .nx-anillo__media { stroke: var(--text-on-red); }
+.nx-hero .nx-anillo__cifra { color: var(--text-on-red); }
+@media (prefers-reduced-motion: no-preference) {
+  .nx-anillo__media--derecha { animation: nx-anillo 420ms linear backwards; }
+  .nx-anillo__media--izquierda { animation: nx-anillo 420ms 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+}
+@keyframes nx-anillo { from { transform: rotate(-180deg); } }
+
+/* ── Agenda del día ─────────────────────────────────────────────────────── */
+.nx-agenda { display: grid; align-content: start; gap: 16px; padding: 20px; }
+.nx-agenda__fecha { display: flex; align-items: center; gap: 12px; }
+.nx-agenda__dia { font-size: var(--text-36); line-height: 1; color: var(--text-primary); }
+.nx-agenda__mes { display: grid; font-size: var(--text-14); color: var(--text-muted); line-height: 1.3; }
+.nx-agenda__mes strong { color: var(--text-primary); }
+.nx-agenda__lista { display: grid; gap: 4px; margin: 0 -8px; padding: 0; list-style: none; }
+.nx-agenda__asunto { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; min-height: 52px; padding: 8px; border-radius: var(--control-radius); color: var(--text-primary); text-decoration: none; }
+.nx-agenda__icono { grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-sunken); }
+.nx-agenda__icono--vencimiento { background: var(--status-warning-surface); color: var(--status-warning-text); }
+.nx-agenda__titulo { font-weight: 700; font-size: var(--text-14); line-height: 1.35; overflow-wrap: anywhere; }
+.nx-agenda__hora { font-size: var(--text-12); color: var(--text-muted); }
+.nx-agenda__accion { display: flex; flex-wrap: wrap; gap: 0 16px; }
+@media (min-width: 768px) { .nx-agenda { padding: 24px; } }
+
+/* ── Entradas escalonadas ───────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .nx-escalonada > * { animation: nx-aparece 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .nx-escalonada > :nth-child(2) { animation-delay: 40ms; }
+  .nx-escalonada > :nth-child(3) { animation-delay: 80ms; }
+  .nx-escalonada > :nth-child(4) { animation-delay: 120ms; }
+  .nx-escalonada > :nth-child(5) { animation-delay: 160ms; }
+  .nx-escalonada > :nth-child(n + 6) { animation-delay: 200ms; }
+}
+@keyframes nx-aparece { from { opacity: 0; translate: 0 8px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-gira { animation-duration: 2.4s; }
+  .nx-esqueleto__linea { animation: none; }
+  :is(.nx-movimiento, .nx-agenda__asunto, .nx-pulso-equipo__persona, .nx-sin-asignar, a.nx-carga__fila, a.nx-kpi, .nx-cliente--enlace):active { transform: none; }
+}
